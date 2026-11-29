@@ -385,12 +385,9 @@ class Tokenizer extends UI5Element implements IFormInputElement {
 	 */
 	_scrollToEndOnExpand = false;
 
-	_prevNMoreCount = -1;
+	_lastNMoreWidth = -1;
 
 	_handleResize() {
-		// A resize changes the available space, so the flip history no longer applies.
-		// Reset it so a genuine size change is not mistaken for a boundary oscillation.
-		this._prevNMoreCount = -1;
 		this._updateNMoreCount();
 	}
 
@@ -398,13 +395,24 @@ class Tokenizer extends UI5Element implements IFormInputElement {
 		const newCount = this.overflownTokens.length;
 		const tokenCount = this._tokens.length;
 
-		const isFlipping = this._nMoreCount === tokenCount - 1
-			&& newCount === tokenCount
-			&& this._prevNMoreCount === tokenCount;
+		if (newCount !== this._nMoreCount) {
+			// The last token can flip between visible and hidden because the indicator label
+			// changes width ("+N More" vs "Show All (N)"), which resizes the content box and
+			// flips it back. Keep the current state until the width changes by more than the
+			// difference between the two labels.
+			const isLastTokenFlip = (this._nMoreCount === tokenCount - 1 && newCount === tokenCount)
+				|| (this._nMoreCount === tokenCount && newCount === tokenCount - 1);
 
-		if (newCount !== this._nMoreCount && !isFlipping) {
-			this._prevNMoreCount = this._nMoreCount;
-			this._nMoreCount = newCount;
+			const smallChange = this._lastNMoreWidth !== -1
+				&& Math.abs(this.offsetWidth - this._lastNMoreWidth) < this._nMoreLabelWidthDiff;
+
+			if (!(isLastTokenFlip && smallChange)) {
+				this._nMoreCount = newCount;
+
+				if (newCount === tokenCount || newCount === tokenCount - 1) {
+					this._lastNMoreWidth = this.offsetWidth;
+				}
+			}
 		}
 
 		const visibleCount = tokenCount - this._nMoreCount;
@@ -467,6 +475,11 @@ class Tokenizer extends UI5Element implements IFormInputElement {
 		}
 
 		const tokensLength = this._tokens.length;
+
+		if (this._tokensCount !== tokensLength) {
+			this._lastNMoreWidth = -1;
+		}
+
 		this._tokensCount = tokensLength;
 
 		this._tokens.forEach(token => {
@@ -1291,6 +1304,17 @@ class Tokenizer extends UI5Element implements IFormInputElement {
 		return Math.max(...Array.from(measureDom.children).map(child => child.getBoundingClientRect().width));
 	}
 
+	// Width difference between the two indicator labels ("+N More" and "Show All (N)").
+	get _nMoreLabelWidthDiff() {
+		const measureDom = this.shadowRoot!.querySelector<HTMLElement>(".ui5-tokenizer--measure-nmore");
+		if (!measureDom) {
+			return 0;
+		}
+
+		const widths = Array.from(measureDom.children).map(child => child.getBoundingClientRect().width);
+		return Math.max(...widths) - Math.min(...widths);
+	}
+
 	get showNMore() {
 		return !this.expanded && this._nMoreCount > 0;
 	}
@@ -1350,12 +1374,6 @@ class Tokenizer extends UI5Element implements IFormInputElement {
 		const parentEnd = Number(parentRect.right.toFixed(2));
 		const parentStart = Number(parentRect.left.toFixed(2));
 
-		// Reserve a fixed width for the "n more" indicator that does not depend on
-		// how many tokens are hidden. The indicator text has two labels ("+N More"
-		// and "Show All (N)") of different widths; measuring the live indicator would
-		// tie the reserved space to the count we are still working out, which makes
-		// the count keep changing at the edge. Reserving the width of the wider label
-		// (using the full token count) keeps it steady across renders and stops the loop.
 		const nMoreWidth = this._reservedNMoreWidth;
 
 		// Calculate overflow sequentially: show tokens only if token + "n more" indicator both fit
