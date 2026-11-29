@@ -388,25 +388,29 @@ class Tokenizer extends UI5Element implements IFormInputElement {
 	_prevNMoreCount = -1;
 
 	_handleResize() {
+		// A resize changes the available space, so the flip history no longer applies.
+		// Reset it so a genuine size change is not mistaken for a boundary oscillation.
+		this._prevNMoreCount = -1;
 		this._updateNMoreCount();
 	}
 
 	_updateNMoreCount() {
 		const newCount = this.overflownTokens.length;
-		// Stop a render loop at the "Show All" edge: when every token is hidden the
-		// n-more text becomes the shorter "Show All (N)" label, which frees up enough
-		// space for one token to fit. That brings back the wider "N More" label, which
-		// hides the token again — so the count keeps flipping on every render.
-		// We detect it when the count would go straight back to the value it had
-		// right before the last change (meaning we've already been here and flipped back).
-		const isFlipping = this._nMoreCount === this._tokens.length
-			&& newCount === this._tokens.length - 1
-			&& this._prevNMoreCount === newCount;
+		const tokenCount = this._tokens.length;
+
+		const isFlipping = this._nMoreCount === tokenCount - 1
+			&& newCount === tokenCount
+			&& this._prevNMoreCount === tokenCount;
 
 		if (newCount !== this._nMoreCount && !isFlipping) {
 			this._prevNMoreCount = this._nMoreCount;
 			this._nMoreCount = newCount;
 		}
+
+		const visibleCount = tokenCount - this._nMoreCount;
+		this._tokens.forEach((token, index) => {
+			token.overflows = index >= visibleCount;
+		});
 	}
 
 	get formFormattedValue(): FormData | null {
@@ -1256,11 +1260,12 @@ class Tokenizer extends UI5Element implements IFormInputElement {
 			return;
 		}
 
-		if (this._getVisibleTokens().length) {
-			return Tokenizer.i18nBundle.getText(MULTIINPUT_SHOW_MORE_TOKENS, this._nMoreCount);
-		}
+		const hasVisibleToken = this._nMoreCount < this._tokens.length;
 
-		return Tokenizer.i18nBundle.getText(TOKENIZER_SHOW_ALL_ITEMS, this._nMoreCount);
+		return Tokenizer.i18nBundle.getText(
+			hasVisibleToken ? MULTIINPUT_SHOW_MORE_TOKENS : TOKENIZER_SHOW_ALL_ITEMS,
+			this._nMoreCount,
+		);
 	}
 
 	get _clearAllText() {
