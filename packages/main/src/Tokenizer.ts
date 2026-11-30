@@ -1392,10 +1392,8 @@ class Tokenizer extends UI5Element implements IFormInputElement {
 		}
 
 		const parentRect = this.contentDom.getBoundingClientRect();
-		const parentEnd = Number(parentRect.right.toFixed(2));
-		const parentStart = Number(parentRect.left.toFixed(2));
-
 		const nMoreWidth = this._reservedNMoreWidth;
+		const isRTL = this.effectiveDir === "rtl";
 
 		// Calculate overflow sequentially: show tokens only if token + "n more" indicator both fit
 		let firstOverflowIndex = -1;
@@ -1416,9 +1414,25 @@ class Tokenizer extends UI5Element implements IFormInputElement {
 
 			// For the last token, check if it fits without "n more"
 			// For other tokens, check if token + "n more" fits together
-			const effectiveParentEnd = isLastToken ? parentEnd : Number((parentRect.right - nMoreWidth).toFixed(2));
+			let tokenOverflows: boolean;
 
-			const tokenOverflows = (tokenStart < parentStart) || (tokenEnd > effectiveParentEnd);
+			if (isRTL) {
+				// The row starts at the content box's right edge and grows leftward, so
+				// the "n more" indicator is reserved on the left (the logical end).
+				const rowStart = Number(parentRect.right.toFixed(2));
+				const effectiveEnd = isLastToken
+					? Number(parentRect.left.toFixed(2))
+					: Number((parentRect.left + nMoreWidth).toFixed(2));
+
+				tokenOverflows = (tokenEnd > rowStart) || (tokenStart < effectiveEnd);
+			} else {
+				const rowStart = Number(parentRect.left.toFixed(2));
+				const effectiveEnd = isLastToken
+					? Number(parentRect.right.toFixed(2))
+					: Number((parentRect.right - nMoreWidth).toFixed(2));
+
+				tokenOverflows = (tokenStart < rowStart) || (tokenEnd > effectiveEnd);
+			}
 
 			if (tokenOverflows) {
 				firstOverflowIndex = index;
