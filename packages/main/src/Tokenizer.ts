@@ -384,11 +384,13 @@ class Tokenizer extends UI5Element implements IFormInputElement {
 	 * @private
 	 */
 	_scrollToEndOnExpand = false;
-
 	_lastNMoreWidth = -1;
+	_resizeTriggered = false;
 
 	_handleResize() {
+		this._resizeTriggered = true;
 		this._updateNMoreCount();
+		this._resizeTriggered = false;
 	}
 
 	_updateNMoreCount() {
@@ -398,15 +400,16 @@ class Tokenizer extends UI5Element implements IFormInputElement {
 		if (newCount !== this._nMoreCount) {
 			// The last token can flip between visible and hidden because the indicator label
 			// changes width ("+N More" vs "Show All (N)"), which resizes the content box and
-			// flips it back. Keep the current state until the width changes by more than the
-			// difference between the two labels.
+			// flips it back. Only let a real resize change it; a re-render alone must not.
 			const isLastTokenFlip = (this._nMoreCount === tokenCount - 1 && newCount === tokenCount)
 				|| (this._nMoreCount === tokenCount && newCount === tokenCount - 1);
 
 			const smallChange = this._lastNMoreWidth !== -1
 				&& Math.abs(this.offsetWidth - this._lastNMoreWidth) < this._nMoreLabelWidthDiff;
 
-			if (!(isLastTokenFlip && smallChange)) {
+			const blockFlip = isLastTokenFlip && (!this._resizeTriggered || smallChange);
+
+			if (!blockFlip) {
 				this._nMoreCount = newCount;
 
 				if (newCount === tokenCount || newCount === tokenCount - 1) {

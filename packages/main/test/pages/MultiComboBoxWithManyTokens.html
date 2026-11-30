@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+	<title>MultiComboBox with many tokens test page</title>
+
+	<script data-ui5-config type="application/json">
+		{
+			"rtl": false
+		}
+	</script>
+
+	<script src="%VITE_BUNDLE_PATH%" type="module"></script>
+
+	<link rel="stylesheet" type="text/css" href="./styles/MultiComboBox.css">
+</head>
+
+<body>
+	<div>
+		<ui5-multi-combobox id="mcb-many" class="multicombobox1000"></ui5-multi-combobox>
+	</div>
+
+	<script>
+		const mcb = document.getElementById("mcb-many");
+		const fragment = document.createDocumentFragment();
+
+		for (let i = 1; i <= 1000; i++) {
+			const item = document.createElement("ui5-mcb-item");
+			item.setAttribute("selected", "");
+			item.setAttribute("text", `Token ${i}`);
+			fragment.appendChild(item);
+		}
+
+		mcb.appendChild(fragment);
+	</script>
+</body>
+
+</html>
