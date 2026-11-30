@@ -1,0 +1,23 @@
+{
+  "name": "react-tooltip-check",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Scratch validation app: imports the built @ui5/webcomponents tooltip under React to confirm it works framework-agnostically. Not part of the shipped packages.",
+  "scripts": {
+    "dev": "vite --port 5190 --strictPort",
+    "build": "vite build",
+    "preview": "vite preview --port 5190 --strictPort"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11"
+  }
+}

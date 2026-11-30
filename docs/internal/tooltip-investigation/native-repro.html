@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Tooltip a11y repro</title>
+<style>
+  .clip { position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden;
+          clip:rect(0 0 0 0); clip-path:inset(50%); white-space:nowrap; }
+  .pop  { }  /* popover="manual" => UA display:none when closed */
+  .row  { margin: 3rem; }
+  .vis-hidden { visibility:hidden; position:absolute; }
+</style>
+<script>
+// Define x-text: shadow root with <slot>, text lives in light DOM (slotted).
+// Mirrors ui5-tooltip structure: custom element + shadow + slotted light-DOM text.
+customElements.define('x-text', class extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: 'open' });
+    this.shadowRoot.innerHTML = '<slot></slot>';
+  }
+});
+
+// Define x-text-shadow: text lives INSIDE the shadow root (not slotted).
+customElements.define('x-text-shadow', class extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: 'open' });
+    // Text is in a span inside the shadow root, not slotted
+    this.shadowRoot.innerHTML = '<span id="inner-text"></span>';
+  }
+  set textContent(v) {
+    this.shadowRoot.querySelector('#inner-text').textContent = v;
+  }
+  get textContent() {
+    return this.shadowRoot.querySelector('#inner-text').textContent;
+  }
+  connectedCallback() {
+    // If the custom element has light-DOM text attr, put it in shadow
+    const t = this.getAttribute('data-text');
+    if (t) this.shadowRoot.querySelector('#inner-text').textContent = t;
+  }
+});
+</script>
+</head>
+<body>
+
+<!-- =================== PART 1: Original cases =================== -->
+
+<!-- A: native button, describedby => clip-hidden span -->
+<div class="row"><button aria-describedby="dA">Button A</button>
+  <span id="dA" role="tooltip" class="clip">Description A (clip)</span></div>
+
+<!-- B: native button, describedby => display:none span (popover, closed) -->
+<div class="row"><button aria-describedby="dB">Button B</button>
+  <span id="dB" role="tooltip" popover="manual">Description B (popover/display:none)</span></div>
+
+<!-- C: div[tabindex] button, describedby => display:none span -->
+<div class="row"><div tabindex="0" role="button" aria-describedby="dC">Div C</div>
+  <span id="dC" role="tooltip" popover="manual">Description C (popover/display:none)</span></div>
+
+<!-- D: footprint check — two buttons with a closed popover span between them -->
+<div class="row" id="footprint">
+  <button id="f1">F1</button><span id="fp" popover="manual">footprint?</span><button id="f2">F2</button>
+</div>
+
+<!-- E: nested popovers — outer manual popover containing an inner manual popover -->
+<div class="row"><button id="eBtn">E opener</button>
+  <div id="eOuter" popover="manual"><div id="eInner" popover="manual">inner bubble</div></div></div>
+
+<!-- =================== PART 2: Custom element cases =================== -->
+
+<!-- F: button => x-text VISIBLE (in flow, slotted light DOM) — baseline -->
+<div class="row"><button aria-describedby="dF">Button F</button>
+  <x-text id="dF" role="tooltip">Description F (x-text visible slotted)</x-text></div>
+
+<!-- G: button => x-text hidden via CLIP (sr-only) -->
+<div class="row"><button aria-describedby="dG">Button G</button>
+  <x-text id="dG" role="tooltip" class="clip">Description G (x-text clip)</x-text></div>
+
+<!-- H: button => x-text hidden via popover="manual" (UA display:none) -->
+<div class="row"><button aria-describedby="dH">Button H</button>
+  <x-text id="dH" role="tooltip" popover="manual">Description H (x-text popover/display:none)</x-text></div>
+
+<!-- I: button => x-text hidden via plain display:none -->
+<div class="row"><button aria-describedby="dI">Button I</button>
+  <x-text id="dI" role="tooltip" style="display:none">Description I (x-text display:none)</x-text></div>
+
+<!-- J: button => x-text hidden via visibility:hidden + position:absolute (no footprint) -->
+<div class="row"><button aria-describedby="dJ">Button J</button>
+  <x-text id="dJ" role="tooltip" class="vis-hidden">Description J (x-text visibility:hidden+absolute)</x-text></div>
+
+<!-- K: button => x-text-shadow VISIBLE — text in shadow root, not slotted -->
+<div class="row"><button aria-describedby="dK">Button K</button>
+  <x-text-shadow id="dK" role="tooltip" data-text="Description K (x-text-shadow visible in-shadow)"></x-text-shadow></div>
+
+<!-- L: button => x-text-shadow hidden via clip — text in shadow root -->
+<div class="row"><button aria-describedby="dL">Button L</button>
+  <x-text-shadow id="dL" role="tooltip" class="clip" data-text="Description L (x-text-shadow clip in-shadow)"></x-text-shadow></div>
+
+<!-- M: button => x-text-shadow hidden via popover/display:none — text in shadow root -->
+<div class="row"><button aria-describedby="dM">Button M</button>
+  <x-text-shadow id="dM" role="tooltip" popover="manual" data-text="Description M (x-text-shadow popover in-shadow)"></x-text-shadow></div>
+
+<!-- N: button => x-text-shadow hidden via plain display:none — text in shadow root -->
+<div class="row"><button aria-describedby="dN">Button N</button>
+  <x-text-shadow id="dN" role="tooltip" style="display:none" data-text="Description N (x-text-shadow display:none in-shadow)"></x-text-shadow></div>
+
+<!-- O: button => x-text-shadow hidden via visibility:hidden — text in shadow root -->
+<div class="row"><button aria-describedby="dO">Button O</button>
+  <x-text-shadow id="dO" role="tooltip" class="vis-hidden" data-text="Description O (x-text-shadow visibility:hidden in-shadow)"></x-text-shadow></div>
+
+<script>
+  // Footprint check
+  const f1 = document.getElementById("f1").getBoundingClientRect();
+  const f2 = document.getElementById("f2").getBoundingClientRect();
+  console.log("FOOTPRINT gap F1-F2 (px):", Math.round(f2.left - f1.right));
+
+  // Nested popover check
+  const outer = document.getElementById("eOuter"), inner = document.getElementById("eInner");
+  try {
+    outer.showPopover(); inner.showPopover();
+    console.log("NESTED both shown:", outer.matches(":popover-open"), inner.matches(":popover-open"));
+    outer.hidePopover();
+    console.log("NESTED inner after outer hidden:", inner.matches(":popover-open"));
+  } catch (e) { console.log("NESTED error:", e.message); }
+
+  // Footprint of custom element popover
+  const btnH = document.querySelector('button[aria-describedby="dH"]');
+  const dH = document.getElementById("dH");
+  if (btnH && dH) {
+    const bH = btnH.getBoundingClientRect();
+    const dHRect = dH.getBoundingClientRect();
+    console.log("FOOTPRINT x-text popover dH width:", dHRect.width, "height:", dHRect.height);
+  }
+</script>
+</body>
+</html>
