@@ -802,6 +802,9 @@ class TimePicker extends UI5Element implements IFormInputElement {
 			e.preventDefault();
 		}
 		if (isShow(e)) {
+			if (!this._canOpenPicker()) {
+				return;
+			}
 			e.preventDefault();
 			this._togglePicker();
 		}
@@ -812,6 +815,10 @@ class TimePicker extends UI5Element implements IFormInputElement {
 			this._togglePicker();
 		}
 		if (this.open) {
+			return;
+		}
+
+		if (!this._canOpenPicker()) {
 			return;
 		}
 

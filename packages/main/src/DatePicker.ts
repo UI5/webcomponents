@@ -537,6 +537,9 @@ class DatePicker extends DateComponentBase implements IFormInputElement {
 
 	_onkeydown(e: KeyboardEvent) {
 		if (isShow(e)) {
+			if (!this._canOpenPicker()) {
+				return;
+			}
 			e.preventDefault(); // Prevent scroll on Alt/Option + Arrow Up/Down
 			if (this.open) {
 				if (!isF4(e)) {
@@ -552,6 +555,10 @@ class DatePicker extends DateComponentBase implements IFormInputElement {
 		}
 
 		if (this.open) {
+			return;
+		}
+
+		if (!this._canOpenPicker()) {
 			return;
 		}
 
