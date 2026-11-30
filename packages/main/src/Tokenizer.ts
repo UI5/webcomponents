@@ -384,8 +384,9 @@ class Tokenizer extends UI5Element implements IFormInputElement {
 	 * @private
 	 */
 	_scrollToEndOnExpand = false;
-	_lastNMoreWidth = -1;
 	_resizeTriggered = false;
+	_lastFlipFrom = -1;
+	_lastFlipWidth = -1;
 
 	_handleResize() {
 		this._resizeTriggered = true;
@@ -393,28 +394,44 @@ class Tokenizer extends UI5Element implements IFormInputElement {
 		this._resizeTriggered = false;
 	}
 
+	_measureOverflow(): number {
+		const tokens = this._tokens;
+		const fullyCollapsed = tokens.length > 0 && this._nMoreCount === tokens.length;
+
+		if (!fullyCollapsed) {
+			return this.overflownTokens.length;
+		}
+
+		const hidden = tokens.map(token => token.hasAttribute("overflows"));
+		tokens.forEach(token => token.removeAttribute("overflows"));
+
+		const count = this.overflownTokens.length;
+		tokens.forEach((token, index) => token.toggleAttribute("overflows", hidden[index]));
+
+		return count;
+	}
+
 	_updateNMoreCount() {
-		const newCount = this.overflownTokens.length;
+		const newCount = this._measureOverflow();
 		const tokenCount = this._tokens.length;
 
 		if (newCount !== this._nMoreCount) {
-			// The last token can flip between visible and hidden because the indicator label
-			// changes width ("+N More" vs "Show All (N)"), which resizes the content box and
-			// flips it back. Only let a real resize change it; a re-render alone must not.
 			const isLastTokenFlip = (this._nMoreCount === tokenCount - 1 && newCount === tokenCount)
 				|| (this._nMoreCount === tokenCount && newCount === tokenCount - 1);
 
-			const smallChange = this._lastNMoreWidth !== -1
-				&& Math.abs(this.offsetWidth - this._lastNMoreWidth) < this._nMoreLabelWidthDiff;
+			const containerWidth = this.parentElement ? this.parentElement.getBoundingClientRect().width : this.offsetWidth;
+			const reverseFlip = newCount === this._lastFlipFrom
+				&& Math.abs(containerWidth - this._lastFlipWidth) < this._nMoreLabelWidthDiff;
 
-			const blockFlip = isLastTokenFlip && (!this._resizeTriggered || smallChange);
+			const blockFlip = isLastTokenFlip && (!this._resizeTriggered || reverseFlip);
 
 			if (!blockFlip) {
-				this._nMoreCount = newCount;
-
-				if (newCount === tokenCount || newCount === tokenCount - 1) {
-					this._lastNMoreWidth = this.offsetWidth;
+				if (isLastTokenFlip && this._resizeTriggered) {
+					this._lastFlipFrom = this._nMoreCount;
+					this._lastFlipWidth = containerWidth;
 				}
+
+				this._nMoreCount = newCount;
 			}
 		}
 
@@ -480,7 +497,8 @@ class Tokenizer extends UI5Element implements IFormInputElement {
 		const tokensLength = this._tokens.length;
 
 		if (this._tokensCount !== tokensLength) {
-			this._lastNMoreWidth = -1;
+			this._lastFlipFrom = -1;
+			this._lastFlipWidth = -1;
 		}
 
 		this._tokensCount = tokensLength;
