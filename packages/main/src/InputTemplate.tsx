@@ -103,7 +103,7 @@ export default function InputTemplate(this: Input, hooks?: { preContent: Templat
 					}
 
 					{this.accInfo.ariaDescription &&
-						<span id="descr" class="ui5-hidden-text">{this.accInfo.ariaDescription}</span>
+						<span id="descr" aria-hidden="true" class="ui5-hidden-text">{this.accInfo.ariaDescription}</span>
 					}
 
 					{this.accInfo.accessibleDescription &&
