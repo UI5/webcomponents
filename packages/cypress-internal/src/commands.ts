@@ -4,7 +4,7 @@ import { setAnimationMode } from '@ui5/webcomponents-base/dist/config/AnimationM
 import "cypress-real-events";
 import '@cypress/code-coverage/support';
 
-if (Cypress.env("VISUAL")) {
+if (Cypress.expose("VISUAL")) {
 	before(() => {
 		cy.wrap(null).then(() => setAnimationMode("none"));
 	});
@@ -81,7 +81,7 @@ realEventCommandsRest.forEach(cmd => {
 });
 
 Cypress.Commands.overwrite("screenshot", (originalFn, ...args) => {
-	const delay = Number(Cypress.env("SCREENSHOT_DELAY") ?? 0);
+	const delay = Number(Cypress.expose("SCREENSHOT_DELAY") ?? 0);
 
 	if (delay > 0) {
 		return cy.wait(delay).then(() => (originalFn as any)(...args));

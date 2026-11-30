@@ -1,14 +1,14 @@
 import { defineConfig } from "cypress";
 // @ts-ignore
 import viteConfig from "../../../vite.config.js";
-import coverageTask from "@cypress/code-coverage/task.js";
+import coverageTask from "@cypress/code-coverage/task";
 import svgTask from "./svg_validation/task.js";
 
 // @ts-ignore
 const isVisual = process.env.CYPRESS_VISUAL === "true";
 
 export default defineConfig({
-	env: {
+	expose: {
 		VISUAL: isVisual,
 	},
 	component: {

@@ -1,0 +1,13 @@
+diff --git a/dist/checkers/typescript/main.js b/dist/checkers/typescript/main.js
+index 719e53fc8e8a937c329c2456be90b4c66fefc9cd..e30570a6a211b92ff7bf125d5398ea2f802e5241 100644
+--- a/dist/checkers/typescript/main.js
++++ b/dist/checkers/typescript/main.js
+@@ -198,7 +198,7 @@ const createDiagnostic = (pluginConfig) => {
+ 			const createProgram = ts.createEmitAndSemanticDiagnosticsBuilderProgram;
+ 			if (resolveBuildMode(finalConfig.buildMode, configFile)) {
+ 				const host = forceNoEmitOnSolutionBuilderHost(ts, ts.createSolutionBuilderWithWatchHost(ts.sys, createProgram, reportDiagnostic, void 0, reportWatchStatusChanged));
+-				ts.createSolutionBuilderWithWatch(host, [configFile], {}).build();
++				ts.createSolutionBuilderWithWatch(host, [configFile], {emitDeclarationOnly: true}).build();
+ 			} else {
+ 				const host = ts.createWatchCompilerHost(configFile, { noEmit: true }, ts.sys, createProgram, reportDiagnostic, reportWatchStatusChanged);
+ 				ts.createWatchProgram(host);
