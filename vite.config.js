@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
-import virtualIndex from "@ui5/webcomponents-tools/lib/dev-server/virtual-index-html-plugin.js";
-import customHotUpdate from "@ui5/webcomponents-tools/lib/dev-server/custom-hot-update-plugin.js";
+import virtualIndex from "@ui5/webcomponents-tools/lib/dev-server/virtual-index-html-plugin.mjs";
+import customHotUpdate from "@ui5/webcomponents-tools/lib/dev-server/custom-hot-update-plugin.mjs";
 import path, { dirname, join, resolve } from 'path';
 import tsconfigPaths from 'vite-tsconfig-paths';
 import { checker } from 'vite-plugin-checker';
@@ -11,7 +11,7 @@ const toPosixPath = (pathStr) => {
 	return pathStr.split(path.sep).join(path.posix.sep);
 }
 
-const customResolver = (id, source, options) => {
+const resolveId = (id, source) => {
 	// jsx-dev-runtime should be resolved as a .ts file so all of its imports are also fetched as .ts files
 	if (id === "@ui5/webcomponents-base/jsx-dev-runtime") {
 		const importerRoot = source.replace(/packages\/.*/, "packages");
@@ -102,15 +102,24 @@ const customResolver = (id, source, options) => {
 		return resolved;
 	}
 }
+
+const ui5Resolver = {
+	name: 'ui5-resolver',
+	enforce: 'pre',
+	resolveId,
+};
+
 export default defineConfig(async () => {
 	return {
 		build: {
 			emptyOutDir: false,
+			sourcemap: true,
 		},
 		plugins: [
 			await virtualIndex(),
 			tsconfigPaths(),
 			customHotUpdate(),
+			ui5Resolver,
 			!process.env.UI5_BASE && checker({
 				// e.g. use TypeScript check
 				typescript: {
@@ -126,17 +135,5 @@ export default defineConfig(async () => {
 				cypress: true,
 			}),
 		],
-		resolve: {
-			alias: [
-				// { find: /\@ui5\/webcomponents-base\/dist\/(.*)/, replacement: "../base/src/$1" },
-				// { find: /\@ui5\/webcomponents-icons\/dist\/(.*)/, replacement: "../icons/src/$1" },
-				// { find: /\@ui5\/webcomponents-icons-tnt\/dist\/(.*)/, replacement: "../icons-tnt/src/$1" },
-				// { find: /\@ui5\/webcomponents-icons-business-suite\/dist\/(.*)/, replacement: "../icons-business-suite/src/$1" },
-				{ find: /(\@ui5)(.*)/, replacement: "$1$2", customResolver },
-				{ find: /(..\/generated)(.*)/, replacement: "$1$2", customResolver },
-				// ../sap files are in dist, not src
-				{ find: /^(\..*)/, replacement: "$1", customResolver },
-			],
-		}
 	}
 });
