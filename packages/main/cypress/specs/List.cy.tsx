@@ -4358,7 +4358,7 @@ describe("List - Single-select RadioButton accessibility", () => {
 			.should("not.have.attr", "accessible-name");
 	});
 
-	it("outer list item exposes role=radio with correct label", () => {
+	it("outer list item keeps the listitem role and exposes aria-selected", () => {
 		cy.mount(
 			<List selectionMode="Single">
 				<ListItemStandard>Ascending</ListItemStandard>
@@ -4369,11 +4369,11 @@ describe("List - Single-select RadioButton accessibility", () => {
 		cy.get("[ui5-li]").first()
 			.shadow()
 			.find("li")
-			.should("have.attr", "role", "radio")
-			.should("have.attr", "aria-checked", "false");
+			.should("have.attr", "role", "listitem")
+			.should("have.attr", "aria-selected", "false");
 	});
 
-	it("outer list item aria-checked reflects selected state", () => {
+	it("outer list item aria-selected reflects selected state", () => {
 		cy.mount(
 			<List selectionMode="Single">
 				<ListItemStandard selected>Ascending</ListItemStandard>
@@ -4384,12 +4384,12 @@ describe("List - Single-select RadioButton accessibility", () => {
 		cy.get("[ui5-li]").first()
 			.shadow()
 			.find("li")
-			.should("have.attr", "aria-checked", "true");
+			.should("have.attr", "aria-selected", "true");
 
 		cy.get("[ui5-li]").eq(1)
 			.shadow()
 			.find("li")
-			.should("have.attr", "aria-checked", "false");
+			.should("have.attr", "aria-selected", "false");
 	});
 
 	it("RadioButton is NOT hidden in multi-select mode", () => {
