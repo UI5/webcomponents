@@ -4,6 +4,7 @@ import TableHeaderCell from "../../src/TableHeaderCell.js";
 import "../../src/TableRow.js";
 import type TableRow from "../../src/TableRow.js";
 import "../../src/TableCell.js";
+import "../../src/TableGroupRow.js";
 
 import TableVirtualizer from "../../src/TableVirtualizer.js";
 import type { RangeChangeEventDetail } from "../../src/TableVirtualizer.js";
@@ -15,20 +16,21 @@ type MountOptions = {
 	overscan?: number,
 	rowHeight?: (index: number) => number,
 	renderDelay?: number,
+	configuration?: Pick<TableVirtualizer, "estimatedRowHeight" | "overscan" | "rowHeight" | "extraRows">,
 };
 
 const fixedHeight = () => 50;
 
 describe("TableVirtualizer", () => {
 	function mountTable({
-		rowCount = 100, tableHeight = 250, overscan = 0, rowHeight = fixedHeight, renderDelay = -1,
+		rowCount = 100, tableHeight = 250, overscan = 0, rowHeight = fixedHeight, renderDelay = -1, configuration,
 	}: MountOptions = {}) {
 		cy.mount(
 			<Table style={{ height: `${tableHeight}px` }}>
 				<TableHeaderRow slot="headerRow" hidden>
 					<TableHeaderCell>Column</TableHeaderCell>
 				</TableHeaderRow>
-				<TableVirtualizer slot="features" estimatedRowHeight={50} rowCount={rowCount} overscan={overscan}></TableVirtualizer>
+				<TableVirtualizer slot="features" estimatedRowHeight={50} rowCount={rowCount} overscan={overscan} {...configuration}></TableVirtualizer>
 			</Table>
 		);
 
@@ -278,6 +280,89 @@ describe("TableVirtualizer", () => {
 		});
 	});
 
+	describe("Deprecated properties", () => {
+		it("should map legacy attributes to an estimate and pixel overscan without fixing row heights", () => {
+			mountTable({ configuration: { estimatedRowHeight: undefined, overscan: undefined, rowHeight: undefined, extraRows: undefined } });
+			cy.get("@virtualizer").invoke("attr", "row-height", "50").invoke("attr", "extra-rows", "4");
+			cy.get("@virtualizer").should($virtualizer => {
+				const virtualizer = $virtualizer[0];
+				expect(virtualizer._model._baseEstimate).to.equal(50);
+				expect(virtualizer._effectiveOverscan).to.equal(200);
+				expect(virtualizer.estimatedRowHeight).to.be.undefined;
+				expect(virtualizer.overscan).to.be.undefined;
+			});
+			cy.get("[ui5-table-row]").should("have.length", 9);
+			cy.get("@firstRow").invoke("css", "height", "120px");
+			cy.get("@virtualizer").should($virtualizer => {
+				expect($virtualizer[0]._model.height(0)).to.equal(120);
+				expect($virtualizer[0]._effectiveOverscan).to.equal(200);
+			});
+		});
+
+		it("should use the legacy 45px multiplier for extraRows alone, including explicit zero", () => {
+			mountTable({ configuration: { estimatedRowHeight: undefined, overscan: undefined, rowHeight: undefined, extraRows: 4 } });
+			cy.get("@virtualizer").should($virtualizer => {
+				expect($virtualizer[0]._model._baseEstimate).to.equal(44);
+				expect($virtualizer[0]._effectiveOverscan).to.equal(180);
+			});
+			cy.get("@virtualizer").invoke("attr", "extra-rows", "0");
+			cy.get("[ui5-table-row]").should("have.length", 5);
+			cy.get("@virtualizer").invoke("removeAttr", "extra-rows");
+			cy.get("[ui5-table-row]").should("have.length", 13);
+		});
+
+		it("should prefer explicit new properties even when assigned their default values", () => {
+			mountTable({ configuration: { estimatedRowHeight: undefined, overscan: undefined, rowHeight: 80, extraRows: 4 } });
+			cy.get("@virtualizer").then($virtualizer => {
+				$virtualizer[0].estimatedRowHeight = 44;
+				$virtualizer[0].overscan = 400;
+			});
+			cy.get("@virtualizer").should($virtualizer => {
+				expect($virtualizer[0]._model._baseEstimate).to.equal(44);
+				expect($virtualizer[0]._effectiveOverscan).to.equal(400);
+			});
+			cy.get("[ui5-table-row]").should("have.length", 13);
+			cy.get("@virtualizer").invoke("attr", "row-height", "100").invoke("attr", "extra-rows", "10");
+			cy.get("[ui5-table-row]").should("have.length", 13);
+			cy.get("@virtualizer").invoke("attr", "overscan", "0");
+			cy.get("[ui5-table-row]").should("have.length", 5);
+			cy.get("@virtualizer").invoke("attr", "estimated-row-height", "80").invoke("removeAttr", "overscan");
+			cy.get("@virtualizer").should($virtualizer => expect($virtualizer[0]._effectiveOverscan).to.equal(800));
+		});
+
+		it("should update conversions and restore fallbacks when properties or attributes are cleared", () => {
+			mountTable({ configuration: { estimatedRowHeight: undefined, overscan: undefined, rowHeight: 50, extraRows: 4 } });
+			cy.get("@virtualizer").invoke("attr", "estimated-row-height", "80");
+			cy.get("@virtualizer").should($virtualizer => expect($virtualizer[0]._effectiveOverscan).to.equal(320));
+			cy.get("@virtualizer").invoke("removeAttr", "estimated-row-height").invoke("attr", "row-height", "60").invoke("attr", "extra-rows", "2");
+			cy.get("@virtualizer").should($virtualizer => {
+				expect($virtualizer[0]._model._baseEstimate).to.equal(60);
+				expect($virtualizer[0]._effectiveOverscan).to.equal(120);
+			});
+			cy.get("@virtualizer").invoke("removeAttr", "row-height");
+			cy.get("@virtualizer").should($virtualizer => expect($virtualizer[0]._effectiveOverscan).to.equal(90));
+			cy.get("@virtualizer").then($virtualizer => {
+				$virtualizer[0].extraRows = undefined;
+				$virtualizer[0].reset();
+			});
+			cy.get("@virtualizer").should($virtualizer => {
+				expect($virtualizer[0]._model._baseEstimate).to.equal(44);
+				expect($virtualizer[0]._effectiveOverscan).to.equal(400);
+				expect($virtualizer[0]._first).to.equal(0);
+				expect($virtualizer[0]._last).to.be.at.least(13);
+			});
+			cy.get("@virtualizer").then($virtualizer => {
+				const virtualizer = $virtualizer[0];
+				virtualizer.rowHeight = 80;
+				virtualizer.reset();
+				expect(virtualizer._model.estimate).to.equal(80);
+				virtualizer.estimatedRowHeight = 44;
+				virtualizer.reset();
+				expect(virtualizer._model.estimate).to.equal(44);
+			});
+		});
+	});
+
 	describe("Variable row heights", () => {
 		const variableHeight = (index: number) => 30 + (index % 4) * 20;
 
@@ -317,6 +402,145 @@ describe("TableVirtualizer", () => {
 						expect($row[0].getBoundingClientRect().top).to.be.closeTo(top, 1);
 					});
 				});
+			});
+		});
+	});
+
+	describe("Pop-in and group rows", () => {
+		function mountResponsiveTable(grouped = false, renderDelay = -1) {
+			cy.mount(
+				<Table style={{ height: "300px", width: "320px" }} overflowMode="Popin">
+					<TableHeaderRow slot="headerRow" sticky>
+						<TableHeaderCell width="150px" importance={2}>Order</TableHeaderCell>
+						<TableHeaderCell width="180px" popinText="Description">Description</TableHeaderCell>
+						<TableHeaderCell width="150px" popinText="Price">Price</TableHeaderCell>
+					</TableHeaderRow>
+					<TableVirtualizer slot="features" rowCount={60} estimatedRowHeight={60} overscan={180}></TableVirtualizer>
+				</Table>
+			);
+			cy.get<TableVirtualizer>("[ui5-table-virtualizer]").as("virtualizer").then($virtualizer => {
+				const virtualizer = $virtualizer[0];
+				virtualizer.addEventListener("range-change", event => {
+					const { first, last } = (event as CustomEvent<RangeChangeEventDetail>).detail;
+					const render = () => {
+						const table = virtualizer._table!;
+						const retained = new Map(table.rows.map(row => [row.position, row]));
+						table.rows.filter(row => row.position! < first || row.position! >= last).forEach(row => row.remove());
+						let next: TableRow | null = null;
+						for (let index = last - 1; index >= first; index--) {
+							let row = retained.get(index);
+							if (!row) {
+								const group = grouped && index % 6 === 0;
+								row = document.createElement(group ? "ui5-table-group-row" : "ui5-table-row") as TableRow;
+								row.position = index;
+								row.innerHTML = group ? `Group ${index / 6 + 1}`
+									: `<ui5-table-cell>Order ${index}</ui5-table-cell><ui5-table-cell><div style="height: ${36 + index % 3 * 20}px">Description ${index}</div></ui5-table-cell><ui5-table-cell>100 EUR</ui5-table-cell>`;
+								table.insertBefore(row, next);
+							}
+							next = row;
+						}
+					};
+					renderDelay < 0 ? render() : setTimeout(render, renderDelay);
+				});
+				virtualizer.reset();
+			});
+			cy.get("[ui5-table]").shadow().find("#table").as("innerTable");
+		}
+
+		it("should keep its internal viewport and remeasure rows when columns enter and leave pop-in", () => {
+			mountResponsiveTable();
+			cy.get("@innerTable").should("have.css", "height", "300px").and("have.css", "overflow-y", "auto");
+			cy.get("[ui5-table-row]").first().should($row => expect($row).to.have.attr("_has-popin")).then($row => {
+				const tallHeight = $row[0].getBoundingClientRect().height;
+				cy.get("[ui5-table]").invoke("css", "width", "700px");
+				cy.get("[ui5-table-row]").first().should("not.have.attr", "_has-popin");
+				cy.get("@virtualizer").should($virtualizer => {
+					expect($virtualizer[0]._model.height(0)).to.be.lessThan(tallHeight);
+				});
+			});
+			cy.get("[ui5-table]").invoke("css", "width", "320px");
+			cy.get("[ui5-table-row]").first().should("have.attr", "_has-popin");
+			cy.get("@virtualizer").then($virtualizer => $virtualizer[0].scrollToIndex(59, "End"));
+			cy.get("[ui5-table-row]").last().should("have.attr", "position", "59");
+			cy.get("@innerTable").should($table => expect($table[0].scrollTop).to.be.greaterThan(0));
+		});
+
+		it("should measure positioned group headers consistently across rendered boundaries", () => {
+			mountResponsiveTable(true);
+			cy.get("[ui5-table-group-row][position='0']").should("have.attr", "aria-rowindex", "2");
+			cy.get("@virtualizer").then($virtualizer => {
+				const virtualizer = $virtualizer[0];
+				virtualizer.overscan = 1000;
+				virtualizer.scrollToIndex(6);
+			});
+			cy.get("[ui5-table-group-row][position='6']").should("have.attr", "aria-rowindex", "8").then($row => {
+				const height = $row[0].getBoundingClientRect().height;
+				const text = $row[0].firstChild!;
+				const slot = $row[0].shadowRoot!.querySelector<HTMLSlotElement>("slot")!;
+				expect(slot.assignedNodes()).to.include(text);
+				const range = document.createRange();
+				range.selectNodeContents($row[0]);
+				expect(range.getBoundingClientRect().width).to.be.greaterThan(0);
+				cy.get("@virtualizer").should($virtualizer => {
+					expect($virtualizer[0]._model.isMeasured(6)).to.be.true;
+					expect($virtualizer[0]._model.height(6)).to.be.closeTo(height, 0.1);
+				});
+				cy.get("@virtualizer").then($virtualizer => {
+					$virtualizer[0].overscan = 0;
+					$virtualizer[0].scrollToIndex(6);
+				});
+				cy.get("[ui5-table-row]").first().should("have.attr", "position", "6").should($first => {
+					expect($first[0].getBoundingClientRect().height).to.equal(height);
+				});
+			});
+			cy.get("@virtualizer").then($virtualizer => $virtualizer[0].scrollToIndex(59, "End"));
+			cy.get("[ui5-table-row]").last().should("have.attr", "position", "59");
+			cy.get("@virtualizer").then($virtualizer => $virtualizer[0].scrollToIndex(0));
+			cy.get("[ui5-table-group-row]").first().should("have.attr", "position", "0");
+			cy.get("@virtualizer").then($virtualizer => {
+				const virtualizer = $virtualizer[0];
+				virtualizer.rowCount = 62; // the last group is partial
+				const initial = getPositionalRange(virtualizer._table!, virtualizer, 0, 8, 0, 60, 6);
+				const count = initial.last - initial.first;
+				for (let pass = 0; pass < 5; pass++) {
+					for (const [first, last] of [[60, 62], [0, 8], [25, 31]]) {
+						const range = getPositionalRange(virtualizer._table!, virtualizer, first, last, count, 60, 6);
+						expect(range.first % 6).to.equal(0);
+						expect(range.last - range.first).to.equal(count);
+						expect(range.first).to.be.at.most(first);
+						expect(range.last).to.be.at.least(last).and.at.most(62);
+					}
+				}
+			});
+		});
+
+		it("should preserve the cell column through group headers, including delayed rendering", () => {
+			mountResponsiveTable(true, 50);
+			cy.get("[ui5-table]").invoke("css", "width", "700px");
+			cy.get("@virtualizer").then($virtualizer => {
+				$virtualizer[0].overscan = 0;
+				$virtualizer[0].scrollToIndex(7);
+			});
+			cy.get("[ui5-table-row][position='7']").should("not.have.attr", "_has-popin");
+			cy.get("[ui5-table-row][position='7']").click("left");
+			cy.realPress("ArrowRight");
+			cy.realPress("ArrowRight");
+			cy.get("[ui5-table-row][position='7'] [ui5-table-cell]").eq(1).should("be.focused");
+			cy.realPress("ArrowUp");
+			cy.get("[ui5-table-group-row][position='6']").should("be.focused");
+			cy.realPress("ArrowLeft");
+			cy.realPress("ArrowRight");
+			cy.realPress("ArrowDown");
+			cy.get("[ui5-table-row][position='7'] [ui5-table-cell]").eq(1).should("be.focused");
+			cy.realPress("ArrowUp");
+			cy.realPress("ArrowUp");
+			cy.get("[ui5-table-row][position='5'] [ui5-table-cell]").eq(1).should("be.focused");
+			cy.realPress("ArrowDown");
+			cy.get("[ui5-table-group-row][position='6']").should("be.focused");
+			cy.realPress("ArrowDown");
+			cy.get("[ui5-table-row][position='7'] [ui5-table-cell]").eq(1).should("be.focused");
+			cy.get("@virtualizer").should($virtualizer => {
+				expect($virtualizer[0]._focusPending).to.be.undefined;
 			});
 		});
 	});
@@ -458,8 +682,8 @@ describe("TableVirtualizer", () => {
 		it("should keep the focus in the table when the focused row is scrolled out and recycled", () => {
 			mountTable();
 
-			cy.get("@firstRow").realClick();
-			testFocusedRow(0);
+			cy.get("@firstRow").realClick().realPress("ArrowRight");
+			testFocusedRow(0, true);
 
 			cy.get("@innerTable").scrollTo(0, 2000);
 			testRows(40, 45);
@@ -467,7 +691,7 @@ describe("TableVirtualizer", () => {
 
 			cy.realPress("ArrowDown");
 			testRows(1, 6);
-			testFocusedRow(1);
+			testFocusedRow(1, true);
 		});
 	});
 });
