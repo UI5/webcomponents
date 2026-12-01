@@ -251,6 +251,41 @@ describe("Tooltip", () => {
 		cy.get("#ta").shadow().find("[ui5-popover]").should("not.have.attr", "open");
 	});
 
+	it("suppresses focus restore so closing does not pull focus back to the opener", () => {
+		// Regression: a tooltip opened on keyboard focus must not yank focus back to
+		// its opener when it closes on tab-out. The inner popover would otherwise
+		// restore focus to the element focused before it opened (the opener), which
+		// overrides the user's Tab and appears as a focus trap. The non-interactive
+		// tooltip opts its popover out of focus restore.
+		cy.mount(
+			<>
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt">Opener</button>
+				<Tooltip id="tt">Hello world</Tooltip>
+			</>
+		);
+
+		cy.get("#tt").then($el => ($el[0] as Tooltip).openTooltip());
+		cy.get("#tt").shadow().find("[ui5-popover]").should("have.attr", "open");
+		cy.get("#tt").shadow().find("[ui5-popover]").should("have.prop", "preventFocusRestore", true);
+	});
+
+	it("renders no focus-trap sentinels in its open popover", () => {
+		// The non-interactive tooltip opts its inner popover out of the shared
+		// focus trap, so neither trap sentinel is present.
+		cy.mount(
+			<>
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt">Opener</button>
+				<Tooltip id="tt">Hello world</Tooltip>
+			</>
+		);
+
+		cy.get("#tt").then($el => ($el[0] as Tooltip).openTooltip());
+		cy.get("#tt").shadow().find("[ui5-popover]")
+			.shadow()
+			.find("[data-ui5-focus-trap]")
+			.should("not.exist");
+	});
+
 	it("resets open state when removed from the DOM while open", () => {
 		// A detach while open must not leave the inner popover rendered open; isOpen
 		// reflects the reset so a re-inserted instance starts closed.

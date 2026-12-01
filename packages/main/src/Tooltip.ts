@@ -69,7 +69,7 @@ class Tooltip extends UI5Element {
 	 * Controls popover visibility.
 	 * @private
 	 */
-	@property({ type: Boolean })
+	@property({ type: Boolean, noAttribute: true })
 	_open = false;
 
 	/**

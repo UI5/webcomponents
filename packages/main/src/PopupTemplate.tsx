@@ -23,7 +23,8 @@ export default function PopupTemplate(this: Popup, hooks?: {
 			onMouseDown={this._onmousedown}
 		>
 
-			<span class="first-fe" data-ui5-focus-trap role="none" tabIndex={0} onFocusIn={this.forwardToLast}></span>
+			{!this.preventFocusTrap &&
+				<span class="first-fe" data-ui5-focus-trap role="none" tabIndex={0} onFocusIn={this.forwardToLast}></span>}
 
 			{(hooks?.beforeContent || beforeContent).call(this)}
 
@@ -44,7 +45,8 @@ export default function PopupTemplate(this: Popup, hooks?: {
 
 			{(hooks?.afterContent || afterContent).call(this)}
 
-			<span class="last-fe" data-ui5-focus-trap role="none" tabIndex={0} onFocusIn={this.forwardToFirst}></span>
+			{!this.preventFocusTrap &&
+				<span class="last-fe" data-ui5-focus-trap role="none" tabIndex={0} onFocusIn={this.forwardToFirst}></span>}
 
 		</section>
 
