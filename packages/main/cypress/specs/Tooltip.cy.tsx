@@ -400,4 +400,132 @@ describe("Tooltip", () => {
 			expect(tt.isOpen()).to.equal(false);
 		});
 	});
+
+	it("exposes selectable, pointer-interactive tooltip text", () => {
+		// The bubble must be hoverable and its text selectable, so the popover is
+		// pointer-interactive and the text opts into selection.
+		cy.mount(
+			<>
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt">Open</button>
+				<Tooltip id="tt">Selectable text</Tooltip>
+			</>
+		);
+
+		cy.get("#tt").then($el => ($el[0] as Tooltip).openTooltip());
+
+		cy.get("#tt").shadow().find("[ui5-popover]").then($pop => {
+			expect(getComputedStyle($pop[0]).pointerEvents, "popover pointer-events").to.equal("auto");
+		});
+		cy.get("#tt").shadow().find(".ui5-tooltip-text").then($txt => {
+			expect(getComputedStyle($txt[0]).userSelect, "text user-select").to.equal("text");
+		});
+	});
+
+	it("keeps the tooltip open when the pointer moves from the opener onto the bubble", () => {
+		// Hover-bridge: a mouseout off the opener whose relatedTarget is the tooltip
+		// bubble must NOT close it; the pointer has moved onto the bubble to read or
+		// select the text.
+		cy.clock(undefined, ["setTimeout", "clearTimeout"]);
+		cy.mount(
+			<>
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt" style="margin:3rem">Hover me</button>
+				<Tooltip id="tt">Bridged text</Tooltip>
+			</>
+		);
+
+		cy.get("[data-ui5-has-tooltip='tt']").trigger("mouseover");
+		cy.tick(500);
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "open after hover").to.equal(true));
+
+		// Mouseout off the opener toward the bubble (relatedTarget = the tooltip).
+		cy.get("[data-ui5-has-tooltip='tt']").then($btn => {
+			cy.get("#tt").then($tip => {
+				$btn[0].dispatchEvent(new MouseEvent("mouseout", {
+					bubbles: true,
+					composed: true,
+					clientX: 0,
+					clientY: 0,
+					relatedTarget: $tip[0],
+				}));
+			});
+		});
+		cy.tick(500);
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "still open after moving onto bubble").to.equal(true));
+	});
+
+	it("closes after the pointer leaves the bubble", () => {
+		// Leaving the bubble (relatedTarget outside opener and tooltip) closes it.
+		cy.clock(undefined, ["setTimeout", "clearTimeout"]);
+		cy.mount(
+			<>
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt" style="margin:3rem">Hover me</button>
+				<Tooltip id="tt">Bridged text</Tooltip>
+			</>
+		);
+
+		cy.get("#tt").then($el => ($el[0] as Tooltip).openTooltip());
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen()).to.equal(true));
+
+		// A mouseout originating from the bubble, leaving to the body, closes it.
+		cy.get("#tt").shadow().find(".ui5-tooltip-text").then($txt => {
+			$txt[0].dispatchEvent(new MouseEvent("mouseout", {
+				bubbles: true,
+				composed: true,
+				clientX: 0,
+				clientY: 0,
+				relatedTarget: document.body,
+			}));
+		});
+		cy.tick(500);
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "closed after leaving the bubble").to.equal(false));
+	});
+
+	it("does not open on touch long-press when preventOnTouch is set", () => {
+		// Opt-out (e.g. links): a touchstart must not arm the long-press, so the
+		// opener's native menu wins on touch devices.
+		cy.clock(undefined, ["setTimeout", "clearTimeout"]);
+		cy.mount(
+			<>
+				<a href="#x" data-ui5-has-tooltip="tt" aria-describedby="tt">Link</a>
+				<Tooltip id="tt" preventOnTouch={true}>No touch tooltip</Tooltip>
+			</>
+		);
+
+		cy.get("[data-ui5-has-tooltip='tt']").trigger("touchstart");
+		cy.tick(500);
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "stays closed on long-press").to.equal(false));
+	});
+
+	it("opens on touch long-press by default", () => {
+		// Without the opt-out, a long-press opens the tooltip after the long-press delay.
+		cy.clock(undefined, ["setTimeout", "clearTimeout"]);
+		cy.mount(
+			<>
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt">Press</button>
+				<Tooltip id="tt">Long-press tooltip</Tooltip>
+			</>
+		);
+
+		cy.get("[data-ui5-has-tooltip='tt']").trigger("touchstart");
+		cy.tick(500);
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "open after long-press").to.equal(true));
+	});
+
+	it("clamps the tooltip text width to the viewport", () => {
+		// Long text must never make the bubble wider than the viewport.
+		cy.mount(
+			<>
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt">Open</button>
+				<Tooltip id="tt">
+					{"This is an intentionally very long tooltip text that would overflow a narrow viewport if its width were not clamped to the available space on screen."}
+				</Tooltip>
+			</>
+		);
+
+		cy.get("#tt").then($el => ($el[0] as Tooltip).openTooltip());
+		cy.get("#tt").shadow().find(".ui5-tooltip-text").then($txt => {
+			const width = $txt[0].getBoundingClientRect().width;
+			expect(width, "text width within viewport").to.be.lessThan(window.innerWidth);
+		});
+	});
 });

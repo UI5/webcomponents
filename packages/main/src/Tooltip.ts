@@ -66,6 +66,17 @@ class Tooltip extends UI5Element {
 	horizontalAlign: `${PopoverHorizontalAlign}` = "Center";
 
 	/**
+	 * Prevents the tooltip from opening on touch devices (the long-press gesture).
+	 *
+	 * Set this for openers whose native touch behavior must win — for example a
+	 * link, where the long-press context menu is more important than the tooltip.
+	 * @default false
+	 * @public
+	 */
+	@property({ type: Boolean })
+	preventOnTouch = false;
+
+	/**
 	 * Controls popover visibility.
 	 * @private
 	 */
@@ -104,6 +115,23 @@ class Tooltip extends UI5Element {
 	 */
 	isOpen(): boolean {
 		return this._open;
+	}
+
+	/**
+	 * Whether `node` is this tooltip (host) or sits inside its popover. Used by the
+	 * delegation to treat the opener and the tooltip bubble as one hover region.
+	 * @private
+	 */
+	containsNode(node: Node): boolean {
+		let current: Node | null = node;
+		while (current) {
+			if (current === this) {
+				return true;
+			}
+			const parent: Node | null = current.parentNode;
+			current = parent instanceof ShadowRoot ? parent.host : parent;
+		}
+		return false;
 	}
 
 	onEnterDOM(): void {

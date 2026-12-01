@@ -9,6 +9,13 @@ interface ITooltipTarget {
 	openTooltip(): void;
 	closeTooltip(): void;
 	isOpen(): boolean;
+	// Whether `node` is the tooltip itself or sits inside its popover. Lets the
+	// delegation treat the opener and its bubble as one hover region, so moving
+	// onto the bubble keeps it open and its text can be hovered/selected.
+	containsNode(node: Node): boolean;
+	// Whether the tooltip opts out of the touch (long-press) gesture, so an
+	// opener like a link keeps its native menu on touch devices.
+	readonly preventOnTouch: boolean;
 }
 
 const OPENER_ATTR = "data-ui5-has-tooltip";
@@ -88,6 +95,19 @@ function pointerStillOnOpener(e: MouseEvent, opener: HTMLElement): boolean {
 	return pointInRect(e.clientX, e.clientY, opener);
 }
 
+// Whether the event's composed path lands on (or inside) the tooltip's own
+// bubble. Used so the opener and its bubble form one hover region.
+function eventOnTooltip(e: Event, tooltip: ITooltipTarget): boolean {
+	return e.composedPath().some(node => node instanceof Node && tooltip.containsNode(node));
+}
+
+// Whether the mouseout leaves the opener but lands on this tooltip's bubble
+// (the hover-bridge). `relatedTarget` is the element the pointer moved to.
+function movingOntoTooltip(e: MouseEvent, tooltip: ITooltipTarget): boolean {
+	const to = e.relatedTarget;
+	return to instanceof Node && tooltip.containsNode(to);
+}
+
 // Cancel both pending timers for a single tooltip.
 function clearTooltipTimers(tooltip: ITooltipTarget) {
 	clearTimeout(openTimers.get(tooltip));
@@ -131,11 +151,29 @@ function scheduleClose(tooltip: ITooltipTarget) {
 	}, HOVER_DELAY_MS));
 }
 
-const onMouseOver = (e: Event) => {
+// Find a registered tooltip whose bubble the event lands on, if any.
+function tooltipFromBubbleEvent(e: Event): ITooltipTarget | undefined {
+	for (const tooltip of registry.values()) {
+		if (eventOnTooltip(e, tooltip)) {
+			return tooltip;
+		}
+	}
+	return undefined;
+}
+
+const onMouseOver = (e: MouseEvent) => {
 	const opener = openerFromEvent(e);
 	const tooltip = opener && tooltipForOpener(opener);
 	if (tooltip) {
 		scheduleOpen(tooltip);
+		return;
+	}
+	// Hovering the tooltip's own bubble cancels its pending close, so the pointer
+	// can rest on the bubble and select its text without it closing.
+	const bubbleTooltip = tooltipFromBubbleEvent(e);
+	if (bubbleTooltip) {
+		clearTimeout(closeTimers.get(bubbleTooltip));
+		closeTimers.delete(bubbleTooltip);
 	}
 };
 
@@ -148,7 +186,18 @@ const onMouseOut = (e: MouseEvent) => {
 		if (pointerStillOnOpener(e, opener)) {
 			return;
 		}
+		// Bridge: moving from the opener onto its own bubble must not close it.
+		if (movingOntoTooltip(e, tooltip)) {
+			return;
+		}
 		scheduleClose(tooltip);
+		return;
+	}
+	// Leaving the bubble itself: close unless the pointer returns to the opener
+	// (a following mouseover on the opener re-cancels the close anyway).
+	const bubbleTooltip = tooltipFromBubbleEvent(e);
+	if (bubbleTooltip) {
+		scheduleClose(bubbleTooltip);
 	}
 };
 
@@ -198,6 +247,10 @@ const onTouchStart = (e: Event) => {
 	const opener = openerFromEvent(e);
 	const tooltip = opener && tooltipForOpener(opener);
 	if (!tooltip) {
+		return;
+	}
+	// Opt-out (e.g. links): leave touch to the opener's native menu.
+	if (tooltip.preventOnTouch) {
 		return;
 	}
 	// Dismiss any other active tooltip, then arm the long-press.

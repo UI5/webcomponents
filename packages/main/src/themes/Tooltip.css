@@ -26,9 +26,9 @@
  * public styling hook becomes available.
  */
 .ui5-tooltip-popover {
-	/* Non-interactive: never capture the pointer, so it can't perturb the
-	   opener's hover hit-testing. */
-	pointer-events: none;
+	/* Interactive bubble: the pointer can rest on it to hover and select text
+	   (the delegation bridges the opener and bubble as one hover region). */
+	pointer-events: auto;
 	--_ui5_popover_background: var(--sapIndicationColor_9_Background);
 	--_ui5_popover_box_shadow: var(--sapContent_Lite_Shadow);
 	min-width: unset;
@@ -51,8 +51,15 @@
 
 .ui5-tooltip-text {
 	display: block;
-	max-width: 17rem;
+	/* Never wider than the viewport; long text wraps, then scrolls within the
+	   bubble rather than overflowing a small screen. */
+	max-width: min(17rem, calc(100vw - 2rem));
+	max-height: calc(100vh - 2rem);
+	overflow: auto;
 	color: var(--sapContent_ContrastTextColor);
 	font-size: var(--sapFontSmallSize);
 	overflow-wrap: break-word;
+	/* Allow selecting the tooltip text. */
+	user-select: text;
+	-webkit-user-select: text;
 }

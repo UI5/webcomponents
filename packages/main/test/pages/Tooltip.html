@@ -1,29 +1,120 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>Tooltip test page</title>
-	<script type="module" src="../../src/Button.ts"></script>
 	<script type="module" src="../../src/Tooltip.ts"></script>
 	<style>
-		body { padding: 4rem; font-family: sans-serif; display: flex; flex-direction: column; gap: 2rem; align-items: flex-start; }
+		body {
+			padding: 2rem;
+			font-family: sans-serif;
+			display: flex;
+			flex-direction: column;
+			gap: 1.5rem;
+			align-items: flex-start;
+			max-width: 60rem;
+		}
+		h2 { margin: 1rem 0 0; }
+		p.hint { margin: 0; color: #555; font-size: 0.875rem; max-width: 40rem; }
+		.row { display: flex; gap: 2rem; flex-wrap: wrap; align-items: center; }
+		.opener {
+			padding: 0.5rem 0.75rem;
+			border: 1px solid #ccc;
+			border-radius: 0.25rem;
+			background: #fafafa;
+			cursor: default;
+		}
+		.title { font-size: 1.25rem; font-weight: 600; }
+		a.opener { color: #0a6ed1; }
+		.placements { display: grid; grid-template-columns: repeat(2, auto); gap: 3rem 4rem; padding: 3rem; }
 	</style>
 </head>
 <body>
-	<h2>Stage 1 — data-ui5-has-tooltip on plain elements</h2>
+	<h1>ui5-tooltip — standalone demo (plain elements, no components)</h1>
+	<p class="hint">
+		Every opener below is a plain HTML element wired with
+		<code>data-ui5-has-tooltip</code> + <code>aria-describedby</code> and a sibling
+		<code>&lt;ui5-tooltip&gt;</code>. No UI5 component is required — this page must
+		work before any component migrates to the new tooltip.
+	</p>
 
-	<!-- Plain HTML button -->
-	<button data-ui5-has-tooltip="t1" aria-describedby="t1">Plain button</button>
-	<ui5-tooltip id="t1">Tooltip on a plain button</ui5-tooltip>
+	<h2>Buttons</h2>
+	<div class="row">
+		<button class="opener" data-ui5-has-tooltip="t-btn" aria-describedby="t-btn">Plain button</button>
+		<ui5-tooltip id="t-btn">Save the current document</ui5-tooltip>
 
-	<!-- Plain div -->
-	<div tabindex="0" data-ui5-has-tooltip="t2" aria-describedby="t2" style="padding:.5rem;border:1px solid #ccc">Focusable div</div>
-	<ui5-tooltip id="t2" placement="Bottom">Tooltip on a div</ui5-tooltip>
+		<button class="opener" data-ui5-has-tooltip="t-btn2" aria-describedby="t-btn2">Another button</button>
+		<ui5-tooltip id="t-btn2" placement="Bottom">Opens below the button</ui5-tooltip>
+	</div>
 
-	<h2>Stage 2 — component with internal tooltip</h2>
+	<h2>Titles / headings — selectable text</h2>
+	<p class="hint">
+		You can select the heading text, and after the tooltip appears you can hover
+		onto the bubble and select its text too.
+	</p>
+	<div class="row">
+		<span class="opener title" tabindex="0" data-ui5-has-tooltip="t-title" aria-describedby="t-title">
+			Report 2026 — Q4 summary
+		</span>
+		<ui5-tooltip id="t-title">Full title: Annual Report 2026 — fourth-quarter financial summary</ui5-tooltip>
+	</div>
 
-	<!-- Component property path -->
-	<ui5-button tooltip="Save the current document">Save</ui5-button>
-	<ui5-button icon="edit" tooltip="Edit"></ui5-button>
+	<h2>Links — opt out of touch (mobile)</h2>
+	<p class="hint">
+		This link's tooltip has <code>prevent-on-touch</code>, so on a touch device a
+		long-press shows the native link menu instead of the tooltip. On desktop the
+		tooltip still opens on hover.
+	</p>
+	<div class="row">
+		<a class="opener" href="https://sap.com" data-ui5-has-tooltip="t-link" aria-describedby="t-link">
+			sap.com
+		</a>
+		<ui5-tooltip id="t-link" prevent-on-touch>Opens SAP's website in the browser</ui5-tooltip>
+	</div>
+
+	<h2>Long text — truncation on small screens</h2>
+	<p class="hint">
+		Narrow the window (or open on a phone): the bubble never exceeds the viewport;
+		the text wraps, and extreme text scrolls inside the bubble.
+	</p>
+	<div class="row">
+		<button class="opener" data-ui5-has-tooltip="t-long" aria-describedby="t-long">Long tooltip</button>
+		<ui5-tooltip id="t-long">
+			This is an intentionally very long tooltip text used to verify that the bubble
+			stays within the available space on screen. On a small viewport it must wrap to
+			multiple lines and, if it is still too tall, scroll inside the bubble rather than
+			overflowing the page. Supercalifragilisticexpialidocious_unbreakable_token_to_test_word_wrapping.
+		</ui5-tooltip>
+	</div>
+
+	<h2>Placements</h2>
+	<div class="placements">
+		<button class="opener" data-ui5-has-tooltip="t-top" aria-describedby="t-top">Top</button>
+		<ui5-tooltip id="t-top" placement="Top">Placement: Top</ui5-tooltip>
+
+		<button class="opener" data-ui5-has-tooltip="t-bottom" aria-describedby="t-bottom">Bottom</button>
+		<ui5-tooltip id="t-bottom" placement="Bottom">Placement: Bottom</ui5-tooltip>
+
+		<button class="opener" data-ui5-has-tooltip="t-start" aria-describedby="t-start">Start</button>
+		<ui5-tooltip id="t-start" placement="Start">Placement: Start</ui5-tooltip>
+
+		<button class="opener" data-ui5-has-tooltip="t-end" aria-describedby="t-end">End</button>
+		<ui5-tooltip id="t-end" placement="End">Placement: End</ui5-tooltip>
+
+		<button class="opener" data-ui5-has-tooltip="t-halign-start" aria-describedby="t-halign-start">H-align Start</button>
+		<ui5-tooltip id="t-halign-start" placement="Bottom" horizontal-align="Start">Horizontal align: Start</ui5-tooltip>
+
+		<button class="opener" data-ui5-has-tooltip="t-halign-end" aria-describedby="t-halign-end">H-align End</button>
+		<ui5-tooltip id="t-halign-end" placement="Bottom" horizontal-align="End">Horizontal align: End</ui5-tooltip>
+	</div>
+
+	<h2>Mobile testing notes</h2>
+	<p class="hint">
+		Open this page on a phone on the same network. Long-press an opener to show its
+		tooltip (except the link, which keeps its native menu). Before the long-press
+		fires you can still select the opener's text; once shown, the tooltip text is
+		selectable too.
+	</p>
 </body>
 </html>
