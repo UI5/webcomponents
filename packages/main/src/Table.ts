@@ -684,6 +684,8 @@ class Table extends UI5Element {
 		return {
 			table: {
 				"grid-template-columns": this._gridTemplateColumns,
+				"height": virtualizer ? "100%" : undefined,
+				"overflow-y": virtualizer ? "auto" : undefined,
 				"--_ui5_table_status_width": headerStatus ? headerStatus._width : "0px",
 				"--_ui5_table_group_header_sticky": this.headerRow[0]?.cells[0]?.rowHeader ? "var(--_ui5_table_row_header_sticky)" : " ",
 				// the virtualizer anchors the scroll position itself, native scroll anchoring would correct twice

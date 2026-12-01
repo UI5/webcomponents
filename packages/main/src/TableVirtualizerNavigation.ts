@@ -159,25 +159,24 @@ class TableVirtualizerNavigation {
 
 	_focusRow(row: TableRow, col: number, tab?: "first" | "last") {
 		const navigation = this._table!._tableNavigation;
-		if (!navigation) {
+		if (!navigation || !row._rendered) {
 			return false;
 		}
 
+		const grid = navigation._getNavigationItemsOfGrid();
+		const walker = navigation._gridWalker;
 		let element: HTMLElement;
 		if (tab) {
 			// the content of loading rows is hidden, so the row itself gets the focus
 			const tabbables = row.loading ? [] : getTabbableElements(row);
 			element = (tab === "first" ? tabbables[0] : tabbables[tabbables.length - 1]) || row;
+			walker.setCurrent(element);
 		} else {
-			const items = navigation._getNavigationItemsOfRow(row);
-			if (col > 0 && items.length <= 1) {
-				return false; // the row is not rendered yet
-			}
-			element = items[Math.min(col, items.length - 1)];
+			walker.setRowPos(grid.findIndex(items => items[0] === row));
+			walker.setColPos(col);
+			element = walker.getCurrent() as HTMLElement;
 		}
 
-		navigation._getNavigationItemsOfGrid();
-		navigation._gridWalker.setCurrent(element);
 		this._focusPending = undefined;
 		this._withPreventedScroll(() => navigation._focusElement(element, true, true));
 
@@ -271,6 +270,8 @@ class TableVirtualizerNavigation {
 				this._handleTabInContent(e, eventOrigin);
 				return;
 			}
+			// GridWalker keeps the requested column while a shorter row receives focus.
+			col = this._focus?.index === index ? this._focus.col : navigation._gridWalker.colPos;
 		} else {
 			this._handleHeaderKey(e, eventOrigin);
 			return;

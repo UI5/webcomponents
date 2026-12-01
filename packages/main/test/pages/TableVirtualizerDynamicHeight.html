@@ -155,7 +155,6 @@
 
 		/* row content */
 		.ct {
-			width: 100%;
 			min-width: 0;
 			overflow-wrap: anywhere;
 		}
@@ -368,6 +367,8 @@
 				<ui5-button id="jump">Jump</ui5-button>
 			</div>
 			<div class="group">
+				<ui5-checkbox id="popin" text="Pop-in" tooltip="Move lower-priority columns below the main cells on narrow screens. The table keeps its internal scroll viewport."></ui5-checkbox>
+				<ui5-checkbox id="grouping" text="Grouping" tooltip="Add a group header followed by 25 data rows. Group headers count in Rows and have their own logical position."></ui5-checkbox>
 				<ui5-button id="expand-above" tooltip="Rows above the visible area grow or shrink. The visible rows must not move.">Grow rows above</ui5-button>
 				<ui5-button id="expand-visible" tooltip="Visible rows grow or shrink. The first visible row must not move.">Grow visible rows</ui5-button>
 				<ui5-button id="collapse-all">Collapse all</ui5-button>
@@ -422,6 +423,8 @@
 						<dd>Rows that stay are kept, new rows are created, leaving rows are deleted. This is what React, Angular or Vue do when you render the rows with <code>key={position}</code>.</dd>
 						<dt>Row elements: Positional</dt>
 						<dd>Element number n always shows the n-th rendered row. The initial reserve uses the measured row-height estimate rather than assuming every rich row is compact-sized. The requested range always takes precedence, and the pool retains its largest size. Near the end it starts earlier to keep all positions valid. Rows, cells and matching content nodes stay connected. Scrolling by one row rebinds every slot, so this can do more work than Pool.</dd>
+						<dt>Pop-in and Grouping</dt>
+						<dd>Both options can be enabled together. Pop-in moves lower-priority columns below the main cells while preserving the internal scroll viewport. Grouping inserts one positioned header followed by 25 data rows; Rows and jump indices include headers. Positional ranges align to the group pattern to keep group and data elements connected. Changing Grouping resets the data and measurements.</dd>
 						<dt>Inspecting the DOM</dt>
 						<dd>Pool and Keyed keep rows whose logical indices stay in range; Positional rebinds each slot as the range shifts. Matching text and rich-content nodes are patched in place. The positional pool grows as needed and only shrinks with the data set or reset. Pool uses connected moves where supported, but surplus rows can still detach. The Created counter counts row elements, not text nodes.</dd>
 						<dt>App renders rows</dt>
@@ -453,13 +456,13 @@
 		<ui5-table id="table" accessible-name="Sales orders" overflow-mode="Scroll">
 			<ui5-table-virtualizer id="virtualizer" slot="features" row-count="10000" estimated-row-height="80" overscan="1000"></ui5-table-virtualizer>
 			<ui5-table-header-row slot="headerRow" sticky>
-				<ui5-table-header-cell width="8rem">Order</ui5-table-header-cell>
-				<ui5-table-header-cell width="11rem">Customer</ui5-table-header-cell>
-				<ui5-table-header-cell id="desc-column" min-width="16rem">Description</ui5-table-header-cell>
-				<ui5-table-header-cell width="11rem">Tags</ui5-table-header-cell>
-				<ui5-table-header-cell width="8rem">Status</ui5-table-header-cell>
-				<ui5-table-header-cell width="9rem" horizontal-align="End">Amount</ui5-table-header-cell>
-				<ui5-table-header-cell width="6rem">Details</ui5-table-header-cell>
+				<ui5-table-header-cell width="8rem" importance="3" popin-text="Order">Order</ui5-table-header-cell>
+				<ui5-table-header-cell width="11rem" importance="1" popin-text="Customer">Customer</ui5-table-header-cell>
+				<ui5-table-header-cell id="desc-column" min-width="16rem" importance="2" popin-text="Description">Description</ui5-table-header-cell>
+				<ui5-table-header-cell width="11rem" popin-text="Tags">Tags</ui5-table-header-cell>
+				<ui5-table-header-cell width="8rem" importance="2" popin-text="Status">Status</ui5-table-header-cell>
+				<ui5-table-header-cell width="9rem" importance="1" popin-text="Amount" horizontal-align="End">Amount</ui5-table-header-cell>
+				<ui5-table-header-cell width="6rem" popin-text="Details">Details</ui5-table-header-cell>
 			</ui5-table-header-row>
 		</ui5-table>
 	</main>
@@ -475,6 +478,12 @@
 		/* ---------- deterministic data ---------- */
 
 		const PAGE_SIZE = 50;
+		const GROUP_SIZE = 26;
+		let grouping = false;
+		const isGroup = index => grouping && index % GROUP_SIZE === 0;
+		const dataBefore = index => grouping ? index - Math.ceil(index / GROUP_SIZE) : index;
+		const itemAt = index => isGroup(index) ? undefined : source.get(dataBefore(index));
+		const ensureRange = (first, last) => source.ensure(dataBefore(first), dataBefore(last));
 		const COMPANIES = ["Acme Logistics", "Blue Ridge Foods", "Contoso Retail", "Delta Components", "Evergreen Pharma", "Fabrikam Industries", "Globex Energy", "Helios Solar", "Initech Systems", "Juniper Textiles", "Kestrel Aviation", "Lumen Optics", "Meridian Health", "Northwind Traders", "Orion Mining", "Pinnacle Motors", "Quantum Labs", "Riverside Paper", "Summit Outdoor", "Tidewater Marine"];
 		const PEOPLE = ["A. Fischer", "B. Okafor", "C. Rossi", "D. Kowalski", "E. Nakamura", "F. Dubois", "G. Larsen", "H. Silva", "I. Novak", "J. Andersson", "K. Haddad", "L. Moreau", "M. Becker", "N. Ivanova", "O. Brennan", "P. Costa"];
 		const SUBJECTS = ["The shipment", "This order", "The customer", "Our warehouse team", "The supplier", "Quality control", "The finance department", "Procurement", "The carrier", "The account manager"];
@@ -610,7 +619,12 @@
 		const lateShown = new Set();
 		let lateEnabled = false;
 
-		function createRow() {
+		function createRow(index) {
+			if (isGroup(index)) {
+				const row = document.createElement("ui5-table-group-row");
+				row._index = -1;
+				return row;
+			}
 			const row = document.createElement("ui5-table-row");
 			row.innerHTML = `
 				<ui5-table-cell><div class="ct"><div class="id"></div><div class="sub"></div></div></ui5-table-cell>
@@ -634,7 +648,16 @@
 		}
 
 		function bindRow(row, index) {
-			const item = source.get(index);
+			if (isGroup(index)) {
+				if (row._index === index) {
+					return false;
+				}
+				row._index = index;
+				row.position = index;
+				patchText(row, `Sales order group ${Math.floor(index / GROUP_SIZE) + 1}`);
+				return true;
+			}
+			const item = itemAt(index);
 			const isExpanded = expanded.has(index);
 			const isLate = !!item && item.late && lateEnabled && lateShown.has(index);
 			const version = item ? `${isExpanded ? "e" : ""}${isLate ? "l" : ""}d` : "t";
@@ -711,9 +734,9 @@
 				return this.mode === "positional" ? this.slots.length : this.mounted.size;
 			}
 
-			_create() {
+			_create(index) {
 				this.created++;
-				return createRow();
+				return createRow(index);
 			}
 
 			_bind(row, index) {
@@ -745,7 +768,7 @@
 				for (let index = last - 1; index >= first; index--) {
 					let row = this.mounted.get(index);
 					if (!row) {
-						row = this._create();
+						row = this._create(index);
 						this._bind(row, index);
 						this.host.insertBefore(row, next);
 						this.mounted.set(index, row);
@@ -769,11 +792,14 @@
 				for (let index = last - 1; index >= first; index--) {
 					let row = this.mounted.get(index);
 					if (!row) {
-						row = outgoing.pop() || this.pool.pop();
+						const matches = candidate => candidate.isGroupRow() === isGroup(index);
+						const outgoingIndex = outgoing.findIndex(matches);
+						const poolIndex = outgoingIndex < 0 ? this.pool.findIndex(matches) : -1;
+						row = outgoingIndex >= 0 ? outgoing.splice(outgoingIndex, 1)[0] : poolIndex >= 0 ? this.pool.splice(poolIndex, 1)[0] : undefined;
 						if (row) {
 							this.reused++;
 						} else {
-							row = this._create();
+							row = this._create(index);
 						}
 						this._bind(row, index);
 						if (row.parentElement === this.host && typeof this.host.moveBefore === "function") {
@@ -798,11 +824,11 @@
 
 			_renderPositional(first, last) {
 				const reserveRowHeight = Math.max(32, virtualizer._model.estimate);
-				({ first, last } = getPositionalRange(this.host, virtualizer, first, last, this.slots.length, reserveRowHeight));
-				source.ensure(first, last);
+				({ first, last } = getPositionalRange(this.host, virtualizer, first, last, this.slots.length, reserveRowHeight, grouping ? GROUP_SIZE : 1));
+				ensureRange(first, last);
 				const count = Math.max(0, last - first);
 				while (this.slots.length < count) {
-					const row = this._create();
+					const row = this._create(first + this.slots.length);
 					this.host.appendChild(row);
 					this.slots.push(row);
 				}
@@ -836,7 +862,7 @@
 
 		function renderRange() {
 			renderScheduled = false;
-			source.ensure(range.first, range.last);
+			ensureRange(range.first, range.last);
 			recycler.render(range.first, range.last);
 		}
 
@@ -860,7 +886,7 @@
 			const start = page * PAGE_SIZE;
 			const first = recycler.mode === "positional" ? recycler.slots[0]?._index ?? range.first : range.first;
 			const last = recycler.mode === "positional" ? first + recycler.slots.length : range.last;
-			if (start < last && start + PAGE_SIZE > first) {
+			if (start < dataBefore(last) && start + PAGE_SIZE > dataBefore(first)) {
 				recycler.render(range.first, range.last);
 			}
 		});
@@ -898,6 +924,15 @@
 
 		$("size").addEventListener("change", e => {
 			virtualizer.rowCount = Number(e.detail.selectedOption.value);
+			resetAll();
+		});
+
+		$("popin").addEventListener("change", e => {
+			table.overflowMode = e.target.checked ? "Popin" : "Scroll";
+		});
+
+		$("grouping").addEventListener("change", e => {
+			grouping = e.target.checked;
 			resetAll();
 		});
 
@@ -944,10 +979,15 @@
 			source.setDelay(0);
 			lateEnabled = false;
 			$("late").checked = false;
+			$("popin").checked = false;
+			table.overflowMode = "Scroll";
+			$("grouping").checked = false;
+			const wasGrouped = grouping;
+			grouping = false;
 			virtualizer.overscan = 1000;
 			recycler.setMode(mode);
 			recycler.resetCounters();
-			renderRange();
+			wasGrouped ? resetAll() : renderRange();
 			log(`Test defaults: local data, ${mode} rows, 1000 px extra rendering, immediate rendering and no late content.${mode === "positional" ? " State-preserving moves are unavailable in this browser." : ""}`);
 		});
 
@@ -996,7 +1036,7 @@
 			let count = 0;
 			for (let index = Math.max(virtualizer._renderedFirst, 0); index < virtualizer._visibleFirst; index++) {
 				const row = recycler.rowAt(index);
-				if (row && source.get(index)) {
+				if (row && itemAt(index)) {
 					expanded.has(index) ? expanded.delete(index) : expanded.add(index);
 					bindRow(row, index);
 					count++;
@@ -1009,7 +1049,7 @@
 			let count = 0;
 			for (let index = virtualizer._visibleFirst; index < virtualizer._visibleLast; index++) {
 				const row = recycler.rowAt(index);
-				if (row && source.get(index)) {
+				if (row && itemAt(index)) {
 					expanded.has(index) ? expanded.delete(index) : expanded.add(index);
 					bindRow(row, index);
 					count++;
@@ -1025,7 +1065,7 @@
 
 		$("refresh").addEventListener("click", () => measureAnchor("Refresh data (tombstones, then content)", () => {
 			source.clear();
-			source.ensure(range.first, range.last);
+			ensureRange(range.first, range.last);
 			recycler.render(range.first, range.last);
 			return "range";
 		}, async () => {
@@ -1368,7 +1408,7 @@
 
 		async function initialize() {
 			// the table may have rendered (and requested its first range) before this listener was attached
-			await customElements.whenDefined("ui5-table-virtualizer");
+			await Promise.all(["ui5-table-virtualizer", "ui5-table-group-row"].map(tag => customElements.whenDefined(tag)));
 			while (!virtualizer._table) {
 				await new Promise(requestAnimationFrame);
 			}
