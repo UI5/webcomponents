@@ -1417,7 +1417,7 @@ class ShellBar extends UI5Element {
 	 * - when the search is expanded, the search input is returned;
 	 * - otherwise the collapsed search toggle button is returned.
 	 * @public
-	 * @since 2.29.0
+	 * @since 2.30.0
 	 */
 	async getSearchButtonDomRef(): Promise<HTMLElement | null> {
 		await renderFinished();
