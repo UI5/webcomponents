@@ -69,6 +69,25 @@ function isWithin(node: Node, opener: HTMLElement): boolean {
 	return false;
 }
 
+// Whether the given viewport point lies within the element's border box.
+function pointInRect(x: number, y: number, el: HTMLElement): boolean {
+	const r = el.getBoundingClientRect();
+	return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+}
+
+// Whether the pointer still sits over the opener at the event's coordinates.
+// Opening the tooltip promotes its popover to the top layer, which makes the
+// browser re-hit-test and emit a spurious `mouseout` on the still-hovered opener
+// (relatedTarget is unreliable here, and elementFromPoint does not descend past a
+// custom element's host). Geometry is the dependable signal: if the pointer is
+// still inside the opener's box, it has not left and the close must be suppressed
+// — otherwise the tooltip flickers open/closed and can get stuck closed on the
+// next hover. The tooltip popover is pointer-events:none, so it never sits
+// "between" the pointer and the opener.
+function pointerStillOnOpener(e: MouseEvent, opener: HTMLElement): boolean {
+	return pointInRect(e.clientX, e.clientY, opener);
+}
+
 // Cancel both pending timers for a single tooltip.
 function clearTooltipTimers(tooltip: ITooltipTarget) {
 	clearTimeout(openTimers.get(tooltip));
@@ -120,10 +139,15 @@ const onMouseOver = (e: Event) => {
 	}
 };
 
-const onMouseOut = (e: Event) => {
+const onMouseOut = (e: MouseEvent) => {
 	const opener = openerFromEvent(e);
 	const tooltip = opener && tooltipForOpener(opener);
-	if (tooltip) {
+	if (tooltip && opener) {
+		// Ignore the spurious mouseout the browser fires when opening the tooltip
+		// promotes its popover to the top layer; the pointer is still on the opener.
+		if (pointerStillOnOpener(e, opener)) {
+			return;
+		}
 		scheduleClose(tooltip);
 	}
 };

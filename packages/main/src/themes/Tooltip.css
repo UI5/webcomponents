@@ -26,6 +26,9 @@
  * public styling hook becomes available.
  */
 .ui5-tooltip-popover {
+	/* Non-interactive: never capture the pointer, so it can't perturb the
+	   opener's hover hit-testing. */
+	pointer-events: none;
 	--_ui5_popover_background: var(--sapIndicationColor_9_Background);
 	--_ui5_popover_box_shadow: var(--sapContent_Lite_Shadow);
 	min-width: unset;

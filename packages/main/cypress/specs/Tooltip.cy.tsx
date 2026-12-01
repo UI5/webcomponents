@@ -1,6 +1,97 @@
 import Tooltip from "../../src/Tooltip.js";
 
 describe("Tooltip", () => {
+	it("keeps the tooltip open when a spurious mouseout fires with the pointer still over the opener", () => {
+		// Opening the tooltip promotes its popover to the top layer, which makes the
+		// browser re-hit-test and fire a mouseout on the still-hovered opener. That
+		// stray mouseout must NOT close the tooltip (otherwise it flickers and can
+		// get stuck closed). The mouseout coordinates still resolving to the opener
+		// are the signal that the pointer never left.
+		cy.clock(undefined, ["setTimeout", "clearTimeout"]);
+		cy.mount(
+			<>
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt" style="margin:3rem">Hover me</button>
+				<Tooltip id="tt">Hovered text</Tooltip>
+			</>
+		);
+
+		cy.get("[data-ui5-has-tooltip='tt']").trigger("mouseover");
+		cy.tick(500);
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "open after hover").to.equal(true));
+
+		// Mouseout whose coordinates land on the opener itself (the spurious
+		// top-layer mouseout) — the tooltip must remain open after the delay.
+		cy.get("[data-ui5-has-tooltip='tt']").then($btn => {
+			const rect = $btn[0].getBoundingClientRect();
+			$btn[0].dispatchEvent(new MouseEvent("mouseout", {
+				bubbles: true,
+				composed: true,
+				clientX: Math.round(rect.left + rect.width / 2),
+				clientY: Math.round(rect.top + rect.height / 2),
+			}));
+		});
+		cy.tick(500);
+		// Assert synchronously (not via a retrying attribute check, which the
+		// flicker's momentary reopen would satisfy) that it never closed.
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "still open after spurious mouseout").to.equal(true));
+	});
+
+	it("closes when the pointer genuinely leaves the opener", () => {
+		// A mouseout whose coordinates fall outside the opener is a real leave and
+		// must close the tooltip after the delay.
+		cy.clock(undefined, ["setTimeout", "clearTimeout"]);
+		cy.mount(
+			<>
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt" style="margin:3rem">Hover me</button>
+				<Tooltip id="tt">Hovered text</Tooltip>
+			</>
+		);
+
+		cy.get("[data-ui5-has-tooltip='tt']").trigger("mouseover");
+		cy.tick(500);
+		cy.get("#tt").shadow().find("[ui5-popover]").should("have.attr", "open");
+
+		cy.get("[data-ui5-has-tooltip='tt']").then($btn => {
+			$btn[0].dispatchEvent(new MouseEvent("mouseout", {
+				bubbles: true,
+				composed: true,
+				clientX: 0,
+				clientY: 0,
+			}));
+		});
+		cy.tick(500);
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "closed after genuine leave").to.equal(false));
+	});
+
+	it("reopens on a second hover after the first hover closes", () => {
+		// Full hover → leave → hover-again cycle on the same opener.
+		cy.clock(undefined, ["setTimeout", "clearTimeout"]);
+		cy.mount(
+			<>
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt" style="margin:3rem">Hover me</button>
+				<Tooltip id="tt">Hovered text</Tooltip>
+			</>
+		);
+
+		cy.get("[data-ui5-has-tooltip='tt']").trigger("mouseover");
+		cy.tick(500);
+		cy.get("#tt").shadow().find("[ui5-popover]").should("have.attr", "open");
+
+		// Genuine leave (coordinates outside the opener).
+		cy.get("[data-ui5-has-tooltip='tt']").then($btn => {
+			$btn[0].dispatchEvent(new MouseEvent("mouseout", {
+				bubbles: true, composed: true, clientX: 0, clientY: 0,
+			}));
+		});
+		cy.tick(500);
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "closed after leave").to.equal(false));
+
+		// Second hover must open it again.
+		cy.get("[data-ui5-has-tooltip='tt']").trigger("mouseover");
+		cy.tick(500);
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "reopened on second hover").to.equal(true));
+	});
+
 	it("removes its top-layer footprint when closed", () => {
 		// closeTooltip must retract the host popover from the top layer, not just
 		// flip the inner popover's open attribute; otherwise the closed tooltip
@@ -199,7 +290,8 @@ describe("Tooltip", () => {
 		cy.tick(500);
 		cy.get("#tt").shadow().find("[ui5-popover]").should("have.attr", "open");
 
-		cy.get("#btn").trigger("mouseout");
+		// Pointer genuinely leaves the opener (coordinates outside it) → closes.
+		cy.get("#btn").trigger("mouseout", { clientX: 0, clientY: 0 });
 		cy.tick(500);
 		cy.get("#tt").shadow().find("[ui5-popover]").should("not.have.attr", "open");
 
