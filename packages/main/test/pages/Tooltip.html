@@ -75,16 +75,31 @@
 
 	<h2>Long text — truncation on small screens</h2>
 	<p class="hint">
-		Narrow the window (or open on a phone): the bubble never exceeds the viewport;
-		the text wraps, and extreme text scrolls inside the bubble.
+		Narrow the window (or open on a phone): the bubble never exceeds the viewport.
+		The text wraps, and when it is still too tall for the space it is
+		<strong>truncated with an ellipsis</strong> (it does not scroll).
 	</p>
 	<div class="row">
 		<button class="opener" data-ui5-has-tooltip="t-long" aria-describedby="t-long">Long tooltip</button>
 		<ui5-tooltip id="t-long">
 			This is an intentionally very long tooltip text used to verify that the bubble
 			stays within the available space on screen. On a small viewport it must wrap to
-			multiple lines and, if it is still too tall, scroll inside the bubble rather than
-			overflowing the page. Supercalifragilisticexpialidocious_unbreakable_token_to_test_word_wrapping.
+			multiple lines and, if it is still too tall, truncate with an ellipsis rather than
+			scroll or overflow the page. Supercalifragilisticexpialidocious_unbreakable_token_to_test_word_wrapping.
+		</ui5-tooltip>
+
+		<button class="opener" data-ui5-has-tooltip="t-huge" aria-describedby="t-huge">Huge tooltip</button>
+		<ui5-tooltip id="t-huge">
+			Paragraph one of a very long tooltip. Paragraph two keeps going well beyond what
+			fits. Paragraph three continues. Paragraph four. Paragraph five. Paragraph six.
+			Paragraph seven. Paragraph eight. Paragraph nine. Paragraph ten. Paragraph eleven.
+			Paragraph twelve. Paragraph thirteen. Paragraph fourteen. Paragraph fifteen. The
+			last visible line should end with an ellipsis; the rest is clipped, not scrolled.
+		</ui5-tooltip>
+
+		<button class="opener" data-ui5-has-tooltip="t-word" aria-describedby="t-word">Unbreakable word</button>
+		<ui5-tooltip id="t-word">
+			Averyveryverylongsinglewordwithnospacesthatmustbreakandwrapwithintheboundsofthebubbleinsteadofforcingittogrowwiderthanthescreenonasmallviewport
 		</ui5-tooltip>
 	</div>
 

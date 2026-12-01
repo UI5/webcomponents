@@ -528,4 +528,26 @@ describe("Tooltip", () => {
 			expect(width, "text width within viewport").to.be.lessThan(window.innerWidth);
 		});
 	});
+
+	it("truncates (does not scroll) tooltip text that is too tall for the space", () => {
+		// Very long text must be clipped to the available space with an ellipsis,
+		// not made scrollable. overflow:hidden (never auto/scroll) is the signal,
+		// and the rendered text height stays within the viewport cap.
+		const longText = "Sentence number one. ".repeat(80);
+		cy.viewport(360, 640);
+		cy.mount(
+			<>
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt">Open</button>
+				<Tooltip id="tt">{longText}</Tooltip>
+			</>
+		);
+
+		cy.get("#tt").then($el => ($el[0] as Tooltip).openTooltip());
+		cy.get("#tt").shadow().find(".ui5-tooltip-text").then($txt => {
+			const style = getComputedStyle($txt[0]);
+			expect(style.overflow, "overflow is hidden, not scrollable").to.equal("hidden");
+			const height = $txt[0].getBoundingClientRect().height;
+			expect(height, "text height clipped within viewport").to.be.lessThan(window.innerHeight);
+		});
+	});
 });

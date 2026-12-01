@@ -50,12 +50,18 @@
 }
 
 .ui5-tooltip-text {
-	display: block;
-	/* Never wider than the viewport; long text wraps, then scrolls within the
-	   bubble rather than overflowing a small screen. */
+	/* Never wider than the viewport; long text wraps within that width. */
 	max-width: min(17rem, calc(100vw - 2rem));
+	/* Truncate (not scroll) when the text is too tall for the space it has:
+	   cap the height to the viewport and to a line count, hide the overflow and
+	   show an ellipsis on the last visible line. */
 	max-height: calc(100vh - 2rem);
-	overflow: auto;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 8;
+	line-clamp: 8;
 	color: var(--sapContent_ContrastTextColor);
 	font-size: var(--sapFontSmallSize);
 	overflow-wrap: break-word;
