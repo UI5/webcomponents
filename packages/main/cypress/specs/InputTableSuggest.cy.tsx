@@ -634,7 +634,7 @@ describe("InputTableSuggest - Typeahead", () => {
 		cy.get("@input").realType("jo");
 		cy.get("@input").should("have.value", "john");
 
-		cy.realPress(["Control", "Backspace"]);
+		cy.realPress(["Shift", "Backspace"]);
 		cy.get("@input").should("have.value", "jo");
 	});
 
@@ -1242,6 +1242,7 @@ describe("InputTableSuggest - change event", () => {
 		cy.get("@input").realType("j");
 		cy.get("@input").find("[ui5-table-row]").eq(1).realClick();
 		cy.get("@input").should("have.value", "Jane");
+		cy.get("@onChange").should("have.been.calledOnce");
 
 		cy.realPress("Tab");
 		cy.get("@onChange").should("have.been.calledOnce");

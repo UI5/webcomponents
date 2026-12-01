@@ -914,6 +914,65 @@
 		<div class="output" id="manyOutput">Selected: (none)</div>
 	</div>
 
+	<div class="section">
+		<ui5-title class="section-title" level="H2">Rich Header Cells (ui5-title, ui5-label, ui5-icon)</ui5-title>
+		<p class="description">
+			Header cells can host other UI5 components instead of plain text. Here each
+			<code>ui5-input-table-suggest-header-cell</code> combines a <code>ui5-title</code>,
+			a <code>ui5-label</code>, and a <code>ui5-icon</code>.
+		</p>
+
+		<ui5-input-table-suggest
+			id="richHeaderSearch"
+			placeholder="Search for products..."
+			show-suggestions
+		>
+			<ui5-input-table-suggest-header-row slot="headerRow">
+				<ui5-input-table-suggest-header-cell width="140px">
+					<ui5-icon name="sap-icon://product"></ui5-icon>
+					<ui5-title level="H6">Product</ui5-title>
+					<ui5-label>ID</ui5-label>
+				</ui5-input-table-suggest-header-cell>
+				<ui5-input-table-suggest-header-cell min-width="180px">
+					<ui5-icon name="sap-icon://tag"></ui5-icon>
+					<ui5-title level="H6">Name</ui5-title>
+					<ui5-label>Display name</ui5-label>
+				</ui5-input-table-suggest-header-cell>
+				<ui5-input-table-suggest-header-cell min-width="140px">
+					<ui5-icon name="sap-icon://folder"></ui5-icon>
+					<ui5-title level="H6">Category</ui5-title>
+					<ui5-label>Group</ui5-label>
+				</ui5-input-table-suggest-header-cell>
+				<ui5-input-table-suggest-header-cell width="100px">
+					<ui5-icon name="sap-icon://money-bills"></ui5-icon>
+					<ui5-title level="H6">Price</ui5-title>
+					<ui5-label>USD</ui5-label>
+				</ui5-input-table-suggest-header-cell>
+			</ui5-input-table-suggest-header-row>
+
+			<ui5-input-table-suggest-row>
+				<ui5-input-table-suggest-cell>PRD-001</ui5-input-table-suggest-cell>
+				<ui5-input-table-suggest-cell>Laptop Pro 15</ui5-input-table-suggest-cell>
+				<ui5-input-table-suggest-cell>Electronics</ui5-input-table-suggest-cell>
+				<ui5-input-table-suggest-cell>$1,299</ui5-input-table-suggest-cell>
+			</ui5-input-table-suggest-row>
+			<ui5-input-table-suggest-row>
+				<ui5-input-table-suggest-cell>PRD-002</ui5-input-table-suggest-cell>
+				<ui5-input-table-suggest-cell>Smartphone X</ui5-input-table-suggest-cell>
+				<ui5-input-table-suggest-cell>Electronics</ui5-input-table-suggest-cell>
+				<ui5-input-table-suggest-cell>$899</ui5-input-table-suggest-cell>
+			</ui5-input-table-suggest-row>
+			<ui5-input-table-suggest-row>
+				<ui5-input-table-suggest-cell>PRD-003</ui5-input-table-suggest-cell>
+				<ui5-input-table-suggest-cell>Wireless Mouse</ui5-input-table-suggest-cell>
+				<ui5-input-table-suggest-cell>Accessories</ui5-input-table-suggest-cell>
+				<ui5-input-table-suggest-cell>$49</ui5-input-table-suggest-cell>
+			</ui5-input-table-suggest-row>
+		</ui5-input-table-suggest>
+
+		<div class="output" id="richHeaderOutput">Selected: (none)</div>
+	</div>
+
 	<script>
 		function populateManyRows() {
 			const categories = ['Electronics', 'Clothing', 'Home & Garden', 'Sports', 'Books', 'Toys', 'Food', 'Health'];
