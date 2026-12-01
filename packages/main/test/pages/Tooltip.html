@@ -11,23 +11,59 @@
 			font-family: sans-serif;
 			display: flex;
 			flex-direction: column;
-			gap: 1.5rem;
+			gap: 1.25rem;
 			align-items: flex-start;
 			max-width: 60rem;
 		}
 		h2 { margin: 1rem 0 0; }
-		p.hint { margin: 0; color: #555; font-size: 0.875rem; max-width: 40rem; }
-		.row { display: flex; gap: 2rem; flex-wrap: wrap; align-items: center; }
-		.opener {
-			padding: 0.5rem 0.75rem;
-			border: 1px solid #ccc;
-			border-radius: 0.25rem;
-			background: #fafafa;
-			cursor: default;
+		p.hint { margin: 0; color: #555; font-size: 0.875rem; max-width: 42rem; }
+		.row { display: flex; gap: 1.5rem; flex-wrap: wrap; align-items: center; }
+
+		/* A button looks like a button. */
+		.sample-button {
+			font: inherit;
+			height: 2.25rem;
+			padding: 0 0.9rem;
+			cursor: pointer;
+			border: 1px solid #b3b3b3;
+			border-radius: 0.5rem;
+			background: #fff;
 		}
-		.title { font-size: 1.25rem; font-weight: 600; }
-		a.opener { color: #0a6ed1; }
-		.placements { display: grid; grid-template-columns: repeat(2, auto); gap: 3rem 4rem; padding: 3rem; }
+		.sample-button:hover { background: #f5f5f5; }
+		.sample-button:focus-visible { outline: 2px solid #0a6ed1; outline-offset: 1px; }
+
+		/* A title looks like plain (bold) heading text, not a control. */
+		.sample-title {
+			font-size: 1.25rem;
+			font-weight: 600;
+			color: #222;
+			cursor: text;
+		}
+
+		/* A link looks like a link. */
+		.sample-link { color: #0a6ed1; text-decoration: underline; }
+		.sample-link:hover { color: #085caf; }
+
+		/* Activation / long-press toast, distinct from the tooltip bubble. */
+		#toast {
+			position: fixed;
+			left: 50%;
+			bottom: 2rem;
+			transform: translateX(-50%);
+			background: #e5f0fa;
+			color: #0a3d6e;
+			border: 1px solid #0070f2;
+			border-radius: 0.5rem;
+			padding: 0.5rem 1rem;
+			font-size: 0.875rem;
+			opacity: 0;
+			transition: opacity 0.15s;
+			pointer-events: none;
+			z-index: 99999;
+		}
+		#toast.show { opacity: 1; }
+
+		.placements { display: grid; grid-template-columns: repeat(2, auto); gap: 3rem 4rem; padding: 3rem; justify-content: start; }
 	</style>
 </head>
 <body>
@@ -35,42 +71,57 @@
 	<p class="hint">
 		Every opener below is a plain HTML element wired with
 		<code>data-ui5-has-tooltip</code> + <code>aria-describedby</code> and a sibling
-		<code>&lt;ui5-tooltip&gt;</code>. No UI5 component is required — this page must
-		work before any component migrates to the new tooltip.
+		<code>&lt;ui5-tooltip&gt;</code>. No UI5 component is required. Activating a
+		button or link shows a toast at the bottom so you can tell activation from the
+		tooltip.
 	</p>
 
-	<h2>Buttons</h2>
+	<h2>Buttons — look like buttons, toast on activation</h2>
 	<div class="row">
-		<button class="opener" data-ui5-has-tooltip="t-btn" aria-describedby="t-btn">Plain button</button>
-		<ui5-tooltip id="t-btn">Save the current document</ui5-tooltip>
+		<button class="sample-button" data-ui5-has-tooltip="t-btn" aria-describedby="t-btn" data-activate="Default button">Default</button>
+		<ui5-tooltip id="t-btn">Default tooltip</ui5-tooltip>
 
-		<button class="opener" data-ui5-has-tooltip="t-btn2" aria-describedby="t-btn2">Another button</button>
-		<ui5-tooltip id="t-btn2" placement="Bottom">Opens below the button</ui5-tooltip>
+		<button class="sample-button" data-ui5-has-tooltip="t-btn-short" aria-describedby="t-btn-short" data-activate="Short-text button">Short text</button>
+		<ui5-tooltip id="t-btn-short">Short</ui5-tooltip>
+
+		<button class="sample-button" data-ui5-has-tooltip="t-btn-long" aria-describedby="t-btn-long" data-activate="Long-text button">Long text</button>
+		<ui5-tooltip id="t-btn-long">This is a noticeably longer tooltip text used to verify wrapping behavior.</ui5-tooltip>
 	</div>
 
-	<h2>Titles / headings — selectable text</h2>
+	<h2>Title / heading — plain text, selectable</h2>
 	<p class="hint">
-		You can select the heading text, and after the tooltip appears you can hover
-		onto the bubble and select its text too.
+		The title looks like text, not a control. You can select its text; once the
+		tooltip appears you can hover onto the bubble and select its text too.
 	</p>
 	<div class="row">
-		<span class="opener title" tabindex="0" data-ui5-has-tooltip="t-title" aria-describedby="t-title">
+		<span class="sample-title" tabindex="0" data-ui5-has-tooltip="t-title" aria-describedby="t-title">
 			Report 2026 — Q4 summary
 		</span>
 		<ui5-tooltip id="t-title">Full title: Annual Report 2026 — fourth-quarter financial summary</ui5-tooltip>
 	</div>
 
-	<h2>Links — opt out of touch (mobile)</h2>
+	<h2>Links — look like links, native menu on touch</h2>
 	<p class="hint">
-		This link's tooltip has <code>prevent-on-touch</code>, so on a touch device a
-		long-press shows the native link menu instead of the tooltip. On desktop the
-		tooltip still opens on hover.
+		The link looks like a link. On desktop, hover (or keyboard-focus) it for the
+		tooltip. The link's tooltip has <code>prevent-on-touch</code>, so on a touch
+		device a long-press shows the native link context menu instead of the tooltip.
+		Activation shows a toast rather than navigating.
 	</p>
 	<div class="row">
-		<a class="opener" href="https://sap.com" data-ui5-has-tooltip="t-link" aria-describedby="t-link">
-			sap.com
-		</a>
-		<ui5-tooltip id="t-link" prevent-on-touch>Opens SAP's website in the browser</ui5-tooltip>
+		<a class="sample-link" href="https://sap.com" data-ui5-has-tooltip="t-link" aria-describedby="t-link" data-activate="Link (SAP)">sap.com</a>
+		<ui5-tooltip id="t-link" prevent-on-touch>Opens SAP's website in the browser (desktop only; native menu on touch)</ui5-tooltip>
+	</div>
+
+	<h2>Selectable text — right-click must keep the selection</h2>
+	<p class="hint">
+		Select the text below, then right-click it: the native context menu appears and
+		the selection stays — the tooltip must not open while a selection exists.
+	</p>
+	<div class="row">
+		<span class="sample-title" tabindex="0" data-ui5-has-tooltip="t-select" aria-describedby="t-select" style="font-weight:400;font-size:1rem">
+			Selectable text with a tooltip
+		</span>
+		<ui5-tooltip id="t-select">Tooltip on selectable text — should not open while text is selected</ui5-tooltip>
 	</div>
 
 	<h2>Long text — truncation on small screens</h2>
@@ -80,15 +131,15 @@
 		<strong>truncated with an ellipsis</strong> (it does not scroll).
 	</p>
 	<div class="row">
-		<button class="opener" data-ui5-has-tooltip="t-long" aria-describedby="t-long">Long tooltip</button>
+		<button class="sample-button" data-ui5-has-tooltip="t-long" aria-describedby="t-long" data-activate="Long tooltip button">Long tooltip</button>
 		<ui5-tooltip id="t-long">
 			This is an intentionally very long tooltip text used to verify that the bubble
 			stays within the available space on screen. On a small viewport it must wrap to
 			multiple lines and, if it is still too tall, truncate with an ellipsis rather than
-			scroll or overflow the page. Supercalifragilisticexpialidocious_unbreakable_token_to_test_word_wrapping.
+			scroll or overflow the page.
 		</ui5-tooltip>
 
-		<button class="opener" data-ui5-has-tooltip="t-huge" aria-describedby="t-huge">Huge tooltip</button>
+		<button class="sample-button" data-ui5-has-tooltip="t-huge" aria-describedby="t-huge" data-activate="Huge tooltip button">Huge tooltip</button>
 		<ui5-tooltip id="t-huge">
 			Paragraph one of a very long tooltip. Paragraph two keeps going well beyond what
 			fits. Paragraph three continues. Paragraph four. Paragraph five. Paragraph six.
@@ -97,7 +148,7 @@
 			last visible line should end with an ellipsis; the rest is clipped, not scrolled.
 		</ui5-tooltip>
 
-		<button class="opener" data-ui5-has-tooltip="t-word" aria-describedby="t-word">Unbreakable word</button>
+		<button class="sample-button" data-ui5-has-tooltip="t-word" aria-describedby="t-word" data-activate="Unbreakable-word button">Unbreakable word</button>
 		<ui5-tooltip id="t-word">
 			Averyveryverylongsinglewordwithnospacesthatmustbreakandwrapwithintheboundsofthebubbleinsteadofforcingittogrowwiderthanthescreenonasmallviewport
 		</ui5-tooltip>
@@ -105,31 +156,72 @@
 
 	<h2>Placements</h2>
 	<div class="placements">
-		<button class="opener" data-ui5-has-tooltip="t-top" aria-describedby="t-top">Top</button>
+		<button class="sample-button" data-ui5-has-tooltip="t-top" aria-describedby="t-top">Top</button>
 		<ui5-tooltip id="t-top" placement="Top">Placement: Top</ui5-tooltip>
 
-		<button class="opener" data-ui5-has-tooltip="t-bottom" aria-describedby="t-bottom">Bottom</button>
+		<button class="sample-button" data-ui5-has-tooltip="t-bottom" aria-describedby="t-bottom">Bottom</button>
 		<ui5-tooltip id="t-bottom" placement="Bottom">Placement: Bottom</ui5-tooltip>
 
-		<button class="opener" data-ui5-has-tooltip="t-start" aria-describedby="t-start">Start</button>
+		<button class="sample-button" data-ui5-has-tooltip="t-start" aria-describedby="t-start">Start</button>
 		<ui5-tooltip id="t-start" placement="Start">Placement: Start</ui5-tooltip>
 
-		<button class="opener" data-ui5-has-tooltip="t-end" aria-describedby="t-end">End</button>
+		<button class="sample-button" data-ui5-has-tooltip="t-end" aria-describedby="t-end">End</button>
 		<ui5-tooltip id="t-end" placement="End">Placement: End</ui5-tooltip>
 
-		<button class="opener" data-ui5-has-tooltip="t-halign-start" aria-describedby="t-halign-start">H-align Start</button>
+		<button class="sample-button" data-ui5-has-tooltip="t-halign-start" aria-describedby="t-halign-start">H-align Start</button>
 		<ui5-tooltip id="t-halign-start" placement="Bottom" horizontal-align="Start">Horizontal align: Start</ui5-tooltip>
 
-		<button class="opener" data-ui5-has-tooltip="t-halign-end" aria-describedby="t-halign-end">H-align End</button>
+		<button class="sample-button" data-ui5-has-tooltip="t-halign-end" aria-describedby="t-halign-end">H-align End</button>
 		<ui5-tooltip id="t-halign-end" placement="Bottom" horizontal-align="End">Horizontal align: End</ui5-tooltip>
 	</div>
 
 	<h2>Mobile testing notes</h2>
 	<p class="hint">
 		Open this page on a phone on the same network. Long-press an opener to show its
-		tooltip (except the link, which keeps its native menu). Before the long-press
-		fires you can still select the opener's text; once shown, the tooltip text is
+		tooltip — on a title/text, the long-press suppresses the native selection/callout
+		so the tooltip wins. The link keeps its native menu (prevent-on-touch). Before a
+		long-press fires you can still select text; once the tooltip is shown its text is
 		selectable too.
 	</p>
+
+	<div id="toast" role="status" aria-live="polite"></div>
+
+	<script>
+		// Lightweight activation feedback (no components): any opener carrying
+		// data-activate shows a toast on click / Enter / Space.
+		const toast = document.getElementById("toast");
+		let toastTimer;
+		function showToast(message) {
+			toast.textContent = message;
+			toast.classList.add("show");
+			clearTimeout(toastTimer);
+			toastTimer = setTimeout(() => toast.classList.remove("show"), 1500);
+		}
+		function activate(el) {
+			const label = el.getAttribute("data-activate");
+			if (label) {
+				showToast("Activated: " + label);
+			}
+		}
+		document.addEventListener("click", e => {
+			const el = e.target.closest("[data-activate]");
+			if (el) {
+				// Keep the link's toast visible instead of navigating away.
+				if (el.tagName === "A") {
+					e.preventDefault();
+				}
+				activate(el);
+			}
+		});
+		document.addEventListener("keydown", e => {
+			if (e.key !== "Enter" && e.key !== " ") {
+				return;
+			}
+			const el = e.target.closest && e.target.closest("[data-activate]");
+			if (el) {
+				activate(el);
+			}
+		});
+	</script>
 </body>
 </html>

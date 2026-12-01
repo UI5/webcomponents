@@ -550,4 +550,137 @@ describe("Tooltip", () => {
 			expect(height, "text height clipped within viewport").to.be.lessThan(window.innerHeight);
 		});
 	});
+
+	it("does not open on hover while text is selected inside the opener", () => {
+		// A live selection anchored in the opener means a drag-select; opening the
+		// tooltip would clear it, so hover must not open.
+		cy.clock(undefined, ["setTimeout", "clearTimeout"]);
+		cy.mount(
+			<>
+				<span tabindex="0" data-ui5-has-tooltip="tt" aria-describedby="tt" style="margin:3rem">Selectable opener text</span>
+				<Tooltip id="tt">Opener tooltip</Tooltip>
+			</>
+		);
+
+		// Select the opener's text.
+		cy.get("[data-ui5-has-tooltip='tt']").then($el => {
+			const range = document.createRange();
+			range.selectNodeContents($el[0]);
+			const sel = window.getSelection()!;
+			sel.removeAllRanges();
+			sel.addRange(range);
+		});
+
+		cy.get("[data-ui5-has-tooltip='tt']").trigger("mouseover");
+		cy.tick(500);
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "stays closed while selecting").to.equal(false));
+	});
+
+	it("does not dismiss the tooltip on a mousedown inside its bubble (copy text)", () => {
+		// Pressing down inside the bubble to start a selection / copy must not close
+		// the tooltip (the desktop copy-from-tooltip case).
+		cy.clock(undefined, ["setTimeout", "clearTimeout"]);
+		cy.mount(
+			<>
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt" style="margin:3rem">Open</button>
+				<Tooltip id="tt">Copy me</Tooltip>
+			</>
+		);
+
+		// Open via a real hover so the delegation marks this tooltip active (a plain
+		// openTooltip() call would leave activeTooltip unset, and mousedown's dismiss
+		// is a no-op then — which would not exercise the guard).
+		cy.get("[data-ui5-has-tooltip='tt']").trigger("mouseover");
+		cy.tick(500);
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen()).to.equal(true));
+
+		// Mousedown originating inside the bubble must NOT dismiss.
+		cy.get("#tt").shadow().find(".ui5-tooltip-text").then($txt => {
+			$txt[0].dispatchEvent(new MouseEvent("mousedown", { bubbles: true, composed: true, button: 0 }));
+		});
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "still open after mousedown in bubble").to.equal(true));
+
+		// Control: a plain mousedown elsewhere DOES dismiss, proving the guard is specific.
+		cy.get("body").then($body => {
+			$body[0].dispatchEvent(new MouseEvent("mousedown", { bubbles: true, composed: true, button: 0 }));
+		});
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "closed after mousedown elsewhere").to.equal(false));
+	});
+
+	it("blocks the native context menu for a text opener but allows it for a touch-opt-out opener", () => {
+		cy.mount(
+			<>
+				<span data-ui5-has-tooltip="t-text" aria-describedby="t-text">Text</span>
+				<Tooltip id="t-text">Text tooltip</Tooltip>
+				<a href="#x" data-ui5-has-tooltip="t-link" aria-describedby="t-link">Link</a>
+				<Tooltip id="t-link" preventOnTouch={true}>Link tooltip</Tooltip>
+			</>
+		);
+
+		// Text opener: context menu prevented (tooltip wins).
+		cy.get("[data-ui5-has-tooltip='t-text']").then($el => {
+			const ev = new MouseEvent("contextmenu", { bubbles: true, composed: true, cancelable: true });
+			$el[0].dispatchEvent(ev);
+			expect(ev.defaultPrevented, "text opener: context menu prevented").to.equal(true);
+		});
+
+		// Link opener (preventOnTouch): native context menu allowed.
+		cy.get("[data-ui5-has-tooltip='t-link']").then($el => {
+			const ev = new MouseEvent("contextmenu", { bubbles: true, composed: true, cancelable: true });
+			$el[0].dispatchEvent(ev);
+			expect(ev.defaultPrevented, "link opener: context menu allowed").to.equal(false);
+		});
+	});
+
+	it("suppresses selection on touchstart for a text opener but not for a touch-opt-out opener", () => {
+		// Suppression is applied as inline styles (not a class) so it works for an
+		// opener in any root — light DOM or deep in a shadow root.
+		cy.clock(undefined, ["setTimeout", "clearTimeout"]);
+		cy.mount(
+			<>
+				<span data-ui5-has-tooltip="t-text" aria-describedby="t-text">Text</span>
+				<Tooltip id="t-text">Text tooltip</Tooltip>
+				<a href="#x" data-ui5-has-tooltip="t-link" aria-describedby="t-link">Link</a>
+				<Tooltip id="t-link" preventOnTouch={true}>Link tooltip</Tooltip>
+			</>
+		);
+
+		cy.get("[data-ui5-has-tooltip='t-text']").trigger("touchstart");
+		cy.get("[data-ui5-has-tooltip='t-text']").then($el => {
+			expect($el[0].style.getPropertyValue("user-select"), "user-select suppressed").to.equal("none");
+		});
+		// Touch end restores selection.
+		cy.get("[data-ui5-has-tooltip='t-text']").trigger("touchend");
+		cy.get("[data-ui5-has-tooltip='t-text']").then($el => {
+			expect($el[0].style.getPropertyValue("user-select"), "user-select restored").to.equal("");
+		});
+
+		// Link (preventOnTouch) is never suppressed.
+		cy.get("[data-ui5-has-tooltip='t-link']").trigger("touchstart");
+		cy.get("[data-ui5-has-tooltip='t-link']").then($el => {
+			expect($el[0].style.getPropertyValue("user-select"), "link not suppressed").to.equal("");
+		});
+	});
+
+	it("suppresses selection on an opener nested in a shadow root", () => {
+		// The opener and its tooltip can live inside a shadow root; inline-style
+		// suppression must still take effect there (a global class would not).
+		cy.mount(<div id="shadow-host"></div>);
+
+		cy.get("#shadow-host").then($host => {
+			const root = $host[0].attachShadow({ mode: "open" });
+			root.innerHTML =
+				'<span data-ui5-has-tooltip="t-sh" aria-describedby="t-sh">Deep</span>'
+				+ '<ui5-tooltip id="t-sh">Nested tooltip</ui5-tooltip>';
+		});
+
+		cy.get("#shadow-host").then($host => {
+			const root = $host[0].shadowRoot!;
+			const opener = root.querySelector<HTMLElement>("[data-ui5-has-tooltip='t-sh']")!;
+			opener.dispatchEvent(new Event("touchstart", { bubbles: true, composed: true }));
+			expect(opener.style.getPropertyValue("user-select"), "nested opener suppressed").to.equal("none");
+			opener.dispatchEvent(new Event("touchend", { bubbles: true, composed: true }));
+			expect(opener.style.getPropertyValue("user-select"), "nested opener restored").to.equal("");
+		});
+	});
 });

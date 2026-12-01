@@ -33,6 +33,11 @@ const openTimers = new WeakMap<ITooltipTarget, ReturnType<typeof setTimeout>>();
 const closeTimers = new WeakMap<ITooltipTarget, ReturnType<typeof setTimeout>>();
 
 let longPressTimer: ReturnType<typeof setTimeout> | undefined;
+// Opener currently carrying the inline selection-suppression styles, and its
+// saved prior inline values (parallel to SUPPRESS_PROPS), so they can be cleared
+// / restored when the touch gesture ends.
+let suppressedOpener: HTMLElement | undefined;
+let savedInlineStyles: string[] = [];
 // The tooltip currently shown or pending-open; used to dismiss it when another
 // opens and to close on activation/Escape.
 let activeTooltip: ITooltipTarget | undefined;
@@ -89,10 +94,25 @@ function pointInRect(x: number, y: number, el: HTMLElement): boolean {
 // custom element's host). Geometry is the dependable signal: if the pointer is
 // still inside the opener's box, it has not left and the close must be suppressed
 // — otherwise the tooltip flickers open/closed and can get stuck closed on the
-// next hover. The tooltip popover is pointer-events:none, so it never sits
-// "between" the pointer and the opener.
+// next hover.
 function pointerStillOnOpener(e: MouseEvent, opener: HTMLElement): boolean {
 	return pointInRect(e.clientX, e.clientY, opener);
+}
+
+// Whether there is a non-empty text selection anchored inside the opener or the
+// tooltip's own bubble. Guards the open/close gestures so selecting or copying
+// text (on the opener or inside the bubble) does not clear the selection by
+// opening/closing the tooltip.
+function hasTextSelectionWithin(opener: HTMLElement, tooltip: ITooltipTarget): boolean {
+	const selection = window.getSelection();
+	if (!selection || selection.isCollapsed || !selection.toString().length) {
+		return false;
+	}
+	const anchor = selection.anchorNode;
+	if (!anchor) {
+		return false;
+	}
+	return isWithin(anchor, opener) || tooltip.containsNode(anchor);
 }
 
 // Whether the event's composed path lands on (or inside) the tooltip's own
@@ -164,7 +184,12 @@ function tooltipFromBubbleEvent(e: Event): ITooltipTarget | undefined {
 const onMouseOver = (e: MouseEvent) => {
 	const opener = openerFromEvent(e);
 	const tooltip = opener && tooltipForOpener(opener);
-	if (tooltip) {
+	if (tooltip && opener) {
+		// A live selection anchored in the opener/bubble means a drag-select is in
+		// progress; opening would clear it.
+		if (hasTextSelectionWithin(opener, tooltip)) {
+			return;
+		}
 		scheduleOpen(tooltip);
 		return;
 	}
@@ -206,6 +231,18 @@ const onMouseDown = (e: MouseEvent) => {
 	if (e.button === 2) {
 		return;
 	}
+	// A mousedown inside the active tooltip's bubble starts a text selection there
+	// (e.g. to copy the text) — it must not dismiss the tooltip.
+	if (activeTooltip && tooltipFromBubbleEvent(e) === activeTooltip) {
+		return;
+	}
+	// A mousedown that extends/collapses a live selection anchored in the opener or
+	// bubble must not dismiss either.
+	const opener = openerFromEvent(e);
+	const tooltip = opener && tooltipForOpener(opener);
+	if (tooltip && opener && hasTextSelectionWithin(opener, tooltip)) {
+		return;
+	}
 	dismissActive();
 };
 
@@ -243,16 +280,50 @@ const onKeyDown = (e: KeyboardEvent) => {
 	}
 };
 
+// Suppress native text selection / iOS callout on the opener for the duration of
+// a touch, so a long-press opens the tooltip instead of selecting text. Applied
+// as inline styles (not a CSS class): an opener may live in the light DOM or deep
+// in a shadow root, and inline styles take effect in any root without needing a
+// stylesheet injected there. The previous inline values are saved and restored so
+// an opener that set its own `user-select` is not clobbered.
+const SUPPRESS_PROPS = ["user-select", "-webkit-user-select", "-webkit-touch-callout"] as const;
+
+function startSuppressSelection(opener: HTMLElement) {
+	stopSuppressSelection();
+	savedInlineStyles = SUPPRESS_PROPS.map(prop => opener.style.getPropertyValue(prop));
+	SUPPRESS_PROPS.forEach(prop => opener.style.setProperty(prop, "none"));
+	suppressedOpener = opener;
+}
+
+function stopSuppressSelection() {
+	if (!suppressedOpener) {
+		return;
+	}
+	SUPPRESS_PROPS.forEach((prop, i) => {
+		const prev = savedInlineStyles[i];
+		if (prev) {
+			suppressedOpener!.style.setProperty(prop, prev);
+		} else {
+			suppressedOpener!.style.removeProperty(prop);
+		}
+	});
+	suppressedOpener = undefined;
+	savedInlineStyles = [];
+}
+
 const onTouchStart = (e: Event) => {
 	const opener = openerFromEvent(e);
 	const tooltip = opener && tooltipForOpener(opener);
-	if (!tooltip) {
+	if (!tooltip || !opener) {
 		return;
 	}
-	// Opt-out (e.g. links): leave touch to the opener's native menu.
+	// Opt-out (e.g. links): leave touch to the opener's native menu — no long-press
+	// and no selection suppression, so the native context menu stays available.
 	if (tooltip.preventOnTouch) {
 		return;
 	}
+	// Suppress native text selection / callout so the long-press opens the tooltip.
+	startSuppressSelection(opener);
 	// Dismiss any other active tooltip, then arm the long-press.
 	if (activeTooltip && activeTooltip !== tooltip) {
 		clearTooltipTimers(activeTooltip);
@@ -265,6 +336,18 @@ const onTouchStart = (e: Event) => {
 
 const onTouchEnd = () => {
 	clearTimeout(longPressTimer);
+	stopSuppressSelection();
+};
+
+// On touch devices block the native context menu/callout for openers whose
+// tooltip is active (so the tooltip wins), but allow it for openers that opt out
+// of touch (e.g. links), where the native menu matters more.
+const onContextMenu = (e: Event) => {
+	const opener = openerFromEvent(e);
+	const tooltip = opener && tooltipForOpener(opener);
+	if (tooltip && !tooltip.preventOnTouch) {
+		e.preventDefault();
+	}
 };
 
 function attach() {
@@ -274,7 +357,9 @@ function attach() {
 	document.addEventListener("focusin", onFocusIn);
 	document.addEventListener("focusout", onFocusOut);
 	document.addEventListener("keydown", onKeyDown);
+	document.addEventListener("contextmenu", onContextMenu);
 	document.addEventListener("touchstart", onTouchStart);
+	document.addEventListener("touchmove", onTouchEnd);
 	document.addEventListener("touchend", onTouchEnd);
 	document.addEventListener("touchcancel", onTouchEnd);
 }
@@ -286,9 +371,12 @@ function detach() {
 	document.removeEventListener("focusin", onFocusIn);
 	document.removeEventListener("focusout", onFocusOut);
 	document.removeEventListener("keydown", onKeyDown);
+	document.removeEventListener("contextmenu", onContextMenu);
 	document.removeEventListener("touchstart", onTouchStart);
+	document.removeEventListener("touchmove", onTouchEnd);
 	document.removeEventListener("touchend", onTouchEnd);
 	document.removeEventListener("touchcancel", onTouchEnd);
+	stopSuppressSelection();
 	dismissActive();
 }
 
