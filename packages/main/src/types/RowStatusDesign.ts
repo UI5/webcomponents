@@ -1,18 +1,19 @@
 /**
  * Defines the rendering design of the row status indicator.
  *
- * @private
+ * @since 2.30.0
+ * @public
  */
 enum RowStatusDesign {
 	/**
 	 * Renders only the status bar.
-	 * @private
+	 * @public
 	 */
 	Simple = "Simple",
 
 	/**
-	 * Renders the status bar together with an icon.
-	 * @private
+	 * Renders the status bar together with a colored background and an icon.
+	 * @public
 	 */
 	Extended = "Extended",
 }
