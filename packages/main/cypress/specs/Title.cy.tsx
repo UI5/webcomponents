@@ -88,11 +88,8 @@ describe("Title", () => {
 				</Title>
 			);
 
-			cy.get("#t2").shadow().find("[ui5-tooltip]").should($tt => {
-				if ($tt.length) {
-					expect($tt.text() || "").to.equal("");
-				}
-			});
+			cy.get("#t2").shadow().find("[ui5-tooltip]").should("not.exist");
+			cy.get("#t2").shadow().find(".ui5-title-root").should("not.have.attr", "data-ui5-has-tooltip");
 		});
 
 		it("sets aria-description to the full text when truncated", () => {

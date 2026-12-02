@@ -27,7 +27,7 @@ HTML. UI5 components wire all three parts internally and expose a simple propert
 | Member | Default | Notes |
 |---|---|---|
 | child text | — | the text and the `aria-describedby` source |
-| `placement` | `Top` | `Top` / `Bottom` / `Left` / `Right` |
+| `placement` | `Top` | `Top` / `Bottom` / `Start` / `End` |
 | `horizontalAlign` | `Center` | popover horizontal alignment |
 | `preventOnTouch` | `false` | opt out of the touch long-press (e.g. links keep their native menu) |
 | `openTooltip()` / `closeTooltip()` / `isOpen()` | — | imperative control |
