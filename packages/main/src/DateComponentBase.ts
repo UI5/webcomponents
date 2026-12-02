@@ -271,6 +271,14 @@ class DateComponentBase extends UI5Element {
 		return "";
 	}
 
+	private _getIsoDateFormatOptions(): DateFormatOptions {
+		return {
+			strictParsing: true,
+			pattern: "yyyy-MM-dd",
+			calendarType: this._primaryCalendarType,
+		};
+	}
+
 	getDisplayFormat(formatOptions?: DateFormatOptions) {
 		return this._isDisplayFormatPattern
 			? DateFormat.getDateInstance({
@@ -289,12 +297,9 @@ class DateComponentBase extends UI5Element {
 
 	getValueFormat(formatOptions?: DateFormatOptions) {
 		if (!this._valueFormat) {
-			return DateFormat.getDateInstance({
-				strictParsing: true,
-				pattern: "yyyy-MM-dd",
-				calendarType: this._primaryCalendarType,
-				...formatOptions,
-			});
+			return formatOptions
+				? DateFormat.getDateInstance({ ...this._getIsoDateFormatOptions(), ...formatOptions })
+				: this.getISOFormat();
 		}
 
 		return this._isValueFormatPattern
@@ -314,11 +319,7 @@ class DateComponentBase extends UI5Element {
 
 	getISOFormat() {
 		if (!this._isoFormatInstance) {
-			this._isoFormatInstance = DateFormat.getDateInstance({
-				strictParsing: true,
-				pattern: "yyyy-MM-dd",
-				calendarType: this._primaryCalendarType,
-			});
+			this._isoFormatInstance = DateFormat.getDateInstance(this._getIsoDateFormatOptions());
 		}
 		return this._isoFormatInstance;
 	}

@@ -572,17 +572,8 @@ class DateRangePicker extends DatePicker implements IFormInputElement {
 			return value;
 		}
 
-		let firstDateString = "";
-		let lastDateString = "";
-
-		firstDateString = this._getValueStringFromTimestamp((this._extractFirstTimestamp(value) as number) * 1000);
-		lastDateString = this._getValueStringFromTimestamp((this._extractLastTimestamp(value) as number) * 1000);
-
-		if (!firstDateString && !lastDateString) {
-			return value;
-		}
-
-		return `${firstDateString} ${this._effectiveDelimiter} ${lastDateString}`;
+		const normalizedValue = this._buildValue(this._extractFirstTimestamp(value), this._extractLastTimestamp(value));
+		return normalizedValue || value;
 	}
 
 	/**
@@ -594,7 +585,10 @@ class DateRangePicker extends DatePicker implements IFormInputElement {
 			return undefined;
 		}
 
-		const parsedDates = this._getIntervalValueFormat().parse(value, true) as [Date, Date | null];
+		const parsedDates = this._getIntervalValueFormat().parse(value, true) as [Date, Date | null] | null;
+		if (!parsedDates || !parsedDates[0]) {
+			return undefined;
+		}
 		return parsedDates[0].getTime() / 1000;
 	}
 
@@ -639,8 +633,13 @@ class DateRangePicker extends DatePicker implements IFormInputElement {
 		this._prevDelimiter = this._effectiveDelimiter;
 		if (firstDateTimestamp) {
 			const firstDate = UI5Date.getInstance(firstDateTimestamp * 1000);
-			const lastDate = lastDateTimestamp ? UI5Date.getInstance(lastDateTimestamp * 1000) : null;
-			return this._getIntervalValueFormat().format([firstDate, lastDate] as Date[], true);
+			const firstDateString = this._getIntervalValueFormat().format([firstDate, null] as Date[], true);
+			if (!lastDateTimestamp) {
+				return firstDateString;
+			}
+			const lastDate = UI5Date.getInstance(lastDateTimestamp * 1000);
+			const lastDateString = this._getIntervalValueFormat().format([lastDate, null] as Date[], true);
+			return `${firstDateString} ${this._effectiveDelimiter} ${lastDateString}`;
 		}
 
 		return "";
@@ -654,8 +653,13 @@ class DateRangePicker extends DatePicker implements IFormInputElement {
 		this._prevDelimiter = this._effectiveDelimiter;
 		if (firstDateTimestamp) {
 			const firstDate = UI5Date.getInstance(firstDateTimestamp * 1000);
-			const lastDate = lastDateTimestamp ? UI5Date.getInstance(lastDateTimestamp * 1000) : null;
-			return this._getIntervalDisplayFormat().format([firstDate, lastDate] as Date[], true);
+			const firstDateString = this._getIntervalDisplayFormat().format([firstDate, null] as Date[], true);
+			if (!lastDateTimestamp) {
+				return firstDateString;
+			}
+			const lastDate = UI5Date.getInstance(lastDateTimestamp * 1000);
+			const lastDateString = this._getIntervalDisplayFormat().format([lastDate, null] as Date[], true);
+			return `${firstDateString} ${this._effectiveDelimiter} ${lastDateString}`;
 		}
 
 		return "";
@@ -666,17 +670,8 @@ class DateRangePicker extends DatePicker implements IFormInputElement {
 			return value;
 		}
 
-		let firstDateString = "";
-		let lastDateString = "";
-
-		firstDateString = this._getDisplayStringFromTimestamp((this._extractFirstTimestamp(value) as number) * 1000);
-		lastDateString = this._getDisplayStringFromTimestamp((this._extractLastTimestamp(value) as number) * 1000);
-
-		if (!firstDateString || !lastDateString) {
-			return value;
-		}
-
-		return `${firstDateString} ${this._effectiveDelimiter} ${lastDateString}`;
+		const displayValue = this._buildDisplayValue(this._extractFirstTimestamp(value), this._extractLastTimestamp(value));
+		return displayValue || value;
 	}
 
 	get displayValue() : string {
