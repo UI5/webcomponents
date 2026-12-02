@@ -2,11 +2,8 @@ import Tooltip from "../../src/Tooltip.js";
 
 describe("Tooltip", () => {
 	it("keeps the tooltip open when a spurious mouseout fires with the pointer still over the opener", () => {
-		// Opening the tooltip promotes its popover to the top layer, which makes the
-		// browser re-hit-test and fire a mouseout on the still-hovered opener. That
-		// stray mouseout must NOT close the tooltip (otherwise it flickers and can
-		// get stuck closed). The mouseout coordinates still resolving to the opener
-		// are the signal that the pointer never left.
+		// Opening promotes the popover to the top layer, which fires a spurious mouseout
+		// on the still-hovered opener; it must NOT close (else it flickers / sticks closed).
 		cy.clock(undefined, ["setTimeout", "clearTimeout"]);
 		cy.mount(
 			<>
@@ -19,8 +16,7 @@ describe("Tooltip", () => {
 		cy.tick(500);
 		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "open after hover").to.equal(true));
 
-		// Mouseout whose coordinates land on the opener itself (the spurious
-		// top-layer mouseout) — the tooltip must remain open after the delay.
+		// Mouseout whose coordinates land on the opener (the spurious top-layer one).
 		cy.get("[data-ui5-has-tooltip='tt']").then($btn => {
 			const rect = $btn[0].getBoundingClientRect();
 			$btn[0].dispatchEvent(new MouseEvent("mouseout", {
@@ -31,8 +27,7 @@ describe("Tooltip", () => {
 			}));
 		});
 		cy.tick(500);
-		// Assert synchronously (not via a retrying attribute check, which the
-		// flicker's momentary reopen would satisfy) that it never closed.
+		// Assert synchronously — a retrying attribute check would be satisfied by the flicker's reopen.
 		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "still open after spurious mouseout").to.equal(true));
 	});
 
@@ -151,6 +146,22 @@ describe("Tooltip", () => {
 		cy.get("#tt").shadow().find("[ui5-popover]").should("have.attr", "open");
 	});
 
+	it("reflects live edits to its text content in the open popover", () => {
+		// The text is slotted light-DOM content; editing it must re-render the bubble.
+		cy.mount(
+			<>
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt">Open</button>
+				<Tooltip id="tt">Initial</Tooltip>
+			</>
+		);
+
+		cy.get("#tt").then($el => ($el[0] as Tooltip).openTooltip());
+		cy.get("#tt").shadow().find(".ui5-tooltip-text").should("have.text", "Initial");
+
+		cy.get("#tt").then($el => { $el[0].textContent = "Edited live"; });
+		cy.get("#tt").shadow().find(".ui5-tooltip-text").should("have.text", "Edited live");
+	});
+
 	it("closeTooltip hides the popover and isOpen reflects state", () => {
 		cy.mount(
 			<>
@@ -243,8 +254,7 @@ describe("Tooltip", () => {
 	});
 
 	it("opens on hover over the opener after the internal delay", () => {
-		// Fake only timeout timers so the internal delay is driven by the clock,
-		// while requestAnimationFrame stays real and the component still renders.
+		// Fake only timeout timers so the delay is clock-driven while rAF stays real.
 		cy.clock(undefined, ["setTimeout", "clearTimeout"]);
 		cy.mount(
 			<>
@@ -344,11 +354,8 @@ describe("Tooltip", () => {
 	});
 
 	it("suppresses focus restore so closing does not pull focus back to the opener", () => {
-		// Regression: a tooltip opened on keyboard focus must not yank focus back to
-		// its opener when it closes on tab-out. The inner popover would otherwise
-		// restore focus to the element focused before it opened (the opener), which
-		// overrides the user's Tab and appears as a focus trap. The non-interactive
-		// tooltip opts its popover out of focus restore.
+		// Regression: a focus-opened tooltip must not restore focus to the opener on
+		// close (that would override the user's Tab and look like a focus trap).
 		cy.mount(
 			<>
 				<button data-ui5-has-tooltip="tt" aria-describedby="tt">Opener</button>
@@ -422,9 +429,7 @@ describe("Tooltip", () => {
 	});
 
 	it("keeps the tooltip open when the pointer moves from the opener onto the bubble", () => {
-		// Hover-bridge: a mouseout off the opener whose relatedTarget is the tooltip
-		// bubble must NOT close it; the pointer has moved onto the bubble to read or
-		// select the text.
+		// Hover-bridge: a mouseout off the opener toward its own bubble must not close it.
 		cy.clock(undefined, ["setTimeout", "clearTimeout"]);
 		cy.mount(
 			<>
@@ -530,9 +535,8 @@ describe("Tooltip", () => {
 	});
 
 	it("truncates (does not scroll) tooltip text that is too tall for the space", () => {
-		// Very long text must be clipped to the available space with an ellipsis,
-		// not made scrollable. overflow:hidden (never auto/scroll) is the signal,
-		// and the rendered text height stays within the viewport cap.
+		// Overlong text is clipped with an ellipsis, not scrolled: overflow:hidden and
+		// the rendered height stays within the viewport cap.
 		const longText = "Sentence number one. ".repeat(80);
 		cy.viewport(360, 640);
 		cy.mount(
@@ -587,9 +591,8 @@ describe("Tooltip", () => {
 			</>
 		);
 
-		// Open via a real hover so the delegation marks this tooltip active (a plain
-		// openTooltip() call would leave activeTooltip unset, and mousedown's dismiss
-		// is a no-op then — which would not exercise the guard).
+		// Open via a real hover so the delegation marks this tooltip active (a bare
+		// openTooltip() would leave activeTooltip unset, so mousedown's dismiss is a no-op).
 		cy.get("[data-ui5-has-tooltip='tt']").trigger("mouseover");
 		cy.tick(500);
 		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen()).to.equal(true));

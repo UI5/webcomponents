@@ -88,7 +88,6 @@ class Tooltip extends UI5Element {
 	 * @public
 	 */
 	openTooltip(): void {
-		// Nothing to show without text content.
 		if (!this.textContent?.trim()) {
 			return;
 		}
@@ -135,19 +134,16 @@ class Tooltip extends UI5Element {
 	}
 
 	onEnterDOM(): void {
-		// Host carries role=tooltip so aria-describedby targets a valid node.
-		// Reflected as a real attribute (not via ElementInternals) so it is
-		// queryable by ARIA tooling and matches the repo's role convention.
 		this.setAttribute("role", "tooltip");
-		// Host is a manual popover: UA renders it display:none when closed (no
-		// layout footprint) and promotes it to the top layer when shown.
+		// Two popovers are in play: this host is popover="manual" purely to hide itself
+		// (display:none when closed, no layout footprint) — the visible bubble is the
+		// inner ui5-popover rendered in the template. Both reach the top layer when open.
 		this.setAttribute("popover", "manual");
 		registerTooltip(this);
 	}
 
 	onExitDOM(): void {
-		// Reset open state so a detach-while-open then re-insert does not leave the
-		// inner popover rendered open while the host popover is hidden.
+		// Reset so a detach-while-open then re-insert does not start rendered open.
 		this._open = false;
 		deregisterTooltip(this);
 	}
@@ -159,7 +155,7 @@ class Tooltip extends UI5Element {
 		}
 	};
 
-	// Resolve the element that points at this tooltip within the same root.
+	// Resolve the element pointing at this tooltip within the same root.
 	_getOpenerElement(): HTMLElement | null {
 		const root = this.getRootNode() as Document | ShadowRoot;
 		return root.querySelector?.(`[${OPENER_ATTR}="${this.id}"]`) ?? null;

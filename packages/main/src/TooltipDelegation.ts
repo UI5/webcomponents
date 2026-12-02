@@ -9,43 +9,32 @@ interface ITooltipTarget {
 	openTooltip(): void;
 	closeTooltip(): void;
 	isOpen(): boolean;
-	// Whether `node` is the tooltip itself or sits inside its popover. Lets the
-	// delegation treat the opener and its bubble as one hover region, so moving
-	// onto the bubble keeps it open and its text can be hovered/selected.
+	// Whether `node` is the tooltip or sits inside its bubble (for the hover-bridge).
 	containsNode(node: Node): boolean;
-	// Whether the tooltip opts out of the touch (long-press) gesture, so an
-	// opener like a link keeps its native menu on touch devices.
+	// Opt out of the touch long-press (e.g. links keep their native menu).
 	readonly preventOnTouch: boolean;
 }
 
 const OPENER_ATTR = "data-ui5-has-tooltip";
 const LONG_PRESS_MS = 500;
-// Open/close delay on hover and keyboard focus (touch and Escape act immediately).
 const HOVER_DELAY_MS = 500;
 
 // Registered tooltips, keyed by id for opener → tooltip lookup.
 const registry = new Map<string, ITooltipTarget>();
 
-// Per-tooltip open/close timers. Keeping them per-tooltip (rather than one shared
-// pair) is essential: when the pointer or focus moves from tooltip A's opener to
-// tooltip B's opener, scheduling B's open must not cancel A's pending close.
+// Per-tooltip timers: moving from opener A to opener B must not cancel A's pending close.
 const openTimers = new WeakMap<ITooltipTarget, ReturnType<typeof setTimeout>>();
 const closeTimers = new WeakMap<ITooltipTarget, ReturnType<typeof setTimeout>>();
 
 let longPressTimer: ReturnType<typeof setTimeout> | undefined;
-// Opener currently carrying the inline selection-suppression styles, and its
-// saved prior inline values (parallel to SUPPRESS_PROPS), so they can be cleared
-// / restored when the touch gesture ends.
+// Opener carrying the inline selection-suppression styles, with its saved prior values.
 let suppressedOpener: HTMLElement | undefined;
 let savedInlineStyles: string[] = [];
-// The tooltip currently shown or pending-open; used to dismiss it when another
-// opens and to close on activation/Escape.
+// The tooltip currently shown or pending-open.
 let activeTooltip: ITooltipTarget | undefined;
 
-// Find the nearest [data-ui5-has-tooltip] on the event's composed path. A
-// document-level listener sees `event.target` retargeted to the outermost host,
-// so the opener (which may live inside a component's shadow root) is only
-// reachable via composedPath(), which spans all shadow boundaries.
+// The document listener sees `event.target` retargeted to the outermost host, so the
+// opener (possibly inside a shadow root) is only reachable via composedPath().
 function openerFromEvent(e: Event): HTMLElement | undefined {
 	const match = e.composedPath().find(
 		node => node instanceof HTMLElement && node.hasAttribute(OPENER_ATTR),
@@ -53,22 +42,20 @@ function openerFromEvent(e: Event): HTMLElement | undefined {
 	return match as HTMLElement | undefined;
 }
 
-// Resolve the tooltip an opener points at, matching root scope.
+// Resolve the tooltip an opener points at, scoped to the same root (as aria-describedby).
 function tooltipForOpener(opener: HTMLElement): ITooltipTarget | undefined {
 	const id = opener.getAttribute(OPENER_ATTR);
 	if (!id) {
 		return undefined;
 	}
 	const tooltip = registry.get(id);
-	// Same-root check: the id reference resolves within the opener's root,
-	// mirroring aria-describedby IDREF scoping.
 	if (tooltip && tooltip.getRootNode() === opener.getRootNode()) {
 		return tooltip;
 	}
 	return undefined;
 }
 
-// Whether `node` is or sits inside `opener` (crossing shadow boundaries).
+// Whether `node` is or sits inside `opener`, crossing shadow boundaries.
 function isWithin(node: Node, opener: HTMLElement): boolean {
 	let current: Node | null = node;
 	while (current) {
@@ -81,28 +68,20 @@ function isWithin(node: Node, opener: HTMLElement): boolean {
 	return false;
 }
 
-// Whether the given viewport point lies within the element's border box.
 function pointInRect(x: number, y: number, el: HTMLElement): boolean {
 	const r = el.getBoundingClientRect();
 	return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
 }
 
-// Whether the pointer still sits over the opener at the event's coordinates.
-// Opening the tooltip promotes its popover to the top layer, which makes the
-// browser re-hit-test and emit a spurious `mouseout` on the still-hovered opener
-// (relatedTarget is unreliable here, and elementFromPoint does not descend past a
-// custom element's host). Geometry is the dependable signal: if the pointer is
-// still inside the opener's box, it has not left and the close must be suppressed
-// — otherwise the tooltip flickers open/closed and can get stuck closed on the
-// next hover.
+// Opening the tooltip promotes its popover to the top layer, which makes the browser
+// re-hit-test and fire a spurious `mouseout` on the still-hovered opener. relatedTarget
+// and elementFromPoint are unreliable here, so geometry is the signal: a pointer still
+// inside the opener's box has not left, and closing would flicker / stick closed.
 function pointerStillOnOpener(e: MouseEvent, opener: HTMLElement): boolean {
 	return pointInRect(e.clientX, e.clientY, opener);
 }
 
-// Whether there is a non-empty text selection anchored inside the opener or the
-// tooltip's own bubble. Guards the open/close gestures so selecting or copying
-// text (on the opener or inside the bubble) does not clear the selection by
-// opening/closing the tooltip.
+// A live selection in the opener/bubble means a drag-select; opening/closing would clear it.
 function hasTextSelectionWithin(opener: HTMLElement, tooltip: ITooltipTarget): boolean {
 	const selection = window.getSelection();
 	if (!selection || selection.isCollapsed || !selection.toString().length) {
@@ -115,20 +94,15 @@ function hasTextSelectionWithin(opener: HTMLElement, tooltip: ITooltipTarget): b
 	return isWithin(anchor, opener) || tooltip.containsNode(anchor);
 }
 
-// Whether the event's composed path lands on (or inside) the tooltip's own
-// bubble. Used so the opener and its bubble form one hover region.
 function eventOnTooltip(e: Event, tooltip: ITooltipTarget): boolean {
 	return e.composedPath().some(node => node instanceof Node && tooltip.containsNode(node));
 }
 
-// Whether the mouseout leaves the opener but lands on this tooltip's bubble
-// (the hover-bridge). `relatedTarget` is the element the pointer moved to.
 function movingOntoTooltip(e: MouseEvent, tooltip: ITooltipTarget): boolean {
 	const to = e.relatedTarget;
 	return to instanceof Node && tooltip.containsNode(to);
 }
 
-// Cancel both pending timers for a single tooltip.
 function clearTooltipTimers(tooltip: ITooltipTarget) {
 	clearTimeout(openTimers.get(tooltip));
 	clearTimeout(closeTimers.get(tooltip));
@@ -136,8 +110,7 @@ function clearTooltipTimers(tooltip: ITooltipTarget) {
 	closeTimers.delete(tooltip);
 }
 
-// Close the currently active tooltip immediately (used on activation/Escape, and
-// when a different tooltip is about to open).
+// Close the active tooltip immediately (activation/Escape, or another about to open).
 function dismissActive() {
 	if (activeTooltip) {
 		clearTooltipTimers(activeTooltip);
@@ -148,8 +121,7 @@ function dismissActive() {
 }
 
 function scheduleOpen(tooltip: ITooltipTarget) {
-	// Moving onto a new opener dismisses the previous tooltip at once, so two
-	// tooltips are never shown and the previous one cannot leak open.
+	// Moving onto a new opener dismisses the previous tooltip at once.
 	if (activeTooltip && activeTooltip !== tooltip) {
 		clearTooltipTimers(activeTooltip);
 		activeTooltip.closeTooltip();
@@ -171,7 +143,6 @@ function scheduleClose(tooltip: ITooltipTarget) {
 	}, HOVER_DELAY_MS));
 }
 
-// Find a registered tooltip whose bubble the event lands on, if any.
 function tooltipFromBubbleEvent(e: Event): ITooltipTarget | undefined {
 	return [...registry.values()].find(tooltip => eventOnTooltip(e, tooltip));
 }
@@ -180,16 +151,13 @@ const onMouseOver = (e: MouseEvent) => {
 	const opener = openerFromEvent(e);
 	const tooltip = opener && tooltipForOpener(opener);
 	if (tooltip && opener) {
-		// A live selection anchored in the opener/bubble means a drag-select is in
-		// progress; opening would clear it.
 		if (hasTextSelectionWithin(opener, tooltip)) {
 			return;
 		}
 		scheduleOpen(tooltip);
 		return;
 	}
-	// Hovering the tooltip's own bubble cancels its pending close, so the pointer
-	// can rest on the bubble and select its text without it closing.
+	// Hovering the bubble cancels its pending close, so the pointer can rest on it.
 	const bubbleTooltip = tooltipFromBubbleEvent(e);
 	if (bubbleTooltip) {
 		clearTimeout(closeTimers.get(bubbleTooltip));
@@ -201,38 +169,29 @@ const onMouseOut = (e: MouseEvent) => {
 	const opener = openerFromEvent(e);
 	const tooltip = opener && tooltipForOpener(opener);
 	if (tooltip && opener) {
-		// Ignore the spurious mouseout the browser fires when opening the tooltip
-		// promotes its popover to the top layer; the pointer is still on the opener.
-		if (pointerStillOnOpener(e, opener)) {
-			return;
-		}
-		// Bridge: moving from the opener onto its own bubble must not close it.
-		if (movingOntoTooltip(e, tooltip)) {
+		// Ignore the spurious top-layer mouseout; keep open when moving onto the bubble.
+		if (pointerStillOnOpener(e, opener) || movingOntoTooltip(e, tooltip)) {
 			return;
 		}
 		scheduleClose(tooltip);
 		return;
 	}
-	// Leaving the bubble itself: close unless the pointer returns to the opener
-	// (a following mouseover on the opener re-cancels the close anyway).
+	// Leaving the bubble: close (a following mouseover on the opener re-cancels it).
 	const bubbleTooltip = tooltipFromBubbleEvent(e);
 	if (bubbleTooltip) {
 		scheduleClose(bubbleTooltip);
 	}
 };
 
-// Left activation closes immediately; right button left to the browser.
 const onMouseDown = (e: MouseEvent) => {
 	if (e.button === 2) {
 		return;
 	}
-	// A mousedown inside the active tooltip's bubble starts a text selection there
-	// (e.g. to copy the text) — it must not dismiss the tooltip.
+	// A mousedown inside the bubble (to select/copy its text) must not dismiss.
 	if (activeTooltip && tooltipFromBubbleEvent(e) === activeTooltip) {
 		return;
 	}
-	// A mousedown that extends/collapses a live selection anchored in the opener or
-	// bubble must not dismiss either.
+	// Nor one that extends a live selection anchored in the opener/bubble.
 	const opener = openerFromEvent(e);
 	const tooltip = opener && tooltipForOpener(opener);
 	if (tooltip && opener && hasTextSelectionWithin(opener, tooltip)) {
@@ -247,9 +206,7 @@ const onFocusIn = (e: Event) => {
 	if (!tooltip || !opener) {
 		return;
 	}
-	// Openers delegate focus into their shadow root, so the host never matches
-	// :focus-visible. Resolve the deepest active element, gate on it, and confirm
-	// it is within this opener.
+	// The host delegates focus inward, so gate on the deepest active element's :focus-visible.
 	const active = getActiveElement();
 	if (active && isWithin(active, opener) && active.matches(":focus-visible")) {
 		scheduleOpen(tooltip);
@@ -275,12 +232,9 @@ const onKeyDown = (e: KeyboardEvent) => {
 	}
 };
 
-// Suppress native text selection / iOS callout on the opener for the duration of
-// a touch, so a long-press opens the tooltip instead of selecting text. Applied
-// as inline styles (not a CSS class): an opener may live in the light DOM or deep
-// in a shadow root, and inline styles take effect in any root without needing a
-// stylesheet injected there. The previous inline values are saved and restored so
-// an opener that set its own `user-select` is not clobbered.
+// Suppress native selection / iOS callout on the opener during a touch so the long-press
+// opens the tooltip. Applied as inline styles, not a class: an opener may live in any
+// root, and inline styles work there without a stylesheet. Prior values are restored.
 const SUPPRESS_PROPS = ["user-select", "-webkit-user-select", "-webkit-touch-callout"] as const;
 
 function startSuppressSelection(opener: HTMLElement) {
@@ -312,14 +266,11 @@ const onTouchStart = (e: Event) => {
 	if (!tooltip || !opener) {
 		return;
 	}
-	// Opt-out (e.g. links): leave touch to the opener's native menu — no long-press
-	// and no selection suppression, so the native context menu stays available.
+	// Opt-out (e.g. links): leave touch to the opener's native menu.
 	if (tooltip.preventOnTouch) {
 		return;
 	}
-	// Suppress native text selection / callout so the long-press opens the tooltip.
 	startSuppressSelection(opener);
-	// Dismiss any other active tooltip, then arm the long-press.
 	if (activeTooltip && activeTooltip !== tooltip) {
 		clearTooltipTimers(activeTooltip);
 		activeTooltip.closeTooltip();
@@ -334,9 +285,8 @@ const onTouchEnd = () => {
 	stopSuppressSelection();
 };
 
-// On touch devices block the native context menu/callout for openers whose
-// tooltip is active (so the tooltip wins), but allow it for openers that opt out
-// of touch (e.g. links), where the native menu matters more.
+// Block the native context menu for active tooltips (tooltip wins), but allow it for
+// touch opt-out openers (e.g. links).
 const onContextMenu = (e: Event) => {
 	const opener = openerFromEvent(e);
 	const tooltip = opener && tooltipForOpener(opener);
@@ -392,8 +342,6 @@ function deregisterTooltip(tooltip: ITooltipTarget): void {
 	if (registry.get(tooltip.id) === tooltip) {
 		registry.delete(tooltip.id);
 	}
-	// Cancel any pending timers for the removed tooltip so they can't fire after it
-	// leaves the DOM.
 	clearTooltipTimers(tooltip);
 	if (activeTooltip === tooltip) {
 		activeTooltip = undefined;
