@@ -1351,6 +1351,11 @@
 				"description": "Use `ui5-table-group-row` to visually group rows."
 			},
 			{
+				"name": "ExtendedStatus",
+				"title": "Extended Row Status",
+				"description": "Set the header's `ui5-table-header-row-status` design to `Extended` to show a status bar, colored background, and icon. Semantic `value` settings supply a default icon; `icon` can override it. For industry-specific, non-semantic statuses, choose a `colorScheme` from \"1\" to \"10\" using the indication color palette, supply a custom `icon`, and provide descriptive `text` for assistive technologies and the tooltip. A semantic `value` takes precedence over `colorScheme`."
+			},
+			{
 				"name": "StickyHeaderContainer",
 				"title": "Sticky Behavior with scrollable container",
 				"samplesFrom": "Table"
@@ -1369,6 +1374,44 @@
 				"name": "DragAndDrop",
 				"title": "Movable Rows",
 				"description": "Adding the `movable` property enables the `ui5-table-row` for drag and drop operations."
+			},
+			{
+				"name": "Status",
+				"title": "Row Status",
+				"description": "Place a `ui5-table-row-status` in the row's `status` slot to display a semantic status indicator. Add a `ui5-table-header-row-status` to the header row's `status` slot to reserve and enable the status column; the header status component does not display an indicator itself. Use `value` to choose `Positive`, `Critical`, `Negative`, or `Information`. Each value provides a built-in screen reader announcement; set `text` for a more specific description, such as \"In stock\". The default value is `undefined`, which renders no indicator."
+			},
+			{
+				"name": "ExtendedStatus",
+				"title": "Extended Row Status",
+				"description": "Set the header status `design` to `Extended` for a background and icon. Use semantic `value` settings or non-semantic indication `colorScheme` settings, and supply custom `icon` and descriptive `text` as needed."
+			}
+		]
+	},
+	"TableRowStatus": {
+		"samplesFrom": "Table",
+		"samples": [
+			{
+				"name": "Status",
+				"title": "Semantic Row Status"
+			},
+			{
+				"name": "ExtendedStatus",
+				"title": "Extended Row Status",
+				"description": "Use `colorScheme` values from \"1\" to \"10\" for non-semantic indication colors, with a custom `icon` and descriptive `text`. Semantic `value` settings take precedence and provide a default icon. Import custom icons explicitly."
+			}
+		]
+	},
+	"TableHeaderRowStatus": {
+		"samplesFrom": "Table",
+		"samples": [
+			{
+				"name": "Status",
+				"title": "Enable the Status Column"
+			},
+			{
+				"name": "ExtendedStatus",
+				"title": "Extended Status Design",
+				"description": "Set `design` to `Extended` to display all row statuses with a colored background and an icon. The default `Simple` design displays only the status bar."
 			}
 		]
 	},
