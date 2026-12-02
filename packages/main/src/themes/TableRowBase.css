@@ -8,6 +8,11 @@
 	break-inside: avoid;
 }
 
+slot {
+	/* Slotted sticky cells inherit from their slot, not their light-DOM parent. */
+	background-color: inherit;
+}
+
 #status-cell,
 #selection-cell,
 #actions-cell,

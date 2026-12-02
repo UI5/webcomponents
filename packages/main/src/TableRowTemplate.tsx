@@ -34,8 +34,11 @@ export default function TableRowTemplate(this: TableRow, ariaColIndex: number = 
 					return [];
 				}
 
-				cell.role ??= cell.ariaRole;
-				cell.ariaColIndex = (cell.role === cell.ariaRole) ? `${ariaColIndex++}` : null;
+				const role = cell._rowHeader ? "rowheader" : cell.ariaRole;
+				if (!cell.role || cell.role === cell.ariaRole || cell.role === "rowheader") {
+					cell.role = role;
+				}
+				cell.ariaColIndex = (cell.role === role) ? `${ariaColIndex++}` : null;
 				return [<slot name={cell._individualSlot}></slot>];
 			})}
 

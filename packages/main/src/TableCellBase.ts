@@ -45,6 +45,13 @@ abstract class TableCellBase extends UI5Element {
 	@property({ type: Boolean, noAttribute: true })
 	_popinHidden = false;
 
+	/**
+	 * Keeps the cell visible during horizontal scrolling.
+	 * @private
+	 */
+	@property({ type: Boolean })
+	_sticky = false;
+
 	ariaRole: string = "gridcell";
 
 	@i18n("@ui5/webcomponents")

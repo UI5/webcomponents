@@ -165,7 +165,7 @@ abstract class TableRowBase<TCell extends TableCellBase = TableCellBase, TStatus
 	}
 
 	get _stickyCells() {
-		return [this._statusCell, this._selectionCell, this._actionsCell, this._navigatedCell].filter(Boolean) as HTMLElement[];
+		return [this._statusCell, this._selectionCell, ...this.cells.filter(cell => cell._sticky), this._actionsCell, this._navigatedCell].filter(Boolean) as HTMLElement[];
 	}
 }
 

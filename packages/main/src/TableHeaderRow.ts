@@ -55,7 +55,7 @@ class TableHeaderRow extends TableRowBase<TableHeaderCell, TableHeaderRowStatus>
 		type: HTMLElement,
 		"default": true,
 		invalidateOnChildChange: {
-			properties: ["width", "_popin", "horizontalAlign", "popinHidden"],
+			properties: ["width", "_popin", "horizontalAlign", "popinHidden", "rowHeader"],
 			slots: false,
 		},
 		individualSlots: true,
@@ -99,6 +99,14 @@ class TableHeaderRow extends TableRowBase<TableHeaderCell, TableHeaderRowStatus>
 		super.onBeforeRendering();
 		if (this._table) {
 			this.style.top = this._table.stickyTop;
+		}
+	}
+
+	onAfterRendering() {
+		super.onAfterRendering();
+		const table = this._table;
+		if (table) {
+			table.style.setProperty("--_ui5_table_selection_width", `${this._selectionCell?.getBoundingClientRect().width ?? 0}px`);
 		}
 	}
 

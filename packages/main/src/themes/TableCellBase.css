@@ -15,6 +15,14 @@
 	text-align: initial !important;
 }
 
+:host([_sticky]) {
+	position: sticky;
+	inset-inline-start: calc(var(--_ui5_table_status_width, 0px) + var(--_ui5_table_selection_width, 0px));
+	z-index: 1;
+	background-color: inherit;
+	border-inline-end: 1px solid var(--sapList_TableFixedBorderColor);
+}
+
 :host([tabindex]:focus) {
 	outline: var(--sapContent_FocusWidth) var(--sapContent_FocusStyle) var(--sapContent_FocusColor);
 	outline-offset: calc(-1 * var(--sapContent_FocusWidth));

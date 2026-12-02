@@ -13,6 +13,174 @@ import TableGroupRow from "../../src/TableGroupRow.js";
 
 const TRANSPARENT = "rgba(0, 0, 0, 0)";
 
+describe("Table - Row header", () => {
+	function mountTable({
+		rowHeaderIndex = 0,
+		overflowMode = "Scroll",
+		dir = "ltr",
+		selection,
+		status = false,
+	}: {
+		rowHeaderIndex?: number,
+		overflowMode?: Table["overflowMode"],
+		dir?: "ltr" | "rtl",
+		selection?: "Single" | "Multiple",
+		status?: boolean,
+	} = {}) {
+		cy.mount(
+			<Table id="row-header-table" style="width: 460px; height: 180px;" overflowMode={overflowMode} dir={dir} alternateRowColors>
+				{selection === "Single" && <TableSelectionSingle slot="features" />}
+				{selection === "Multiple" && <TableSelectionMulti slot="features" />}
+				<TableHeaderRow slot="headerRow" sticky>
+					{status && <TableHeaderRowStatus slot="status" design="Extended" />}
+					{["Product", "Supplier", "Dimensions", "Price"].map((name, index) =>
+						<TableHeaderCell id={`rh-header-${index}`} rowHeader={index === rowHeaderIndex} width={index === 0 ? "160px" : "220px"}>
+							{name}
+						</TableHeaderCell>
+					)}
+				</TableHeaderRow>
+				{[0, 1, 2, 3].map(rowIndex =>
+					<TableRow id={`rh-row-${rowIndex}`} rowKey={`${rowIndex}`} interactive>
+						{status && <TableRowStatus slot="status" value="Positive" text="Available" />}
+						{["Notebook", "Supplier", "30 x 18 x 3 cm", "956 EUR"].map((text, cellIndex) =>
+							<TableCell id={`rh-cell-${rowIndex}-${cellIndex}`}>{text} {rowIndex}</TableCell>
+						)}
+					</TableRow>
+				)}
+			</Table>
+		);
+	}
+
+	it("updates the row header and column indexes when the marked column changes", () => {
+		mountTable({ rowHeaderIndex: 1 });
+
+		cy.get("#rh-header-1").should("have.attr", "role", "columnheader");
+		cy.get("#rh-cell-0-1").should("have.attr", "role", "rowheader")
+			.and("have.attr", "aria-colindex", "2").and("have.css", "position", "static");
+		cy.get("#rh-cell-0-2").should("have.attr", "aria-colindex", "3");
+
+		// When multiple columns are marked, the first marked column takes precedence.
+		cy.get("#rh-header-0").invoke("prop", "rowHeader", true);
+		cy.get("#rh-cell-0-0").should("have.attr", "role", "rowheader")
+			.and("have.attr", "aria-colindex", "1").and("have.css", "position", "sticky");
+		cy.get("#rh-cell-0-1").should("have.attr", "role", "gridcell");
+
+		cy.get("#rh-header-0").invoke("prop", "rowHeader", false);
+		cy.get("#rh-cell-0-0").should("have.attr", "role", "gridcell").and("have.css", "position", "static");
+		cy.get("#rh-cell-0-1").should("have.attr", "role", "rowheader");
+		cy.get("#rh-header-1").invoke("prop", "rowHeader", false);
+		cy.get("[ui5-table-cell]").should("not.have.attr", "role", "rowheader");
+	});
+
+	it("keeps row header semantics but disables stickiness in Popin mode", () => {
+		mountTable();
+		cy.get("#rh-cell-0-0").should("have.css", "position", "sticky");
+		cy.get("#row-header-table").invoke("prop", "overflowMode", "Popin");
+		cy.get("#rh-header-0").should("have.css", "position", "static");
+		cy.get("#rh-cell-0-0").should("have.attr", "role", "rowheader").and("have.css", "position", "static");
+		cy.get("#row-header-table").invoke("prop", "overflowMode", "Scroll");
+		cy.get("#rh-cell-0-0").should("have.attr", "aria-colindex", "1").and("have.css", "position", "sticky");
+
+		cy.get("#rh-header-0").invoke("prop", "rowHeader", false);
+		cy.get("#rh-header-3").invoke("prop", "rowHeader", true);
+		cy.get("#rh-cell-0-3").should("have.attr", "role", "rowheader");
+		cy.get("#row-header-table").invoke("prop", "overflowMode", "Popin");
+		cy.get("#rh-cell-0-3").should("have.attr", "_popin", "").and("not.have.attr", "role");
+		cy.get("#row-header-table").invoke("prop", "overflowMode", "Scroll");
+		cy.get("#rh-cell-0-3").should("have.attr", "role", "rowheader").and("have.attr", "aria-colindex", "4");
+	});
+
+	it("applies row header state to newly added rows", () => {
+		mountTable();
+		cy.get("#row-header-table").then($table => {
+			const row = new TableRow();
+			row.id = "rh-added-row";
+			for (let index = 0; index < 4; index++) {
+				const cell = new TableCell();
+				cell.textContent = `Added cell ${index}`;
+				row.appendChild(cell);
+			}
+			$table[0].appendChild(row);
+		});
+		cy.get("#rh-added-row").find("[ui5-table-cell]").first()
+			.should("have.attr", "role", "rowheader").and("have.css", "position", "sticky");
+	});
+
+	for (const configuration of [
+		{ dir: "ltr" },
+		{ dir: "rtl" },
+		{ dir: "ltr", selection: "Single", status: true },
+		{ dir: "rtl", selection: "Multiple", status: true },
+	] as const) {
+		it(`pins the row header in ${configuration.dir} with ${"selection" in configuration ? configuration.selection : "no"} selection`, () => {
+			mountTable(configuration);
+			cy.get<Table>("#row-header-table").then($table => {
+				const table = $table[0];
+				const header = table.headerRow[0];
+				const cell = table.rows[0].cells[0];
+				const initialHeader = header.cells[0].getBoundingClientRect();
+				const initialCell = cell.getBoundingClientRect();
+				const initialOtherCell = table.rows[0].cells[1].getBoundingClientRect();
+				const delta = configuration.dir === "rtl" ? -180 : 180;
+				cy.wrap(table._tableElement).scrollTo(delta, 0);
+				cy.get("#rh-cell-0-0").should(() => {
+					const rect = cell.getBoundingClientRect();
+					expect(rect.left).to.be.closeTo(initialCell.left, 1);
+					expect(header.cells[0].getBoundingClientRect().left).to.be.closeTo(initialHeader.left, 1);
+					expect(table.rows[0].cells[1].getBoundingClientRect().left).to.be.closeTo(initialOtherCell.left - delta, 1);
+					const precedingCell = table.rows[0]._selectionCell ?? table.rows[0]._statusCell;
+					const boundary = precedingCell?.getBoundingClientRect() ?? table._tableElement.getBoundingClientRect();
+					if (configuration.dir === "rtl") {
+						expect(rect.right).to.be.closeTo(precedingCell ? boundary.left : boundary.right, 1);
+					} else {
+						expect(rect.left).to.be.closeTo(precedingCell ? boundary.right : boundary.left, 1);
+					}
+					for (const row of [header, ...table.rows]) {
+						const style = getComputedStyle(row.cells[0]);
+						expect(style.backgroundColor).to.equal(getComputedStyle(row).backgroundColor);
+						expect(style.backgroundColor).to.not.equal(TRANSPARENT);
+						expect(style.borderInlineEndWidth).to.equal("1px");
+						expect(style.borderInlineEndStyle).to.equal("solid");
+					}
+				});
+			});
+		});
+	}
+
+	it("inherits hover, selection and application-defined row backgrounds", () => {
+		mountTable({ selection: "Multiple" });
+		cy.get("#rh-cell-0-0").realHover();
+		cy.get<Table>("#row-header-table").should($table => {
+			const row = $table[0].rows[0];
+			expect(getComputedStyle(row.cells[0]).backgroundColor).to.equal(getComputedStyle(row).backgroundColor);
+		});
+		cy.get("[ui5-table-selection-multi]").invoke("prop", "selected", "0");
+		cy.get("#rh-row-0").should("have.attr", "aria-selected", "true");
+		cy.get<Table>("#row-header-table").should($table => {
+			const row = $table[0].rows[0];
+			expect(getComputedStyle(row.cells[0]).backgroundColor).to.equal(getComputedStyle(row).backgroundColor);
+		});
+		cy.get("#rh-row-0").invoke("css", "background-color", "rgb(240, 230, 220)");
+		cy.get("#rh-cell-0-0").should("have.css", "background-color", "rgb(240, 230, 220)");
+		cy.get("body").realHover({ position: "topRight" });
+	});
+
+	it("does not scroll the focused row header and reveals the next cell during keyboard navigation", () => {
+		mountTable();
+		cy.get("#row-header-table").shadow().find("#table").scrollTo(300, 0);
+		cy.get("#rh-cell-0-0").then($cell => {
+			$cell[0].tabIndex = -1;
+			$cell[0].focus({ preventScroll: true });
+		}).should("be.focused");
+		cy.get("#row-header-table").shadow().find("#table").should("have.prop", "scrollLeft", 300);
+		cy.realPress("ArrowRight");
+		cy.get("#rh-cell-0-1").should("be.focused").should($cell => {
+			const rowHeader = $cell[0].previousElementSibling!.getBoundingClientRect();
+			expect($cell[0].getBoundingClientRect().left).to.be.at.least(rowHeader.right - 1);
+		});
+	});
+});
+
 class TableSlotForwarder extends HTMLElement {
 	connectedCallback() {
 		if (this.shadowRoot) {

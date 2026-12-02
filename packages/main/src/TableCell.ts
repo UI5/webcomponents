@@ -45,6 +45,13 @@ class TableCell extends TableCellBase {
 	@property({ type: Boolean })
 	merged = false;
 
+	/**
+	 * Identifies the cell as a row header.
+	 * @private
+	 */
+	@property({ type: Boolean, noAttribute: true })
+	_rowHeader = false;
+
 	@query("#popin-header")
 	_popinHeader?: HTMLElement;
 
