@@ -13,6 +13,8 @@ import ToDateTime from '../../src/dynamic-date-range-options/ToDateTime.js';
 import {
 	DYNAMIC_DATE_RANGE_VALUE_LABEL_TEXT,
 	DYNAMIC_DATE_RANGE_UNIT_OF_TIME_LABEL_TEXT,
+	DYNAMIC_DATE_TIME_RANGE_TEXT_FROM_LABEL,
+	DYNAMIC_DATE_TIME_RANGE_TEXT_TO_LABEL,
 } from "../../src/generated/i18n/i18n-defaults.js";
 
 describe("DynamicDateRange Component", () => {
@@ -782,6 +784,33 @@ describe("ToDateTime Option", () => {
 describe("DynamicDateRange DateTimeRange Option", () => {
 	beforeEach(() => {
 		cy.mount(<DynamicDateRange options="DATETIMERANGE"></DynamicDateRange>);
+	});
+
+	it("From/To DateTimePickers expose accessible names from their associated labels", () => {
+		cy.get("[ui5-dynamic-date-range]")
+			.as("ddr")
+			.ui5DynamicDateRangeOpen()
+			.ui5DynamicDateRangeSelectOption();
+
+		cy.get("@ddr")
+			.shadow()
+			.find("[ui5-responsive-popover]")
+			.find('[ui5-datetime-picker][id$="from-picker"]')
+			.shadow()
+			.find("[ui5-datetime-input]")
+			.shadow()
+			.find("input")
+			.should("have.attr", "aria-label", DYNAMIC_DATE_TIME_RANGE_TEXT_FROM_LABEL.defaultText);
+
+		cy.get("@ddr")
+			.shadow()
+			.find("[ui5-responsive-popover]")
+			.find('[ui5-datetime-picker][id$="to-picker"]')
+			.shadow()
+			.find("[ui5-datetime-input]")
+			.shadow()
+			.find("input")
+			.should("have.attr", "aria-label", DYNAMIC_DATE_TIME_RANGE_TEXT_TO_LABEL.defaultText);
 	});
 
 	it("should select DateTimeRange option and pick 2 dates from the DateTimePickers", () => {
