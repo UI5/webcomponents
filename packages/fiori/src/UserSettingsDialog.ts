@@ -23,7 +23,6 @@ import UserSettingsDialogCss from "./generated/themes/UserSettingsDialog.css.js"
 // Texts
 import {
 	USER_SETTINGS_DIALOG_ACCESSIBLE_NAME,
-	USER_SETTINGS_LIST_ARIA_ROLE_DESC,
 	USER_SETTINGS_DIALOG_CLOSE_BUTTON_TEXT,
 	USER_SETTINGS_DIALOG_SAVE_BUTTON_TEXT,
 	USER_SETTINGS_DIALOG_CANCEL_BUTTON_TEXT,
@@ -385,10 +384,6 @@ class UserSettingsDialog extends UI5Element {
 
 	get accessibleNameText() {
 		return UserSettingsDialog.i18nBundle.getText(USER_SETTINGS_DIALOG_ACCESSIBLE_NAME);
-	}
-
-	get ariaRoleDescList() {
-		return UserSettingsDialog.i18nBundle.getText(USER_SETTINGS_LIST_ARIA_ROLE_DESC);
 	}
 
 	get closeButtonText() {
