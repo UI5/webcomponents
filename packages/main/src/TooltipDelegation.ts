@@ -173,12 +173,7 @@ function scheduleClose(tooltip: ITooltipTarget) {
 
 // Find a registered tooltip whose bubble the event lands on, if any.
 function tooltipFromBubbleEvent(e: Event): ITooltipTarget | undefined {
-	for (const tooltip of registry.values()) {
-		if (eventOnTooltip(e, tooltip)) {
-			return tooltip;
-		}
-	}
-	return undefined;
+	return [...registry.values()].find(tooltip => eventOnTooltip(e, tooltip));
 }
 
 const onMouseOver = (e: MouseEvent) => {
