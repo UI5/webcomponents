@@ -143,7 +143,7 @@ Bind `tooltip` to the native `title` attribute on the focusable inner element, n
 |-----|---------|--------|
 | `getFocusDomRef()` | The `[data-sap-focus-ref]` element, else `getDomRef()` (first shadow child) | `UI5Element.ts` |
 | `getFocusDomRefAsync()` | Same, after `_waitForDomRef()` | `UI5Element.ts` |
-| `focus(options?)` | Async — awaits rendering | `UI5Element.ts` |
+| `focus(options?)` | Synchronous when already rendered with no render pending; otherwise awaits the render first. Returns a promise either way | `UI5Element.ts` |
 | `getFirstFocusableElement(el)` | Deep first focusable descendant | `FocusableElements.ts` |
 | `getLastFocusableElement(el)` | Deep last focusable descendant | `FocusableElements.ts` |
 | `Popover.focusOpener()` | Returns focus to the opener | `Popover` |
