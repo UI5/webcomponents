@@ -425,11 +425,26 @@ abstract class InputField extends UI5Element implements IFormInputElement, ITool
 
 	/**
 	 * Indicates whether link navigation is being handled.
+	 *
+	 * Backed by a plain field (not a reactive `@property`) so toggling it does not
+	 * schedule a re-render — a re-render here would disrupt the synchronous suggestion
+	 * focus handling in `navigateToItem`. The setter mirrors the value to the
+	 * `_handle-link-navigation` host attribute, which the styles use to suppress the
+	 * input's focused appearance while a value-state link holds the focus.
 	 * @default false
 	 * @private
 	 * @since 2.11.0
 	 */
-	_handleLinkNavigation: boolean = false;
+	_handleLinkNavigationValue = false;
+
+	get _handleLinkNavigation(): boolean {
+		return this._handleLinkNavigationValue;
+	}
+
+	set _handleLinkNavigation(value: boolean) {
+		this._handleLinkNavigationValue = value;
+		this.toggleAttribute("_handle-link-navigation", value);
+	}
 
 	constructor() {
 		super();

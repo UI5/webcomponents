@@ -631,7 +631,7 @@ class InputTableSuggest extends InputField {
 	}
 
 	_clearRowSelection() {
-		const hadSelection = this._allRows.some(row => row.selected || row.focused);
+		const hadSelection = !!this._matchedTabularRow || this._allRows.some(row => row.selected || row.focused);
 		if (!hadSelection) {
 			return;
 		}
@@ -1044,6 +1044,20 @@ class InputTableSuggest extends InputField {
 		}
 
 		super._handleChange();
+	}
+
+	_clear() {
+		super._clear();
+
+		// The clear icon removes the value through the base `_clear`, which bypasses
+		// `_input` - so the row deselect + `selection-change` that typing a deletion
+		// triggers never runs. Mirror it here once the value is actually cleared (the
+		// app can veto the clear via the `input` event, in which case the value is
+		// restored and the selection must stay). `_clearRowSelection` self-guards on
+		// `hadSelection`, so this is a no-op when nothing was selected.
+		if (!this.value) {
+			this._clearRowSelection();
+		}
 	}
 
 	// ======================= Suggestion-specific getters =======================

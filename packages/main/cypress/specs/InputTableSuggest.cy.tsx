@@ -512,6 +512,40 @@ describe("InputTableSuggest - selection-change on deselection", () => {
 			expect(spy.lastCall.args[0].detail.row).to.equal(null);
 		});
 	});
+
+	it("fires selection-change with null when the clear icon removes the selected value", () => {
+		const onSelectionChange = cy.spy().as("onSelectionChange");
+
+		cy.mount(
+			<InputTableSuggest showSuggestions showClearIcon onSelectionChange={onSelectionChange}>
+				<InputTableSuggestHeaderRow slot="headerRow">
+					<InputTableSuggestHeaderCell>Name</InputTableSuggestHeaderCell>
+				</InputTableSuggestHeaderRow>
+				<InputTableSuggestRow><InputTableSuggestCell>John</InputTableSuggestCell></InputTableSuggestRow>
+				<InputTableSuggestRow><InputTableSuggestCell>Jane</InputTableSuggestCell></InputTableSuggestRow>
+			</InputTableSuggest>
+		);
+
+		cy.get("[ui5-input-table-suggest]").as("input").realClick();
+
+		// Typeahead autocompletes "John" and selects the row (first selection-change, with a row).
+		cy.get("@input").realType("j");
+		cy.get("@input").should("have.value", "john");
+		cy.get("@onSelectionChange").should("have.been.calledOnce");
+
+		// Clearing via the icon removes the value and must deselect the row -> selection-change null.
+		cy.get("@input")
+			.shadow()
+			.find(".ui5-input-clear-icon-wrapper")
+			.should("exist")
+			.realClick();
+
+		cy.get("@input").should("have.value", "");
+		cy.get("@onSelectionChange").should("have.been.calledTwice");
+		cy.get("@onSelectionChange").then((spy: any) => {
+			expect(spy.lastCall.args[0].detail.row).to.equal(null);
+		});
+	});
 });
 
 describe("InputTableSuggest - Typeahead", () => {
