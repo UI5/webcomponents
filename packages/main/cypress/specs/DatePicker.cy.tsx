@@ -190,6 +190,30 @@ describe("Date Picker Tests", () => {
 			.should("not.exist");
 	});
 
+	it("readonly does not open the picker via keyboard", () => {
+		cy.mount(<DatePicker readonly={true}></DatePicker>);
+
+		cy.get("[ui5-date-picker]")
+			.as("datePicker")
+			.should("not.have.attr", "open");
+
+		cy.get<DatePicker>("@datePicker")
+			.ui5DatePickerGetInnerInput()
+			.realClick()
+			.should("be.focused")
+			.realPress("F4");
+
+		cy.get<DatePicker>("@datePicker")
+			.should("not.have.attr", "open");
+
+		cy.get<DatePicker>("@datePicker")
+			.ui5DatePickerGetInnerInput()
+			.realPress(["Alt", "ArrowDown"]);
+
+		cy.get<DatePicker>("@datePicker")
+			.should("not.have.attr", "open");
+	});
+
 	it("required", () => {
 		cy.mount(<DatePicker required={true}></DatePicker>);
 
