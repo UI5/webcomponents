@@ -457,17 +457,14 @@ class DateRangePicker extends DatePicker implements IFormInputElement {
 	 */
 	getValueFromDisplayValue(value: string): string {
 		const values = this._splitValueByDelimiter(value);
-		let firstDateString = "";
-		let lastDateString = "";
+		const firstTimestamp = this._exctractDisplayTimestamp(values[0]);
+		const lastTimestamp = this._exctractDisplayTimestamp(values[1]);
 
-		firstDateString = this._getValueStringFromTimestamp((this._exctractDisplayTimestamp(values[0]) as number) * 1000);
-		lastDateString = this._getValueStringFromTimestamp((this._exctractDisplayTimestamp(values[1]) as number) * 1000);
-
-		if (!firstDateString || !lastDateString) {
+		if (!firstTimestamp || !lastTimestamp) {
 			return value;
 		}
 
-		return `${firstDateString} ${this._effectiveDelimiter} ${lastDateString}`;
+		return this._buildValue(firstTimestamp, lastTimestamp);
 	}
 
 	/**
@@ -601,15 +598,16 @@ class DateRangePicker extends DatePicker implements IFormInputElement {
 			return undefined;
 		}
 
-		const delimiter = ` ${this._prevDelimiter || this._effectiveDelimiter} `;
+		const rawDelimiter = (this._prevDelimiter || this._effectiveDelimiter).trim();
+		const spacedDelimiter = ` ${rawDelimiter} `;
 		const parsedDates = this._getIntervalValueFormat().parse(value, true) as [Date, Date | null] | null;
 
 		if (!parsedDates || parsedDates[0] === null) {
 			return undefined;
 		}
 
-		// singleIntervalValue may collapse same-start-end to [date, null]; restore from delimiter presence
-		const lastDate = parsedDates[1] ?? (value.includes(delimiter) ? parsedDates[0] : null);
+		// singleIntervalValue may collapse same-start-end to [date, null]; restore from spaced delimiter presence
+		const lastDate = parsedDates[1] ?? (value.includes(spacedDelimiter) ? parsedDates[0] : null);
 		return lastDate ? lastDate.getTime() / 1000 : undefined;
 	}
 
