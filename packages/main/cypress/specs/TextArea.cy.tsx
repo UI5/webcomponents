@@ -272,8 +272,14 @@ describe("TextArea general interaction", () => {
 			cy.get("@textarea")
 				.shadow()
 				.find("[ui5-popover].ui5-valuestatemessage-popover")
+				.as("popover")
 				.should("be.visible")
 				.and("have.attr", "open");
+
+			cy.get("@popover")
+				.shadow()
+				.find(".ui5-popup-root")
+				.should("not.have.attr", "role", "dialog");
 		});
 
 		it("does not show value state msg when valueState='None'", () => {
