@@ -17,7 +17,10 @@ export default function SliderScaleTemplate(this: SliderScale) {
 							}}
 						>
 							{tick.label && tick.showLabel && (
-								<span class="ui5-slider-scale-tickmark-label">
+								<span
+									class="ui5-slider-scale-tickmark-label"
+									part={`tickmark-label${tick.isCurrent ? " current-tickmark-label" : ""}${tick.isMinMax ? " min-max-tickmark-label" : ""}`}
+								>
 									{tick.label}
 								</span>
 							)}

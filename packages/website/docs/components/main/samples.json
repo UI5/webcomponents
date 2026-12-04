@@ -1103,6 +1103,26 @@
 				"name": "CustomTickmarks",
 				"title": "Custom Tickmarks",
 				"description": "Custom tickmarks with labels can be displayed at specific positions on the Range Slider scale. When a handle's current value matches a tickmark value, the tickmark's label is shown in the tooltip."
+			},
+			{
+				"name": "CurrentValueLabel",
+				"title": "Only the Current Values Labeled",
+				"description": "All scale labels are hidden while the tickmark lines stay visible, and only the two handle values are shown as labels using the `tickmark-label` and `current-tickmark-label` CSS parts."
+			},
+			{
+				"name": "MinMaxCurrentLabels",
+				"title": "Min, Max and Current Value Labels",
+				"description": "Only the first, last and current handle values are labeled using the `min-max-tickmark-label` and `current-tickmark-label` CSS parts, while the remaining scale labels are hidden."
+			},
+			{
+				"name": "ResponsiveLabels",
+				"title": "Responsive Labels on Overflow",
+				"description": "When the scale labels do not fit, set `show-current-label-on-overflow` to keep only the current handle values visible instead of hiding all labels."
+			},
+			{
+				"name": "CurrentLabelOnOverflow",
+				"title": "Current Label on Overflow with Custom Tickmarks",
+				"description": "With custom tickmark labels that overflow, `show-current-label-on-overflow` keeps the current handle values labeled while the rest collapse."
 			}
 		]
 	},
@@ -1203,6 +1223,26 @@
 				"name": "CustomTickmarks",
 				"title": "Custom Tickmarks",
 				"description": "Custom tickmarks with labels can be displayed at specific positions on the slider scale. When the current value matches a tickmark value, the tickmark's label is shown in the tooltip."
+			},
+			{
+				"name": "CurrentValueLabel",
+				"title": "Only the Current Value Labeled",
+				"description": "All scale labels are hidden while the tickmark lines stay visible, and only the current value is shown as a label using the `tickmark-label` and `current-tickmark-label` CSS parts."
+			},
+			{
+				"name": "MinMaxCurrentLabels",
+				"title": "Min, Max and Current Value Labels",
+				"description": "Only the first, last and current values are labeled using the `min-max-tickmark-label` and `current-tickmark-label` CSS parts, while the remaining scale labels are hidden."
+			},
+			{
+				"name": "ResponsiveLabels",
+				"title": "Responsive Labels on Overflow",
+				"description": "When the scale labels do not fit, set `show-current-label-on-overflow` to keep only the current value visible instead of hiding all labels."
+			},
+			{
+				"name": "CurrentLabelOnOverflow",
+				"title": "Current Label on Overflow with Custom Tickmarks",
+				"description": "With custom tickmark labels that overflow, `show-current-label-on-overflow` keeps the current value labeled while the rest collapse."
 			}
 		]
 	},

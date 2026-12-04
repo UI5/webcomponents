@@ -113,6 +113,18 @@ abstract class SliderBase extends UI5Element {
 	showTickmarks = false;
 
 	/**
+	 * When tickmark labels do not fit and are collapsed to the minimum and maximum values,
+	 * also keeps the label of the current value visible.
+	 *
+	 * **Note:** Has an effect only when `showTickmarks` and `labelInterval` are set.
+	 * @default false
+	 * @public
+	 * @since 2.29.0
+	 */
+	@property({ type: Boolean })
+	showCurrentLabelOnOverflow = false;
+
+	/**
 	 * Defines custom tickmarks with labels on the slider scale.
 	 * Each tickmark object has a numeric `value` and an optional `label` string.
 	 * Tickmarks are purely visual — they display labeled markers at specific positions

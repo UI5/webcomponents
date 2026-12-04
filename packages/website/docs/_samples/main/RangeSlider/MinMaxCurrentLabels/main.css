@@ -1,0 +1,9 @@
+/* Hide every scale label, then re-show only the min, max and current value labels. */
+.labeled-slider::part(tickmark-label) {
+    display: none;
+}
+
+.labeled-slider::part(current-tickmark-label),
+.labeled-slider::part(min-max-tickmark-label) {
+    display: block;
+}
