@@ -21,6 +21,17 @@ import ShellBarSearch from "../../src/ShellBarSearch.js";
 
 const RESIZE_THROTTLE_RATE = 300; // ms
 
+// Assert the tooltip the opener points at (data-ui5-has-tooltip) exists in the
+// opener's root and has the expected text, replacing the old native-title check.
+function expectTooltipText(opener: Element, expected: string) {
+	const id = opener.getAttribute("data-ui5-has-tooltip");
+	expect(id, "opener points at a tooltip").to.be.a("string").and.not.be.empty;
+	const root = opener.getRootNode() as ShadowRoot;
+	const tooltip = root.querySelector(`[ui5-tooltip]#${id}`);
+	expect(tooltip, "related ui5-tooltip exists").to.exist;
+	expect(tooltip!.textContent!.trim(), "tooltip text").to.equal(expected);
+}
+
 describe("Responsiveness", () => {
 	function basicTemplate() {
 		return <ShellBar
@@ -2299,7 +2310,7 @@ describe("Component Behavior", () => {
 				.find("[ui5-button]")
 				.shadow()
 				.find("button")
-				.should("have.attr", "title", "Custom Tooltip");
+				.then($btn => expectTooltipText($btn[0], "Custom Tooltip"));
 		});
 	});
 

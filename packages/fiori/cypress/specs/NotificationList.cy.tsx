@@ -3,6 +3,17 @@ import NotificationList from "../../src/NotificationList.js";
 import NotificationListGroupItem from "../../src/NotificationListGroupItem.js";
 import NotificationListItem from "../../src/NotificationListItem.js";
 
+// Assert the tooltip the opener points at (data-ui5-has-tooltip) exists in the
+// opener's root and has the expected text, replacing the old native-title check.
+function expectTooltipText(opener: Element, expected: string) {
+	const id = opener.getAttribute("data-ui5-has-tooltip");
+	expect(id, "opener points at a tooltip").to.be.a("string").and.not.be.empty;
+	const root = opener.getRootNode() as ShadowRoot;
+	const tooltip = root.querySelector(`[ui5-tooltip]#${id}`);
+	expect(tooltip, "related ui5-tooltip exists").to.exist;
+	expect(tooltip!.textContent!.trim(), "tooltip text").to.equal(expected);
+}
+
 function Sample() {
 	return <NotificationList id="nl1">
 		<NotificationListGroupItem
@@ -567,8 +578,8 @@ describe("Notification List Item Tests", () => {
 			.find(".ui5-nli-menu-btn")
 			.shadow()
 			.find("button")
-			.should("have.attr", "title", 'Actions')
-			.and("have.attr", "aria-haspopup", 'menu');
+			.should("have.attr", "aria-haspopup", 'menu')
+			.then($btn => expectTooltipText($btn[0], 'Actions'));
 
 		cy.get("#nli3")
 			.shadow()
@@ -595,8 +606,13 @@ describe("Notification List Item Tests", () => {
 			.shadow()
 			.find("button")
 			.should("have.attr", "aria-label", 'Close')
-			.and("have.attr", "title", 'Close')
 			.and("have.attr", "role", 'button');
+		cy.get("#nli1")
+			.shadow()
+			.find(".ui5-nli-close-btn")
+			.shadow()
+			.find("button")
+			.then($btn => expectTooltipText($btn[0], 'Close'));
 
 		cy.get("#nli3")
 			.shadow()
