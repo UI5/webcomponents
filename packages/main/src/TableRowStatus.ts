@@ -27,7 +27,8 @@ const STATUS_TEXTS: Record<`${TableRowStatusValue}`, I18nText> = {
  * ### Overview
  *
  * The `ui5-table-row-status` component defines the status indicator of a `ui5-table-row`.
- * It is placed in the `status` slot of the `ui5-table-row` and renders a colored bar based on its `value`.
+ * It is placed in the `status` slot of the `ui5-table-row` and renders a colored bar based on its `value` or `colorScheme`.
+ * Set the header status component's `design` to `Extended` to also display a background and an icon.
  *
  * **Note:** For the status to be rendered, the `ui5-table-header-row` must contain a `ui5-table-header-row-status` in its `status` slot.
  *
@@ -86,7 +87,8 @@ class TableRowStatus extends UI5Element {
 	 * this text is also shown as a tooltip, and a custom `icon` can be supplied.
 	 *
 	 * @default undefined
-	 * @private
+	 * @since 2.30.0
+	 * @public
 	 */
 	@property()
 	colorScheme?: string;
@@ -95,9 +97,11 @@ class TableRowStatus extends UI5Element {
 	 * Defines the icon of the status indicator, rendered only in the extended design.
 	 * Defaults to an icon derived from the `value`. For statuses defined only by `colorScheme`,
 	 * no default icon is provided; supply an `icon` and descriptive `text`.
+	 * Import the corresponding icon module from `@ui5/webcomponents-icons` before using a custom icon.
 	 *
 	 * @default undefined
-	 * @private
+	 * @since 2.30.0
+	 * @public
 	 */
 	@property()
 	icon?: string;
