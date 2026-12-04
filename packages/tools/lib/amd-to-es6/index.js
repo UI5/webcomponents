@@ -1,9 +1,10 @@
-const fs = require("fs").promises;
-const path = require("path");
-const babelCore = require("@babel/core");
-const babelParser = require("@babel/parser");
-const babelGenerator = require("@babel/generator").default;
-const replaceAsync = require('replace-in-file');
+import { promises as fs } from "fs";
+import path from "path";
+import { pathToFileURL } from "url";
+import * as babelCore from "@babel/core";
+import * as babelParser from "@babel/parser";
+import babelGenerator from "@babel/generator";
+import replaceAsync from "replace-in-file";
 
 const convertSAPUIDefineToDefine = async (filePath) => {
 	return replaceAsync({
@@ -22,7 +23,6 @@ const convertAmdToEs6 = async (code) => {
 
 const convertAbsImportsToRelative = (filePath, code, basePath) => {
 	let changed = false;
-	// console.log("File processing started: ", srcPath);
 
 	if (code.includes("import(")) {
 		// esprima can't parse this, but it's from the project files
@@ -32,12 +32,10 @@ const convertAbsImportsToRelative = (filePath, code, basePath) => {
 	const tree = babelParser.parse(code, { sourceType: "module" });
 	const importer = filePath.replace(basePath, "");
 	const importerDir = path.dirname(importer);
-	// console.log("Importer -> ", importer);
 
 	tree?.program?.body?.forEach(node => {
 		if (node.type === "ImportDeclaration") {
 			let importee = node.source.value;
-			// console.log(importee);
 			if (importee.startsWith(".")) {
 				// add .js extension if missing
 				if (!importee.endsWith(".js")) {
@@ -58,13 +56,12 @@ const convertAbsImportsToRelative = (filePath, code, basePath) => {
 
 			relativePath = relativePath.replace(/\\/g, "/"); // the browser expects unix paths
 			let relativeImport = `${relativePath}/${importeeFile}.js`;
-			// console.log(importee + " --> " + relativeImport);
 			node.source.value = relativeImport;
 			changed = true;
 		}
 	});
 
-	return changed ? babelGenerator(tree).code : code;
+	return changed ? babelGenerator.default(tree).code : code;
 }
 
 const replaceGlobalCoreUsage = (filePath, code) => {
@@ -102,8 +99,8 @@ const transformAmdToES6Modules = async (argv) => {
 		});
 };
 
-if (require.main === module) {
-	transformAmdToES6Modules(process.argv)
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+	transformAmdToES6Modules(process.argv);
 }
 
-exports._ui5mainFn = transformAmdToES6Modules;
+export { transformAmdToES6Modules as _ui5mainFn };

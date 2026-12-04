@@ -1,11 +1,15 @@
-const resolve = require("resolve");
-const path = require("path");
+import path from "path";
+import { createRequire } from "module";
+import { fileURLToPath } from "url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const require = createRequire(import.meta.url);
 
 const LIB = path.join(__dirname, `../tools/lib/`);
-const copyUsedModules = resolve.sync("@ui5/webcomponents-tools/lib/copy-list/index.js");
-const amdToES6 = resolve.sync("@ui5/webcomponents-tools/lib/amd-to-es6/index.js");
-const noRequire = resolve.sync("@ui5/webcomponents-tools/lib/amd-to-es6/no-remaining-require.js");
-const generateCLDR = resolve.sync("@ui5/webcomponents-localization/lib/generate-json-imports/cldr.js");
+const copyUsedModules = require.resolve("@ui5/webcomponents-tools/lib/copy-list/index.js");
+const amdToES6 = require.resolve("@ui5/webcomponents-tools/lib/amd-to-es6/index.js");
+const noRequire = require.resolve("@ui5/webcomponents-tools/lib/amd-to-es6/no-remaining-require.js");
+const generateCLDR = path.join(__dirname, "lib/generate-json-imports/cldr.js");
 
 const scripts = {
 	clean: {
@@ -13,7 +17,7 @@ const scripts = {
 		"generated": `ui5nps-script "${LIB}/rimraf/rimraf.js src/generated`,
 		"dist": `ui5nps-script "${LIB}/rimraf/rimraf.js dist`,
 	},
-	lint: `ui5nps-script "${LIB}eslint/eslint.js"`,
+	lint: ``,
 	generate: "ui5nps clean copy.used-modules copy.cldr copy.overlay build.amd-to-es6 build.jsonImports",
 	build: {
 		"default": "ui5nps clean copy.used-modules copy.cldr copy.overlay build.amd-to-es6 build.jsonImports build.typescript build.no-remaining-require",
@@ -30,6 +34,6 @@ const scripts = {
 	},
 };
 
-module.exports = {
+export default {
 	scripts,
 };

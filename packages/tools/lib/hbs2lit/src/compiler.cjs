@@ -1,8 +1,8 @@
-const HTMLLitVisitor = require("./litVisitor2");
-const PartialsVisitor = require("./partialsVisitor");
+const HTMLLitVisitor = require("./litVisitor2.cjs");
+const PartialsVisitor = require("./partialsVisitor.cjs");
 const Handlebars = require("handlebars/dist/handlebars.min.js");
-const includesReplacer = require("./includesReplacer");
-const svgProcessor = require("./svgProcessor");
+const includesReplacer = require("./includesReplacer.cjs");
+const svgProcessor = require("./svgProcessor.cjs");
 
 const removeWhiteSpaces = (source) => {
 	return source
@@ -17,7 +17,7 @@ const hbs2lit = async (file, componentName) => {
 
 	sPreprocessed = removeWhiteSpaces(sPreprocessed);
 
-	const blockSignature = process.env.UI5_TS ? `this: ${componentName}` : ""
+	const blockSignature = process.env.UI5_TS === "true" ? `this: ${componentName}` : ""
 
 	// icons hack
 	if (sPreprocessed.startsWith("<g ") || sPreprocessed.startsWith("<g>")) {

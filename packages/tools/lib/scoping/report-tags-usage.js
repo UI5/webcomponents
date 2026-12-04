@@ -1,11 +1,11 @@
-const fs = require("fs");
-const { globSync } = require("glob");
-const path = require("path");
-const process = require("process");
+import fs from "fs";
+import { globbySync } from "globby";
+import path from "path";
+import process from "process";
 
 // gather all tags from all files
 const tags = new Set();
-const files = globSync(path.join(process.argv[2], "src/**/*.js"));
+const files = globbySync(path.join(process.argv[2], "src/**/*.js").split(path.sep).join("/"));
 files.forEach(file => {
 	const content = `${fs.readFileSync(file)}`;
 	const matches = content.match(/tag: "(.*?)",/);

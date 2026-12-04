@@ -1,24 +1,23 @@
 const fs = require('fs').promises;
 const existsSync = require('fs').existsSync;
-const getopts = require('getopts');
-const hbs2lit = require('../hbs2lit');
+const { parseArgs } = require('util');
+const hbs2lit = require('../hbs2lit/index.cjs');
 const path = require('path');
-const litRenderer = require('./RenderTemplates/LitRenderer');
-const recursiveReadDir = require("recursive-readdir");
+const litRenderer = require('./RenderTemplates/LitRenderer.cjs');
 
 let missingTypesReported = false;
 
-const args = getopts(process.argv.slice(2), {
-	alias: {
-		o: 'output',
-		d: 'directory',
-		f: 'file',
-		t: 'type'
-	},
-	default: {
-		t: 'lit-html'
+const { values: args } = parseArgs({
+	args: process.argv.slice(2),
+	options: {
+		output:    { type: 'string', short: 'o' },
+		directory: { type: 'string', short: 'd' },
+		file:      { type: 'string', short: 'f' },
+		type:      { type: 'string', short: 't' },
 	}
 });
+
+if (!args.type) args.type = 'lit-html';
 
 const onError = (place) => {
 	console.log(`A problem occoured when reading ${place}. Please recheck passed parameters.`);
@@ -59,27 +58,25 @@ const composeAbsoluteOutputDir = (file, outputDir) => {
 	return `${outputDir}${path.sep}${fileDir}`;
 };
 
-const wrapDirectory = (directory, outputDir) => {
+const wrapDirectory = async (directory, outputDir) => {
 	directory = path.normalize(directory);
 	outputDir = path.normalize(outputDir);
 
-	return new Promise((resolve, reject) => {
-		recursiveReadDir(directory, (err, files) => {
+	let files;
+	try {
+		files = (await fs.readdir(directory, { recursive: true })).map(f => path.join(directory, f));
+	} catch (err) {
+		onError('directory');
+		return;
+	}
 
-			if (err) {
-				onError('directory');
-				reject();
-			}
+	const promises = files.map(fileName => {
+		if (isHandlebars(fileName)) {
+			return processFile(fileName, outputDir);
+		}
+	}).filter(x => !!x);
 
-			const promises = files.map(fileName => {
-				if (isHandlebars(fileName)) {
-					return processFile(fileName, outputDir);
-				}
-			}).filter(x => !!x);
-
-			resolve(Promise.all(promises));
-		});
-	});
+	return Promise.all(promises);
 };
 
 const writeRenderers = async (outputDir, controlName, fileContent) => {
@@ -87,7 +84,7 @@ const writeRenderers = async (outputDir, controlName, fileContent) => {
 
 		await fs.mkdir(outputDir, { recursive: true });
 
-		const compiledFilePath = `${outputDir}${path.sep}${controlName}Template.lit.${process.env.UI5_TS ? "ts" : "js"}`;
+		const compiledFilePath = `${outputDir}${path.sep}${controlName}Template.lit.${process.env.UI5_TS === "true" ? "ts" : "js"}`;
 
 		// strip DOS line endings because the break the source maps
 		let fileContentUnix = fileContent.replace(/\r\n/g, "\n");
@@ -110,10 +107,10 @@ const writeRenderers = async (outputDir, controlName, fileContent) => {
 	}
 };
 
-if (!args['d'] || !args['o']) {
+if (!args.directory || !args.output) {
 	console.log('Please provide an input and output directory (-d and -o)');
 } else {
-	wrapDirectory(args['d'], args['o']).then(() => {
+	wrapDirectory(args.directory, args.output).then(() => {
 		console.log("Templates generated");
 	});
 }

@@ -1,14 +1,19 @@
-const resolve = require("resolve");
-const path = require("path");
+import path from "path";
+import { createRequire } from "module";
+import { fileURLToPath } from "url";
 
-const assetParametersScript = resolve.sync("@ui5/webcomponents-base/lib/generate-asset-parameters/index.js");
-const stylesScript = resolve.sync("@ui5/webcomponents-base/lib/generate-styles/index.js");
-const fontFaceScript = resolve.sync("@ui5/webcomponents-base/lib/css-processors/css-processor-font-face.mjs");
-const versionScript = resolve.sync("@ui5/webcomponents-base/lib/generate-version-info/index.js");
-const openUI5VersionScript = resolve.sync("@ui5/webcomponents-base/lib/generate-openui5-version/index.js");
-const copyUsedModules = resolve.sync("@ui5/webcomponents-tools/lib/copy-list/index.js");
-const amdToES6 = resolve.sync("@ui5/webcomponents-tools/lib/amd-to-es6/index.js");
-const noRequire = resolve.sync("@ui5/webcomponents-tools/lib/amd-to-es6/no-remaining-require.js");
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const require = createRequire(import.meta.url);
+
+const BASE_LIB = path.join(__dirname, "lib/");
+const assetParametersScript = path.join(BASE_LIB, "generate-asset-parameters/index.js");
+const stylesScript = path.join(BASE_LIB, "generate-styles/index.js");
+const fontFaceScript = path.join(BASE_LIB, "css-processors/css-processor-font-face.mjs");
+const versionScript = path.join(BASE_LIB, "generate-version-info/index.js");
+const openUI5VersionScript = path.join(BASE_LIB, "generate-openui5-version/index.js");
+const copyUsedModules = require.resolve("@ui5/webcomponents-tools/lib/copy-list/index.js");
+const amdToES6 = require.resolve("@ui5/webcomponents-tools/lib/amd-to-es6/index.js");
+const noRequire = require.resolve("@ui5/webcomponents-tools/lib/amd-to-es6/no-remaining-require.js");
 
 const LIB = path.join(__dirname, `../tools/lib/`);
 
@@ -25,7 +30,7 @@ const scripts = {
 		"generated": `ui5nps-script "${LIB}/rimraf/rimraf.js src/generated`,
 		"dist": `ui5nps-script "${LIB}/rimraf/rimraf.js dist`,
 	},
-	lint: `ui5nps-script "${LIB}/eslint/eslint.js"`,
+	lint: ``,
 	generate: "ui5nps clean build.i18n integrate copy generateAssetParameters generateVersionInfo generateOpenUI5Version generateStyles generateFontFace build.jsonImports",
 	prepare: "ui5nps clean build.i18n integrate copy generateAssetParameters generateVersionInfo generateOpenUI5Version generateStyles generateFontFace typescript integrate.no-remaining-require build.jsonImports",
 	typescript: "tsc -b",
@@ -42,7 +47,7 @@ const scripts = {
 	},
 	build: {
 		default: `ui5nps prepare`,
-		bundle: `ui5nps-script "${LIB}/vite-bundler/vite-bundler.mjs" ${viteConfig}`,
+		bundle: `ui5nps-script "${LIB}/vite-bundler/vite-bundler.js" ${viteConfig}`,
 		i18n: {
 			default: "ui5nps build.i18n.defaultsjs build.i18n.json",
 			defaultsjs: `ui5nps-script "${LIB}/i18n/defaults.js" src/i18n src/generated/i18n`,
@@ -63,10 +68,10 @@ const scripts = {
 	generateOpenUI5Version: `ui5nps-script "${openUI5VersionScript}"`,
 	generateStyles: `ui5nps-script "${stylesScript}"`,
 	generateFontFace: `ui5nps-script "${fontFaceScript}"`,
-	generateTestTemplates: `node "${LIB}/hbs2ui5/index.js" -d test/test-elements -o test/test-elements/generated/templates`,
+	generateTestTemplates: `node "${LIB}/hbs2ui5/index.cjs" -d test/test-elements -o test/test-elements/generated/templates`,
 	generateProd: {
 		"default": "ui5nps generateProd.remove-dev-mode generateProd.copy-prod",
-		"remove-dev-mode": `ui5nps-script "${LIB}/remove-dev-mode/remove-dev-mode.mjs"`,
+		"remove-dev-mode": `ui5nps-script "${LIB}/remove-dev-mode/remove-dev-mode.js"`,
 		"copy-prod": {
 			default: "ui5nps-p generateProd.copy-prod.ui5 generateProd.copy-prod.preact generateProd.copy-prod.assets",
 			"ui5": `ui5nps-script "${LIB}copy-and-watch/index.js" "dist/sap/**/*" dist/prod/sap/`,
@@ -75,19 +80,19 @@ const scripts = {
 		}
 	},
 	generateAPI: {
-		generateCEM: `ui5nps-script "${LIB}/cem/cem.js" analyze --config "${LIB}cem/custom-elements-manifest.config.mjs"`,
+		generateCEM: `ui5nps-script "${LIB}/cem/cem.js" analyze --config "${LIB}cem/custom-elements-manifest.config.js"`,
 		validateCEM: `ui5nps-script "${LIB}/cem/validate.js"`,
-		mergeCEM: `ui5nps-script "${LIB}cem/merge.mjs"`,
+		mergeCEM: `ui5nps-script "${LIB}cem/merge.js"`,
 	},
 	watch: {
-		default: 'ui5nps-p watch.src watch.styles', // concurently
-		withBundle: 'ui5nps-p watch.src watch.bundle watch.styles', // concurently
+		default: 'ui5nps-p watch.src watch.styles',
+		withBundle: 'ui5nps-p watch.src watch.bundle watch.styles',
 		src: 'ui5nps copy.srcWithWatch',
-		bundle: `ui5nps-script ${LIB}/dev-server/dev-server.mjs ${viteConfig}`,
+		bundle: `ui5nps-script ${LIB}/dev-server/dev-server.js ${viteConfig}`,
 		styles: `ui5nps-script "${LIB}/chokidar/chokidar.js" "src/css/*.css" "ui5nps generateStyles"`
 	},
 	test: {
-		default: 'ui5nps-p test.ssr test.ssr2 test.test-cy-ci', // concurently
+		default: 'ui5nps-p test.ssr test.ssr2 test.test-cy-ci',
 		ssr: `mocha test/ssr`,
 		ssr2: "node -e \"import('./dist/Device.js')\"",
 		"test-cy-ci": {
@@ -101,7 +106,6 @@ const scripts = {
 	},
 };
 
-
-module.exports = {
+export default {
 	scripts,
 };

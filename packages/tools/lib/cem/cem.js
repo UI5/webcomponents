@@ -1,4 +1,8 @@
-const cemCLI = require("./patch/@custom-elements-manifest/analyzer/cli.js")
+import { pathToFileURL } from "url";
+import { createRequire } from "module";
+
+const require = createRequire(import.meta.url);
+const cemCLI = require("./patch/@custom-elements-manifest/analyzer/cli.js");
 
 const main = async argv => {
 	const patchedArgv = argv.slice(2);
@@ -9,8 +13,8 @@ const main = async argv => {
 	await cemCLI.cli({ argv: patchedArgv, cwd: process.cwd(), noWrite: false });
 }
 
-if (require.main === module) {
-	main(process.argv)
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+	main(process.argv);
 }
 
-exports._ui5mainFn = main;
+export { main as _ui5mainFn };

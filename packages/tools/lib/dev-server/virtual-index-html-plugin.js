@@ -53,4 +53,4 @@ const virtualIndexPlugin = () => {
 	}
 };
 
-module.exports = virtualIndexPlugin;
+export default virtualIndexPlugin;

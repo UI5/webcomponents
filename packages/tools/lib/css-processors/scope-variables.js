@@ -1,8 +1,5 @@
 import * as path from "path";
-import { createRequire } from 'node:module';
-
-const require = createRequire(import.meta.url);
-
+import * as fs from "fs";
 /**
  * Tries to detect an override for a package
  * @param {*} filePath For example: /my_project/src/themes/overrides/@ui5/webcomponents/my_custom_theme/parameters-bundle.css
@@ -28,7 +25,8 @@ const getOverrideVersion = filePath => {
 
 	let overrideVersion;
 	try {
-		overrideVersion = require(`${packageName}${path.sep}package.json`).version;
+		const pkgPath = new URL(import.meta.resolve(`${packageName}/package.json`)).pathname;
+		overrideVersion = JSON.parse(fs.readFileSync(pkgPath, "utf-8")).version;
 	} catch (e) {
 		if (process.env.UI5_VERBOSE === "true") {
 			console.log(`Error requiring package ${packageName}: ${e.message}`);

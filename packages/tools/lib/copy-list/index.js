@@ -1,5 +1,9 @@
-const fs = require("fs").promises;
-const path = require("path");
+import { promises as fs } from "fs";
+import path from "path";
+import { pathToFileURL } from 'url';
+import { createRequire } from "module";
+
+const require = createRequire(import.meta.url);
 
 const generate = async (argv) => {
 	const fileList = argv[2];
@@ -29,8 +33,14 @@ const generate = async (argv) => {
 };
 
 
-if (require.main === module) {
-	generate(process.argv)
+
+const filePath = process.argv[1];
+const fileUrl = pathToFileURL(filePath).href;
+
+if (import.meta.url === fileUrl) {
+    generate(process.argv)
 }
 
-exports._ui5mainFn = generate;
+export default {
+    _ui5mainFn: generate
+}

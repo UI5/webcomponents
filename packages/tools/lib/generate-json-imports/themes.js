@@ -1,8 +1,9 @@
-const fs = require("fs").promises;
-const path = require('path');
-const assets = require("../../assets-meta.js");
+import { promises as fs } from "fs";
+import path from "path";
+import assets from "../../assets-meta.js";
+import { pathToFileURL } from 'url';
 
-const isTypeScript = process.env.UI5_TS;
+const isTypeScript = process.env.UI5_TS === "true";
 const ext = isTypeScript ? 'ts' : 'js';
 
 const CSS_VARIABLES_TARGET = process.env.CSS_VARIABLES_TARGET === "host";
@@ -68,8 +69,13 @@ ${availableThemesArray}
 		})
 };
 
-if (require.main === module) {
+const filePath = process.argv[1];
+const fileUrl = pathToFileURL(filePath).href;
+
+if (import.meta.url === fileUrl) {
 	generate(process.argv)
 }
 
-exports._ui5mainFn = generate;
+export default {
+    _ui5mainFn: generate
+}

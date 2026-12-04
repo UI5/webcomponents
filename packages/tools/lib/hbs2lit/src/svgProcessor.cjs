@@ -54,7 +54,7 @@ function getSVGBlock(input, blockCounter) {
 
 	return {
 		usage: `\${blockSVG${blockCounter}.call(this, context, tags, suffix)}`,
-		definition: process.env.UI5_TS ? definitionTS : definitionJS,
+		definition: process.env.UI5_TS === "true" ? definitionTS : definitionJS,
 	};
 }
 

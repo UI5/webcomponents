@@ -1,7 +1,8 @@
-const fs = require('fs').promises;
-const path = require('path');
-const PropertiesReader = require('properties-reader');
-const assets = require('../../assets-meta.js');
+import { promises as fs } from "fs";
+import path from "path";
+import { pathToFileURL } from 'url';
+import { propertiesReader as PropertiesReader } from 'properties-reader';
+import assets from '../../assets-meta.js';
 
 const generate = async (argv) => {
 	const defaultLanguage = assets.languages.default;
@@ -16,11 +17,11 @@ const generate = async (argv) => {
 		return;
 	}
 
-	const properties = PropertiesReader(messageBundle)._properties;
+	const properties = PropertiesReader({ sourceFile: messageBundle }).getAllProperties();
 
 	let defaultLanguageProperties;
 	try {
-		defaultLanguageProperties = PropertiesReader(messageBundleDefaultLanguage)._properties;
+		defaultLanguageProperties = PropertiesReader({ sourceFile: messageBundleDefaultLanguage }).getAllProperties();
 	} catch (e) {
 	}
 
@@ -83,8 +84,13 @@ export {${textKeys.join()}};`;
 	}
 };
 
-if (require.main === module) {
+const filePath = process.argv[1];
+const fileUrl = pathToFileURL(filePath).href;
+
+if (import.meta.url === fileUrl) {
 	generate(process.argv)
 }
 
-exports._ui5mainFn = generate;
+export default {
+    _ui5mainFn: generate
+}
