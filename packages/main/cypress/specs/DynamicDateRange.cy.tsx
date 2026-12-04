@@ -10,6 +10,12 @@ import NextOptions from '../../src/dynamic-date-range-options/NextOptions.js';
 import DateTimeRange from '../../src/dynamic-date-range-options/DateTimeRange.js';
 import FromDateTime from '../../src/dynamic-date-range-options/FromDateTime.js';
 import ToDateTime from '../../src/dynamic-date-range-options/ToDateTime.js';
+import {
+	DYNAMIC_DATE_RANGE_VALUE_LABEL_TEXT,
+	DYNAMIC_DATE_RANGE_UNIT_OF_TIME_LABEL_TEXT,
+	DYNAMIC_DATE_TIME_RANGE_TEXT_FROM_LABEL,
+	DYNAMIC_DATE_TIME_RANGE_TEXT_TO_LABEL,
+} from "../../src/generated/i18n/i18n-defaults.js";
 
 describe("DynamicDateRange Component", () => {
 	beforeEach(() => {
@@ -355,6 +361,16 @@ describe("DynamicDateRange Last/Next Options", () => {
 			.shadow()
 			.find("input")
 			.as("stepInputInner");
+
+		// a11y: step input and unit select expose accessible names from their associated labels
+		cy.get("@stepInputInner")
+			.should("have.attr", "aria-label", DYNAMIC_DATE_RANGE_VALUE_LABEL_TEXT.defaultText);
+
+		cy.get("@popover")
+			.find("[ui5-select]")
+			.shadow()
+			.find("[role='combobox']")
+			.should("have.attr", "aria-label", DYNAMIC_DATE_RANGE_UNIT_OF_TIME_LABEL_TEXT.defaultText);
 
 		cy.get("@stepInputInner")
 			.clear()
@@ -770,6 +786,33 @@ describe("DynamicDateRange DateTimeRange Option", () => {
 		cy.mount(<DynamicDateRange options="DATETIMERANGE"></DynamicDateRange>);
 	});
 
+	it("From/To DateTimePickers expose accessible names from their associated labels", () => {
+		cy.get("[ui5-dynamic-date-range]")
+			.as("ddr")
+			.ui5DynamicDateRangeOpen()
+			.ui5DynamicDateRangeSelectOption();
+
+		cy.get("@ddr")
+			.shadow()
+			.find("[ui5-responsive-popover]")
+			.find('[ui5-datetime-picker][id$="from-picker"]')
+			.shadow()
+			.find("[ui5-datetime-input]")
+			.shadow()
+			.find("input")
+			.should("have.attr", "aria-label", DYNAMIC_DATE_TIME_RANGE_TEXT_FROM_LABEL.defaultText);
+
+		cy.get("@ddr")
+			.shadow()
+			.find("[ui5-responsive-popover]")
+			.find('[ui5-datetime-picker][id$="to-picker"]')
+			.shadow()
+			.find("[ui5-datetime-input]")
+			.shadow()
+			.find("input")
+			.should("have.attr", "aria-label", DYNAMIC_DATE_TIME_RANGE_TEXT_TO_LABEL.defaultText);
+	});
+
 	it("should select DateTimeRange option and pick 2 dates from the DateTimePickers", () => {
 		cy.get("[ui5-dynamic-date-range]")
 			.as("ddr")
@@ -837,7 +880,7 @@ describe("DynamicDateRange DateTimeRange Option", () => {
 			.as("popover");
 
 		cy.get("@popover")
-			.find("[ui5-datetime-picker]#from-picker")
+			.find('[ui5-datetime-picker][id$="from-picker"]')
 			.as("fromPicker");
 
 		cy.get("@fromPicker")
@@ -849,7 +892,7 @@ describe("DynamicDateRange DateTimeRange Option", () => {
 			.should("have.value", "Jan 4, 2025, 12:00:00 AM");
 
 		cy.get("@popover")
-			.find("[ui5-datetime-picker]#to-picker")
+			.find('[ui5-datetime-picker][id$="to-picker"]')
 			.as("toPicker");
 
 		cy.get("@toPicker")
