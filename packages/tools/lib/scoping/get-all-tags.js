@@ -1,6 +1,6 @@
-const fs = require("fs");
-const path = require("path");
-const { globSync } = require("glob");
+import fs from "fs";
+import path from "path";
+import { globbySync } from "globby";
 
 const getTag = file => {
 	const fileContent = String(fs.readFileSync(file)).replace(/\n/g, "");
@@ -17,7 +17,7 @@ const getTag = file => {
 
 const getPackageTags = (packageDir) => {
 	const srcDir = path.join(packageDir, "src/");
-	return globSync(path.join(srcDir, "/**/*.ts")).flatMap(file => {
+	return globbySync(path.join(srcDir, "/**/*.ts").split(path.sep).join("/")).flatMap(file => {
 		const tag = getTag(file);
 		return [tag];
 	}).filter(item => !!item);
@@ -34,11 +34,11 @@ const getDepComponentPackages = packageDir => {
 		return [];
 	}
 
-	return Object.keys(packageFileContent.dependencies || {}).map(dep => path.dirname(require.resolve(path.join(dep, "package.json"))));
+	return Object.keys(packageFileContent.dependencies || {}).map(dep => path.dirname(new URL(import.meta.resolve(path.join(dep, "package.json"))).pathname));
 };
 
 const getAllTags = (packageDir) => {
 	return getPackageTags(packageDir).concat(getDepComponentPackages(packageDir).flatMap(getPackageTags));
 };
 
-module.exports = getAllTags;
+export default getAllTags;

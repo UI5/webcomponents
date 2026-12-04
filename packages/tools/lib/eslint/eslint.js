@@ -1,22 +1,28 @@
-const fs = require("fs");
-const { ESLint: ESLint7 } = require("eslint"); // isolated v7
-const path = require("path");
+
+import fs from "fs";
+import { ESLint as ESLint7 } from "eslint"; // isolated v7
+import path from "path";
+import { pathToFileURL } from 'url';
 
 const main = async argv => {
 	let eslintConfig;
-	if (fs.existsSync(".eslintrc.js") || fs.existsSync(".eslintrc.cjs")) {
-		// preferred way of custom configuration in root project folder
-		eslintConfig = null;
+	if (fs.existsSync(".eslintrc.js")) {
+		eslintConfig = path.resolve(".eslintrc.js");
+	} else if (fs.existsSync(".eslintrc.cjs")) {
+		eslintConfig = path.resolve(".eslintrc.cjs");
 	} else {
-		// no custom configuration - use default from tools project
-		eslintConfig = require.resolve("@ui5/webcomponents-tools/components-package/eslint.js")
-	};
+		eslintConfig = new URL(import.meta.resolve("@ui5/webcomponents-tools/components-package/eslint.js")).pathname;
+	}
 
-	const packageDir = path.dirname(require.resolve("@ui5/webcomponents-tools/package.json"));
+	const packageDir = path.dirname(new URL(import.meta.resolve("@ui5/webcomponents-tools/package.json")).pathname);
+	const parserPath = new URL(import.meta.resolve("@typescript-eslint/parser")).pathname;
 	const eslint = new ESLint7({
 		overrideConfigFile: eslintConfig,
 		fix: argv.includes("--fix"),
 		resolvePluginsRelativeTo: packageDir,
+		overrideConfig: {
+			parser: parserPath,
+		},
 	});
 	console.log("Running ESLint v7...");
 
@@ -37,8 +43,13 @@ const main = async argv => {
 	}
 }
 
-if (require.main === module) {
-	main(process.argv)
+const filePath = process.argv[1];
+const fileUrl = pathToFileURL(filePath).href;
+
+if (import.meta.url === fileUrl) {
+    main(process.argv)
 }
 
-exports._ui5mainFn = main;
+export default {
+    _ui5mainFn: main
+}

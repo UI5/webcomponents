@@ -22,7 +22,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
  */
 
-const parser = require('postcss-selector-parser');
+import parser from 'postcss-selector-parser';
 const name = "postcss-combine-duplicated-selectors";
 
 /**
@@ -102,7 +102,7 @@ const defaultOptions = {
 	removeDuplicatedProperties: false,
 };
 
-module.exports = (options) => {
+export default (options) => {
 	options = Object.assign({}, defaultOptions, options);
 	return {
 		postcssPlugin: name,
@@ -178,8 +178,8 @@ module.exports = (options) => {
 					})
 				}
 			};
-		},
+		}
 	};
 };
 
-module.exports.postcss = true;
+export const postcss = true;

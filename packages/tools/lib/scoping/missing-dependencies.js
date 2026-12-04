@@ -1,7 +1,7 @@
-const fs = require("fs");
-const { globSync } = require("glob");
-const path = require("path");
-const process = require("process");
+import fs from "fs";
+import { globbySync } from "globby";
+import path from "path";
+import process from "process";
 
 const projectPath = process.argv[2];
 
@@ -10,8 +10,8 @@ const tagsToFiles = new Map();
 const filesToTags = new Map();
 
 let files = [
-	...globSync(path.join("packages/main/src/**/*.js")),
-	...globSync(path.join("packages/fiori/src/**/*.js")),
+	...globbySync("packages/main/src/**/*.js"),
+	...globbySync("packages/fiori/src/**/*.js"),
 ];
 files.forEach(file => {
 	let matches = file.match(/([a-zA-Z0-9_]+)\.js$/);
@@ -27,7 +27,7 @@ files.forEach(file => {
 });
 
 // Process the package
-files = globSync(path.join(projectPath, "src/**/*.js"));
+files = globbySync(path.join(projectPath, "src/**/*.js").split(path.sep).join("/"));
 tagsToFiles.forEach((file, tag) => {
 	const sourcePath = path.join(projectPath, "src/", `${file}.js`);
 	if (!fs.existsSync(sourcePath)) {

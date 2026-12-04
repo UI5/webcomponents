@@ -57,10 +57,8 @@
     "@ui5/webcomponents-theming": "2.29.0"
   },
   "devDependencies": {
-    "@custom-elements-manifest/analyzer": "^0.10.10",
     "@ui5/cypress-internal": "0.1.0",
     "@ui5/webcomponents-tools": "2.29.0",
-    "cypress": "^15.21.2",
-    "vite": "5.4.21"
+    "cypress": "15.21.2"
   }
 }

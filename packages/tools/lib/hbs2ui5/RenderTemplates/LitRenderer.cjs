@@ -1,5 +1,5 @@
 const tsImports = (controlName, hasTypes) => {
-	if (!process.env.UI5_TS) {
+	if (process.env.UI5_TS !== "true") {
 		return "";
 	}
 
@@ -26,7 +26,7 @@ const importForControl = (controlName, hasTypes) => {
 const buildRenderer = (controlName, litTemplate, hasTypes) => {
 	const importPrefix = process.env.UI5_BASE ? "../../../../../src/" : "@ui5/webcomponents-base/dist/";
 
-	const mainTemplateFunction = process.env.UI5_TS ?
+	const mainTemplateFunction = process.env.UI5_TS === "true" ?
 		`function template(this: ${controlName}) { return block0.call(this, this, (this.constructor as typeof UI5Element).tagsToScope, getCustomElementsScopingSuffix()); }` :
 		`function template() { return block0.call(this, this, this.constructor.tagsToScope, getCustomElementsScopingSuffix()); }`;
 

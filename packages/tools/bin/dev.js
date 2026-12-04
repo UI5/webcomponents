@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 
-const child_process = require("child_process");
-const { comma } = require("postcss/lib/list");
+import { execSync } from "child_process";
 
 // Check for verbose flag
 const hasVerbose = process.argv.includes("--verbose") || process.argv.includes("-v");
@@ -19,4 +18,4 @@ if (command === "watch") {
 }
 
 const verboseFlag = hasVerbose ? " --verbose" : "";
-child_process.execSync(`ui5nps${verboseFlag} "${command}"`, {stdio: 'inherit'});
+execSync(`ui5nps${verboseFlag} "${command}"`, {stdio: 'inherit'});

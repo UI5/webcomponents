@@ -1,7 +1,7 @@
-const fs = require("fs");
-const path = require("path");
-const { globSync } = require("glob");
-const getAllTags = require("./get-all-tags.js");
+import fs from "fs";
+import path from "path";
+import { globbySync } from "globby";
+import getAllTags from "./get-all-tags.js";
 
 const tags = getAllTags(process.cwd());
 
@@ -9,7 +9,7 @@ const errors = [];
 
 const removeComments = str => str.replaceAll(/\/\*[\s\S]*?\*\/|([^:]|^)\/\/.*$/gm, "");
 
-globSync(path.join(process.cwd(), "src/**/*.css")).forEach(file => {
+globbySync(path.join(process.cwd(), "src/**/*.css").split(path.sep).join("/")).forEach(file => {
 	let content = removeComments(String(fs.readFileSync(file)));
 	tags.forEach(tag => {
 		if (content.match(new RegExp(`(^|[^\.\-_A-Za-z0-9"\[])(${tag})([^\-_A-Za-z0-9]|$)`, "g"))) {
@@ -18,7 +18,7 @@ globSync(path.join(process.cwd(), "src/**/*.css")).forEach(file => {
 	});
 });
 
-globSync(path.join(process.cwd(), "src/**/*.ts")).forEach(file => {
+globbySync(path.join(process.cwd(), "src/**/*.ts").split(path.sep).join("/")).forEach(file => {
 	let content = removeComments(String(fs.readFileSync(file)));
 	tags.forEach(tag => {
 		if (content.match(new RegExp(`querySelector[A-Za-z]*..${tag}`, "g"))) {

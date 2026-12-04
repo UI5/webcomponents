@@ -1,10 +1,10 @@
-const fs = require("fs").promises;
-const path = require("path");
+import { promises as fs } from "fs";
+import path from "path";
+import * as babelParser from "@babel/parser";
+import babelGenerator from "@babel/generator";
+import walk from "estree-walk";
+
 const basePath = process.argv[2];
-const babelCore = require("@babel/core");
-const babelParser = require("@babel/parser");
-const babelGenerator = require("@babel/generator").default;
-const walk = require("estree-walk");
 
 const checkHasRequire = (filePath, code) => {
 	code = code.replace(/sap\.ui\.require/g, "unhandledRequire");

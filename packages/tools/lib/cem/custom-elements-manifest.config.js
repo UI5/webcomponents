@@ -1,5 +1,5 @@
 import { parse } from "comment-parser";
-import processEvent from "./event.mjs";
+import processEvent from "./event.js";
 import path from "path";
 import fs from 'fs';
 import {
@@ -24,7 +24,7 @@ import {
 	logDocumentationError,
 	displayDocumentationErrors,
 	toKebabCase
-} from "./utils.mjs";
+} from "./utils.js";
 import { customElementVsCodePlugin } from "custom-element-vs-code-integration";
 import { customElementJetBrainsPlugin } from "custom-element-jet-brains-integration";
 

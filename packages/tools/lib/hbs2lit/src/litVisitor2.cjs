@@ -38,7 +38,7 @@ function HTMLLitVisitor(componentName, debug) {
 	this.componentName = componentName
 	const blockParametersDefinitionTS = [`this: ${componentName}`, "context: UI5Element", "tags: string[]", "suffix: string | undefined"];
 	const blockParametersDefinitionJS = ["context", "tags", "suffix"];
-	this.blockParametersDefinition = process.env.UI5_TS ? blockParametersDefinitionTS : blockParametersDefinitionJS;
+	this.blockParametersDefinition = process.env.UI5_TS === "true" ? blockParametersDefinitionTS : blockParametersDefinitionJS;
 	this.blockParametersUsage = ["this", "context", "tags", "suffix"];
 	this.paths = []; //contains all normalized relative paths
 	this.debug = debug;
@@ -110,7 +110,7 @@ HTMLLitVisitor.prototype.MustacheStatement = function(mustache) {
 		if (isNodeValue && !mustache.escaped) {
 			parsedCode = `\${unsafeHTML(${path})}`;
 		} else if (hasCalculatingClasses) {
-			if (process.env.UI5_TS) {
+			if (process.env.UI5_TS === "true") {
 				parsedCode = `\${classMap(${path} as ClassMapValue)}`;
 			} else {
 				parsedCode = `\${classMap(${path})}`;
@@ -181,7 +181,7 @@ function visitEachBlock(block) {
 
 	const reapeatDirectiveParamsTS = "(item, index) => (item as typeof item & {_id?: any})._id || index, (item, index: number)";
 	const reapeatDirectiveParamsJS = "(item, index) => item._id || index, (item, index)";
-	const repleatDirectiveParams = process.env.UI5_TS ? reapeatDirectiveParamsTS : reapeatDirectiveParamsJS;
+	const repleatDirectiveParams = process.env.UI5_TS === "true" ? reapeatDirectiveParamsTS : reapeatDirectiveParamsJS;
 	this.blocks[this.currentKey()] += "${ repeat(" + normalizePath.call(this, block.params[0].original) + ", " + repleatDirectiveParams + " => ";
 	this.paths.push(normalizePath.call(this, block.params[0].original));
 	this.blockLevel++;
@@ -191,7 +191,7 @@ function visitEachBlock(block) {
 	if (!this.blockParametersUsage.includes("index")) {
 		// last item is not index, but an each block is processed, add the paramters for further nested blocks
 		bParamAdded = true;
-		if (process.env.UI5_TS) {
+		if (process.env.UI5_TS === "true") {
 			this.blockParametersDefinition.push("item: any");
 			this.blockParametersDefinition.push("index: number");
 		} else {

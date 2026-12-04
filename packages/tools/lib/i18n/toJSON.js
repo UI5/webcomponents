@@ -7,17 +7,18 @@
  * The 1st param '../../src/assets/i18n' is the location of messagebundle_*.properties files
  * The 2nd param './../dist/generated/assets/i18n' is where the JSON files would be written to.
  */
-const path = require("path");
-const PropertiesReader = require('properties-reader');
-const fs = require('fs').promises;
-const assets = require('../../assets-meta.js');
+import path from "path";
+import { propertiesReader } from 'properties-reader';
+import { promises as fs } from 'fs';
+import assets from '../../assets-meta.js';
+import { pathToFileURL } from 'url';
 
 const allLanguages = assets.languages.all;
 
 /**
  * The translation system has a configuration whether to return UTF-8 sequences
  * or the actual characters. This function inlines UTF-8 sequences to actual characters.
- * 
+ *
  * For example, it converts "Keine Produkte erf\u00FCgbar" to "Keine Produkte verfügbar"
  * This makes the JSON files more readable and smaller.
  */
@@ -38,7 +39,7 @@ function inlineUTF(properties) {
 }
 
 const convertToJSON = async (file, distPath) => {
-	const properties = inlineUTF(PropertiesReader(file)._properties);
+	const properties = inlineUTF(propertiesReader({ sourceFile: file }).getAllProperties());
 	const filename = path.basename(file, path.extname(file));
 	const language = filename.match(/^messagebundle_(.*?)$/)[1];
 	if (!allLanguages.includes(language)) {
@@ -64,8 +65,13 @@ const generate = async (agrv) => {
 		});
 };
 
-if (require.main === module) {
-	generate(process.argv)
+const filePath = process.argv[1];
+const fileUrl = pathToFileURL(filePath).href;
+
+if (import.meta.url === fileUrl) {
+    generate(process.argv)
 }
 
-exports._ui5mainFn = generate;
+export default {
+    _ui5mainFn: generate
+}
