@@ -87,6 +87,15 @@ class SliderScale extends UI5Element {
 	showTickmarks = false;
 
 	/**
+	 * When labels collapse to the minimum and maximum values, also keep the current
+	 * value's label visible.
+	 * @default false
+	 * @private
+	 */
+	@property({ type: Boolean })
+	showCurrentLabelOnOverflow = false;
+
+	/**
 	 * Defines the orientation of the scale.
 	 * @default "Horizontal"
 	 * @private
@@ -388,6 +397,7 @@ class SliderScale extends UI5Element {
 		return allTickmarks.map((tm, index) => {
 			const value = tm.value;
 			const isFirstOrLast = index === 0 || index === allTickmarks.length - 1;
+			const isCurrent = value.toFixed(formatLabelPrecision) === this.endValue.toFixed(formatLabelPrecision);
 			const position = ((value - this.min) / (this.max - this.min)) * 100;
 
 			// Determine if this tickmark should be visible
@@ -402,14 +412,17 @@ class SliderScale extends UI5Element {
 					showLabel = true;
 				}
 			} else if (shouldShowTickmark && this._labelsOverlapping && this.labelInterval > 0) {
-				// When labels overlap, only show first and last
-				showLabel = isFirstOrLast;
+				// When labels overlap, keep the first and last labels, plus the current
+				// value's label when showCurrentLabelOnOverflow is enabled.
+				showLabel = isFirstOrLast || (this.showCurrentLabelOnOverflow && isCurrent);
 			}
 
 			return {
 				value,
 				label: tm.label || value.toFixed(formatLabelPrecision),
 				isInRange: value >= this.startValue && value <= this.endValue,
+				isCurrent,
+				isMinMax: isFirstOrLast,
 				position,
 				showLabel,
 				visible: shouldShowTickmark,

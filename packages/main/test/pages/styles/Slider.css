@@ -84,3 +84,33 @@ h2 {
 	color: var(--sapButton_Emphasized_TextColor);
 	border-color: var(--sapButton_Emphasized_BorderColor);
 }
+
+/* Wide enough that all tickmark labels fit without the component collapsing them. */
+.single-value-label-slider,
+.min-max-current-slider {
+    width: 480px;
+}
+
+/* Hide every scale label, then re-show only the ones each example needs. */
+.single-value-label-slider::part(tickmark-label) {
+    display: none;
+}
+
+.single-value-label-slider::part(current-tickmark-label) {
+    display: block;
+}
+
+.min-max-current-slider::part(tickmark-label) {
+    display: none;
+}
+
+.min-max-current-slider::part(current-tickmark-label),
+.min-max-current-slider::part(min-max-tickmark-label) {
+    display: block;
+}
+
+/* Full width so the slider tracks the viewport; the component itself collapses the
+   labels down to min, max and current when there is no longer room for all of them. */
+.responsive-labels-slider {
+    width: 100%;
+}

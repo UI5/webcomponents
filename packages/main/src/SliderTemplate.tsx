@@ -82,11 +82,12 @@ export default function SliderTemplate(this: Slider) {
 					progressAriaValueNow={this.value}
 					showTickmarks={this.showTickmarks || this._hasCustomTickmarks}
 					labelInterval={this._hasCustomTickmarks ? 1 : this.labelInterval}
+					showCurrentLabelOnOverflow={this.showCurrentLabelOnOverflow}
 					tickmarks={this.tickmarks}
 					onFocusOut={this._onfocusout}
 					onFocusIn={this._onfocusin}
 					part="scale"
-					exportparts="inner: scale-inner, progress: progress-bar"
+					exportparts="inner: scale-inner, progress: progress-bar, tickmark-label, current-tickmark-label, min-max-tickmark-label"
 				>
 					{handle(this)}
 

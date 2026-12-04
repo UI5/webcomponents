@@ -140,6 +140,7 @@ export default function RangeSliderTemplate(this: RangeSlider) {
 					step={this._effectiveStep}
 					showTickmarks={this.showTickmarks || this._hasCustomTickmarks}
 					labelInterval={this._hasCustomTickmarks ? 1 : this.labelInterval}
+					showCurrentLabelOnOverflow={this.showCurrentLabelOnOverflow}
 					tickmarks={this.tickmarks}
 					progressTabIndex={this._tabIndex}
 					progressRole={this._progressRole}
