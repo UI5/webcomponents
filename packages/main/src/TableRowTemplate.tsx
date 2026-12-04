@@ -27,14 +27,14 @@ export default function TableRowTemplate(this: TableRow, ariaColIndex: number = 
 				</TableCell>
 			}
 
-			{ this.cells.flatMap(cell => {
+			{ this.cells.flatMap((cell, index) => {
 				if (cell._popin) {
 					cell.role = null;
 					cell.ariaColIndex = null;
 					return [];
 				}
 
-				const role = cell._rowHeader ? "rowheader" : cell.ariaRole;
+				const role = index === 0 && cell.rowHeader ? "rowheader" : cell.ariaRole;
 				if (!cell.role || cell.role === cell.ariaRole || cell.role === "rowheader") {
 					cell.role = role;
 				}

@@ -165,7 +165,8 @@ abstract class TableRowBase<TCell extends TableCellBase = TableCellBase, TStatus
 	}
 
 	get _stickyCells() {
-		return [this._statusCell, this._selectionCell, ...this.cells.filter(cell => cell._sticky), this._actionsCell, this._navigatedCell].filter(Boolean) as HTMLElement[];
+		const rowHeader = this._table?.overflowMode === "Scroll" && this.cells[0]?.rowHeader ? this.cells[0] : undefined;
+		return [this._statusCell, this._selectionCell, rowHeader, this._actionsCell, this._navigatedCell].filter(Boolean) as HTMLElement[];
 	}
 }
 

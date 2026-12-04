@@ -15,26 +15,22 @@ const TRANSPARENT = "rgba(0, 0, 0, 0)";
 
 describe("Table - Row header", () => {
 	function mountTable({
-		rowHeaderIndex = 0,
-		overflowMode = "Scroll",
 		dir = "ltr",
 		selection,
 		status = false,
 	}: {
-		rowHeaderIndex?: number,
-		overflowMode?: Table["overflowMode"],
 		dir?: "ltr" | "rtl",
 		selection?: "Single" | "Multiple",
 		status?: boolean,
 	} = {}) {
 		cy.mount(
-			<Table id="row-header-table" style="width: 460px; height: 180px;" overflowMode={overflowMode} dir={dir} alternateRowColors>
+			<Table id="row-header-table" style="width: 460px; height: 180px;" overflowMode="Scroll" dir={dir} alternateRowColors>
 				{selection === "Single" && <TableSelectionSingle slot="features" />}
 				{selection === "Multiple" && <TableSelectionMulti slot="features" />}
 				<TableHeaderRow slot="headerRow" sticky>
 					{status && <TableHeaderRowStatus slot="status" design="Extended" />}
 					{["Product", "Supplier", "Dimensions", "Price"].map((name, index) =>
-						<TableHeaderCell id={`rh-header-${index}`} rowHeader={index === rowHeaderIndex} width={index === 0 ? "160px" : "220px"}>
+						<TableHeaderCell id={`rh-header-${index}`} rowHeader={index === 0} width={index === 0 ? "160px" : "220px"}>
 							{name}
 						</TableHeaderCell>
 					)}
@@ -43,7 +39,7 @@ describe("Table - Row header", () => {
 					<TableRow id={`rh-row-${rowIndex}`} rowKey={`${rowIndex}`} interactive>
 						{status && <TableRowStatus slot="status" value="Positive" text="Available" />}
 						{["Notebook", "Supplier", "30 x 18 x 3 cm", "956 EUR"].map((text, cellIndex) =>
-							<TableCell id={`rh-cell-${rowIndex}-${cellIndex}`}>{text} {rowIndex}</TableCell>
+							<TableCell id={`rh-cell-${rowIndex}-${cellIndex}`} rowHeader={cellIndex === 0}>{text} {rowIndex}</TableCell>
 						)}
 					</TableRow>
 				)}
@@ -51,25 +47,31 @@ describe("Table - Row header", () => {
 		);
 	}
 
-	it("updates the row header and column indexes when the marked column changes", () => {
-		mountTable({ rowHeaderIndex: 1 });
+	it("updates explicitly marked row headers without syncing body cells from the header", () => {
+		mountTable();
 
-		cy.get("#rh-header-1").should("have.attr", "role", "columnheader");
-		cy.get("#rh-cell-0-1").should("have.attr", "role", "rowheader")
-			.and("have.attr", "aria-colindex", "2").and("have.css", "position", "static");
-		cy.get("#rh-cell-0-2").should("have.attr", "aria-colindex", "3");
-
-		// When multiple columns are marked, the first marked column takes precedence.
-		cy.get("#rh-header-0").invoke("prop", "rowHeader", true);
+		cy.get("#rh-header-0").should("have.attr", "role", "columnheader");
 		cy.get("#rh-cell-0-0").should("have.attr", "role", "rowheader")
 			.and("have.attr", "aria-colindex", "1").and("have.css", "position", "sticky");
-		cy.get("#rh-cell-0-1").should("have.attr", "role", "gridcell");
 
 		cy.get("#rh-header-0").invoke("prop", "rowHeader", false);
+		cy.get("#rh-cell-0-0").should("have.attr", "role", "rowheader").and("have.css", "position", "sticky");
+		cy.get("#rh-cell-0-0").invoke("prop", "rowHeader", false);
 		cy.get("#rh-cell-0-0").should("have.attr", "role", "gridcell").and("have.css", "position", "static");
-		cy.get("#rh-cell-0-1").should("have.attr", "role", "rowheader");
-		cy.get("#rh-header-1").invoke("prop", "rowHeader", false);
-		cy.get("[ui5-table-cell]").should("not.have.attr", "role", "rowheader");
+		cy.get("#rh-cell-0-0").invoke("prop", "rowHeader", true)
+			.should("have.attr", "role", "rowheader").and("have.css", "position", "sticky");
+	});
+
+	it("ignores rowHeader on columns other than the first", () => {
+		mountTable();
+		cy.get("#rh-header-1").invoke("prop", "rowHeader", true)
+			.should("have.attr", "role", "columnheader").and("have.css", "position", "static");
+		cy.get("#rh-cell-0-1").invoke("prop", "rowHeader", true)
+			.should("have.attr", "role", "gridcell").and("have.attr", "aria-colindex", "2")
+			.and("have.css", "position", "static");
+		cy.get("#rh-cell-0-0").invoke("prop", "rowHeader", false);
+		cy.get("#rh-cell-0-1").should("have.attr", "role", "gridcell").and("have.css", "position", "static");
+		cy.get("#rh-cell-0-2").should("have.attr", "aria-colindex", "3");
 	});
 
 	it("keeps row header semantics but disables stickiness in Popin mode", () => {
@@ -77,26 +79,21 @@ describe("Table - Row header", () => {
 		cy.get("#rh-cell-0-0").should("have.css", "position", "sticky");
 		cy.get("#row-header-table").invoke("prop", "overflowMode", "Popin");
 		cy.get("#rh-header-0").should("have.css", "position", "static");
-		cy.get("#rh-cell-0-0").should("have.attr", "role", "rowheader").and("have.css", "position", "static");
+		cy.get("#rh-cell-0-0").should("have.attr", "role", "rowheader").and("have.css", "position", "static")
+			.and("have.css", "border-inline-end-width", "0px").and("have.css", "z-index", "auto");
 		cy.get("#row-header-table").invoke("prop", "overflowMode", "Scroll");
-		cy.get("#rh-cell-0-0").should("have.attr", "aria-colindex", "1").and("have.css", "position", "sticky");
-
-		cy.get("#rh-header-0").invoke("prop", "rowHeader", false);
-		cy.get("#rh-header-3").invoke("prop", "rowHeader", true);
-		cy.get("#rh-cell-0-3").should("have.attr", "role", "rowheader");
-		cy.get("#row-header-table").invoke("prop", "overflowMode", "Popin");
-		cy.get("#rh-cell-0-3").should("have.attr", "_popin", "").and("not.have.attr", "role");
-		cy.get("#row-header-table").invoke("prop", "overflowMode", "Scroll");
-		cy.get("#rh-cell-0-3").should("have.attr", "role", "rowheader").and("have.attr", "aria-colindex", "4");
+		cy.get("#rh-cell-0-0").should("have.attr", "aria-colindex", "1").and("have.css", "position", "sticky")
+			.and("have.css", "border-inline-end-width", "1px").and("have.css", "z-index", "1");
 	});
 
-	it("applies row header state to newly added rows", () => {
+	it("supports explicitly marked row headers in newly added rows", () => {
 		mountTable();
 		cy.get("#row-header-table").then($table => {
 			const row = new TableRow();
 			row.id = "rh-added-row";
 			for (let index = 0; index < 4; index++) {
 				const cell = new TableCell();
+				cell.rowHeader = index === 0;
 				cell.textContent = `Added cell ${index}`;
 				row.appendChild(cell);
 			}
@@ -146,6 +143,41 @@ describe("Table - Row header", () => {
 			});
 		});
 	}
+
+	it("updates sticky offsets when density, selector content and selection behavior change", () => {
+		mountTable({ selection: "Multiple", status: true });
+		cy.get("#row-header-table").shadow().find("#table").scrollTo(180, 0);
+
+		function checkOffset(hasSelector = true) {
+			cy.get<Table>("#row-header-table").should($table => {
+				const table = $table[0];
+				for (const row of [table.headerRow[0], ...table.rows]) {
+					const precedingCell = hasSelector ? row._selectionCell : row._statusCell;
+					expect(precedingCell).to.exist;
+					expect(row.cells[0].getBoundingClientRect().left)
+						.to.be.closeTo(precedingCell!.getBoundingClientRect().right, 1);
+				}
+			});
+		}
+
+		checkOffset();
+		cy.get<Table>("#row-header-table").then($table => {
+			const cozyWidth = $table[0].rows[0]._selectionCell!.getBoundingClientRect().width;
+			cy.wrap($table).invoke("attr", "data-ui5-compact-size", "");
+			cy.wrap($table).should($compactTable => {
+				expect($compactTable[0].rows[0]._selectionCell!.getBoundingClientRect().width).to.be.lessThan(cozyWidth);
+			});
+		});
+		checkOffset();
+		cy.get("[ui5-table-selection-multi]").invoke("prop", "headerSelector", "ClearAll");
+		checkOffset();
+		cy.get("#row-header-table").invoke("removeAttr", "data-ui5-compact-size");
+		checkOffset();
+		cy.get("[ui5-table-selection-multi]").invoke("prop", "behavior", "RowOnly");
+		checkOffset(false);
+		cy.get("[ui5-table-selection-multi]").invoke("prop", "behavior", "RowSelector");
+		checkOffset();
+	});
 
 	it("inherits hover, selection and application-defined row backgrounds", () => {
 		mountTable({ selection: "Multiple" });

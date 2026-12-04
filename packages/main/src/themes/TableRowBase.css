@@ -42,6 +42,18 @@ slot {
 	inset-inline-start: var(--_ui5_table_status_width);
 }
 
+::slotted([ui5-table-cell-base][row-header]:first-of-type) {
+	position: var(--_ui5_table_row_header_sticky, sticky);
+	z-index: var(--_ui5_table_row_header_sticky, 1);
+	background-color: var(--_ui5_table_row_header_sticky, inherit);
+	border-inline-end: var(--_ui5_table_row_header_sticky, 1px solid var(--sapList_TableFixedBorderColor));
+	inset-inline-start: var(--_ui5_table_status_width, 0px);
+}
+
+#selection-cell ~ ::slotted([ui5-table-cell-base][row-header]:first-of-type) {
+	inset-inline-start: calc(var(--_ui5_table_status_width, 0px) + var(--_ui5_table_selection_cell_width));
+}
+
 ::slotted([ui5-table-cell-base]:first-of-type) {
 	padding-inline-start: var(--_ui5_first_table_cell_horizontal_padding);
 }

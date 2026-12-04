@@ -8,7 +8,7 @@
 </head>
 <body style="background-color: var(--sapBackgroundColor)">
 	<h1>Table with a sticky row header column</h1>
-	<ui5-table id="rowHeaderTable" overflow-mode="Popin" alternate-row-colors accessible-name="Products" style="width: 100%;">
+	<ui5-table id="rowHeaderTable" overflow-mode="Scroll" alternate-row-colors accessible-name="Products" style="width: 100%;">
 		<ui5-table-selection-multi slot="features"></ui5-table-selection-multi>
 		<ui5-table-header-row slot="headerRow">
 			<ui5-table-header-cell row-header width="200px">Product</ui5-table-header-cell>
@@ -19,7 +19,7 @@
 			<ui5-table-header-cell width="200px">Country of Origin</ui5-table-header-cell>
 		</ui5-table-header-row>
 		<ui5-table-row row-key="HT-1000" interactive>
-			<ui5-table-cell>Notebook Basic 15</ui5-table-cell>
+			<ui5-table-cell row-header>Notebook Basic 15</ui5-table-cell>
 			<ui5-table-cell>Very Best Screens</ui5-table-cell>
 			<ui5-table-cell>30 x 18 x 3 cm</ui5-table-cell>
 			<ui5-table-cell>956 EUR</ui5-table-cell>
@@ -27,7 +27,7 @@
 			<ui5-table-cell>Germany</ui5-table-cell>
 		</ui5-table-row>
 		<ui5-table-row row-key="HT-1001" interactive>
-			<ui5-table-cell>Notebook Basic 17</ui5-table-cell>
+			<ui5-table-cell row-header>Notebook Basic 17</ui5-table-cell>
 			<ui5-table-cell>Smartcards</ui5-table-cell>
 			<ui5-table-cell>29 x 17 x 3.1 cm</ui5-table-cell>
 			<ui5-table-cell>1249 EUR</ui5-table-cell>
@@ -35,7 +35,7 @@
 			<ui5-table-cell>France</ui5-table-cell>
 		</ui5-table-row>
 		<ui5-table-row row-key="HT-1002" interactive>
-			<ui5-table-cell>Notebook Basic 18</ui5-table-cell>
+			<ui5-table-cell row-header>Notebook Basic 18</ui5-table-cell>
 			<ui5-table-cell>Technocom</ui5-table-cell>
 			<ui5-table-cell>32 x 21 x 4 cm</ui5-table-cell>
 			<ui5-table-cell>1499 EUR</ui5-table-cell>

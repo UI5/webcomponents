@@ -46,11 +46,21 @@ abstract class TableCellBase extends UI5Element {
 	_popinHidden = false;
 
 	/**
-	 * Keeps the cell visible during horizontal scrolling.
+	 * Defines whether the cell identifies its row for assistive technologies.
+	 * Set this on both the column header and the corresponding cells in each row.
+	 *
+	 * When the table's `overflowMode` is `Scroll`,
+	 * it stays visible while the table is scrolled horizontally.
+	 *
+	 * **Note:** Only the first data column can be a row header, excluding selection and status columns.
+	 * Setting this property on cells in other columns has no effect.
+	 *
+	 * @default false
+	 * @since 2.30.0
 	 * @private
 	 */
 	@property({ type: Boolean })
-	_sticky = false;
+	rowHeader = false;
 
 	ariaRole: string = "gridcell";
 

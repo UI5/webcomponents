@@ -162,22 +162,6 @@ class TableHeaderCell extends TableCellBase {
 	interactive = false;
 
 	/**
-	 * Defines whether the column is the row header of the table.
-	 *
-	 * The cells of this column identify their rows for assistive technologies.
-	 * If the row header column is the left-most column and `overflowMode` of the table is `Scroll`,
-	 * it stays visible (sticky) while the table is scrolled horizontally.
-	 *
-	 * **Note:** Only one column should be marked as row header. If multiple columns are marked, only the first one is considered.
-	 *
-	 * @default false
-	 * @since 2.30.0
-	 * @private
-	 */
-	@property({ type: Boolean })
-	rowHeader = false;
-
-	/**
 	 * Defines the action of the column.
 	 *
 	 * **Note:** While multiple actions are technically possible, this is not supported.

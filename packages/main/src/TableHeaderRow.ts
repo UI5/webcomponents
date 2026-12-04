@@ -102,14 +102,6 @@ class TableHeaderRow extends TableRowBase<TableHeaderCell, TableHeaderRowStatus>
 		}
 	}
 
-	onAfterRendering() {
-		super.onAfterRendering();
-		const table = this._table;
-		if (table) {
-			table.style.setProperty("--_ui5_table_selection_width", `${this._selectionCell?.getBoundingClientRect().width ?? 0}px`);
-		}
-	}
-
 	isHeaderRow(): boolean {
 		return true;
 	}

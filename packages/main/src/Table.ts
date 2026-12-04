@@ -14,13 +14,12 @@ import TableDragAndDrop from "./TableDragAndDrop.js";
 import TableCustomAnnouncement from "./TableCustomAnnouncement.js";
 import ResizeHandler from "@ui5/webcomponents-base/dist/delegate/ResizeHandler.js";
 import {
-	findVerticalScrollContainer, computeAxisScrollDelta, isFeature, isValidColumnWidth, findRowBaseInPath,
+	findVerticalScrollContainer, computeAxisScrollDelta, isFeature, isValidColumnWidth,
 } from "./TableUtils.js";
 import { getEffectiveAriaLabelText } from "@ui5/webcomponents-base/dist/util/AccessibilityTextsHelper.js";
 import type DropIndicator from "./DropIndicator.js";
 import type TableHeaderRow from "./TableHeaderRow.js";
 import type TableRow from "./TableRow.js";
-import type TableRowBase from "./TableRowBase.js";
 import type { ResizeObserverCallback } from "@ui5/webcomponents-base/dist/delegate/ResizeHandler.js";
 import type { MoveEventDetail } from "@ui5/webcomponents-base/dist/util/dragAndDrop/DragRegistry.js";
 import type TableHeaderCell from "./TableHeaderCell.js";
@@ -511,7 +510,6 @@ class Table extends UI5Element {
 		});
 
 		this.style.setProperty("--ui5_grid_sticky_top", this.stickyTop);
-		this._refreshRowHeaderState();
 		this._refreshPopinState();
 		this.features.forEach(feature => feature.onTableBeforeRendering?.(this));
 
@@ -599,10 +597,10 @@ class Table extends UI5Element {
 			return;
 		}
 
-		this._scrollElementIntoView(e.target as HTMLElement, findRowBaseInPath(e.composedPath()));
+		this._scrollElementIntoView(e.target as HTMLElement);
 	}
 
-	_scrollElementIntoView(element: HTMLElement, focusedRow?: TableRowBase) {
+	_scrollElementIntoView(element: HTMLElement) {
 		const verticalStickyElements = this.headerRow.filter(row => row.sticky);
 		if (verticalStickyElements.length) {
 			const verticalScrollContainer = findVerticalScrollContainer(this._tableElement, true);
@@ -610,7 +608,7 @@ class Table extends UI5Element {
 			verticalScrollContainer.scrollBy({ top: deltaY });
 		}
 
-		const horizontalStickyElements = this.overflowMode === "Scroll" ? (focusedRow ?? this.headerRow[0])?._stickyCells ?? [] : [];
+		const horizontalStickyElements = this.overflowMode === "Scroll" ? this.headerRow[0]._stickyCells : [];
 		if (horizontalStickyElements.length) {
 			const horizontalScrollContainer = this._tableElement;
 			const deltaX = computeAxisScrollDelta(element, horizontalScrollContainer, horizontalStickyElements, "x");
@@ -633,22 +631,6 @@ class Table extends UI5Element {
 		}
 
 		return headers;
-	}
-
-	_refreshRowHeaderState() {
-		const headerCells = this.headerRow[0]?.cells ?? [];
-		const rowHeaderIndex = headerCells.findIndex(cell => cell.rowHeader);
-		const sticky = rowHeaderIndex === 0 && this.overflowMode === TableOverflowMode.Scroll;
-
-		headerCells.forEach((headerCell, index) => {
-			headerCell._sticky = index === rowHeaderIndex && sticky;
-		});
-		this.rows.forEach(row => {
-			row.cells.forEach((cell, index) => {
-				cell._rowHeader = index === rowHeaderIndex;
-				cell._sticky = cell._rowHeader && sticky;
-			});
-		});
 	}
 
 	/**
@@ -726,7 +708,7 @@ class Table extends UI5Element {
 
 		// Selection Cell Width
 		if (this._isRowSelectorRequired) {
-			widths.push("min-content");
+			widths.push("var(--_ui5_table_selection_cell_width)");
 		}
 
 		// Column Widths
