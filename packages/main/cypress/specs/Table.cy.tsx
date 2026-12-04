@@ -179,6 +179,46 @@ describe("Table - Row header", () => {
 		checkOffset();
 	});
 
+	for (const dir of ["ltr", "rtl"] as const) {
+		it(`disables row header stickiness below 600px and restores it at 600px in ${dir}`, () => {
+			cy.viewport(600, 800);
+			mountTable({ dir, selection: "Multiple", status: true });
+			cy.get("#rh-header-0, #rh-cell-0-0").should("have.css", "position", "sticky");
+
+			cy.viewport(599, 800);
+			cy.get("#rh-header-0, #rh-cell-0-0").should("have.css", "position", "static")
+				.and("have.css", "border-inline-end-width", "0px")
+				.and("have.css", "inset-inline-start", "auto");
+			cy.get("#rh-cell-0-0").should("have.attr", "role", "rowheader");
+			cy.get<Table>("#row-header-table").then($table => {
+				const table = $table[0];
+				const rows = [table.headerRow[0], table.rows[0]];
+				const initialPositions = rows.map(row => ({
+					cell: row.cells[0].getBoundingClientRect().left,
+					selection: row._selectionCell!.getBoundingClientRect().left,
+				}));
+				const delta = dir === "rtl" ? -100 : 100;
+				cy.wrap(table._tableElement).scrollTo(delta, 0);
+				cy.wrap($table).should(() => {
+					rows.forEach((row, index) => {
+						expect(row.cells[0].getBoundingClientRect().left).to.be.closeTo(initialPositions[index].cell - delta, 1);
+						expect(row._selectionCell!.getBoundingClientRect().left).to.be.closeTo(initialPositions[index].selection, 1);
+					});
+				});
+			});
+
+			cy.viewport(600, 800);
+			cy.get("#rh-header-0, #rh-cell-0-0").should("have.css", "position", "sticky");
+			cy.get<Table>("#row-header-table").should($table => {
+				for (const row of [$table[0].headerRow[0], $table[0].rows[0]]) {
+					const cell = row.cells[0].getBoundingClientRect();
+					const selection = row._selectionCell!.getBoundingClientRect();
+					expect(dir === "rtl" ? cell.right : cell.left).to.be.closeTo(dir === "rtl" ? selection.left : selection.right, 1);
+				}
+			});
+		});
+	}
+
 	it("inherits hover, selection and application-defined row backgrounds", () => {
 		mountTable({ selection: "Multiple" });
 		cy.get("#rh-cell-0-0").realHover();

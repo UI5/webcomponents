@@ -19,7 +19,12 @@
 :host([overflow-mode="Scroll"]) #table {
 	overflow-x: auto;
 	height: 100%;
-	--_ui5_table_row_header_sticky: initial;
+}
+
+@media (min-width: 600px) {
+	:host([overflow-mode="Scroll"]) #table {
+		--_ui5_table_row_header_sticky: initial;
+	}
 }
 
 #rows, #spacer {

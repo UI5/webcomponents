@@ -50,7 +50,8 @@ abstract class TableCellBase extends UI5Element {
 	 * Set this on both the column header and the corresponding cells in each row.
 	 *
 	 * When the table's `overflowMode` is `Scroll`,
-	 * it stays visible while the table is scrolled horizontally.
+	 * it stays visible while the table is scrolled horizontally on viewports at least 600px wide.
+	 * On smaller viewports, it scrolls with the other data columns.
 	 *
 	 * **Note:** Only the first data column can be a row header, excluding selection and status columns.
 	 * Setting this property on cells in other columns has no effect.
