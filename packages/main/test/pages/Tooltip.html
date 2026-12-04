@@ -23,43 +23,50 @@
 	</script>
 	<script type="module" src="../../src/Tooltip.ts"></script>
 	<style>
+		/* Page chrome uses SAP theming parameters so switching theme gives a real
+		   light / dark / HC page. The tooltip INVOKERS stay plain (square) HTML. */
+		html, body { background: var(--sapBackgroundColor); }
 		body {
 			padding: 2rem;
-			font-family: sans-serif;
+			font-family: var(--sapFontFamily);
+			color: var(--sapTextColor);
 			display: flex;
 			flex-direction: column;
 			gap: 1.25rem;
 			align-items: flex-start;
 			max-width: 60rem;
 		}
+		h1, h2 { color: var(--sapGroup_TitleTextColor); }
 		h2 { margin: 1rem 0 0; }
-		p.hint { margin: 0; color: #555; font-size: 0.875rem; max-width: 42rem; }
+		p.hint { margin: 0; color: var(--sapContent_LabelColor); font-size: var(--sapFontSmallSize); max-width: 42rem; }
 		.row { display: flex; gap: 1.5rem; flex-wrap: wrap; align-items: center; }
 
-		/* A button looks like a button. */
+		/* Invoker button: deliberately SQUARE and plain so it does not look like a
+		   ui5-button, but still themed so it is visible in dark / HC. */
 		.sample-button {
 			font: inherit;
 			height: 2.25rem;
 			padding: 0 0.9rem;
 			cursor: pointer;
-			border: 1px solid #b3b3b3;
-			border-radius: 0.5rem;
-			background: #fff;
+			border: 1px solid var(--sapField_BorderColor);
+			border-radius: 0;
+			background: var(--sapField_Background);
+			color: var(--sapTextColor);
 		}
-		.sample-button:hover { background: #f5f5f5; }
-		.sample-button:focus-visible { outline: 2px solid #0a6ed1; outline-offset: 1px; }
+		.sample-button:hover { background: var(--sapField_Hover_Background); }
+		.sample-button:focus-visible { outline: 2px solid var(--sapContent_FocusColor); outline-offset: 1px; }
 
 		/* A title looks like plain (bold) heading text, not a control. */
 		.sample-title {
 			font-size: 1.25rem;
 			font-weight: 600;
-			color: #222;
+			color: var(--sapTextColor);
 			cursor: text;
 		}
 
 		/* A link looks like a link. */
-		.sample-link { color: #0a6ed1; text-decoration: underline; }
-		.sample-link:hover { color: #085caf; }
+		.sample-link { color: var(--sapLinkColor); text-decoration: underline; }
+		.sample-link:hover { color: var(--sapLink_Hover_Color); }
 
 		/* Activation / long-press toast, distinct from the tooltip bubble. */
 		#toast {
@@ -67,12 +74,12 @@
 			left: 50%;
 			bottom: 2rem;
 			transform: translateX(-50%);
-			background: #e5f0fa;
-			color: #0a3d6e;
-			border: 1px solid #0070f2;
+			background: var(--sapInformationBackground);
+			color: var(--sapTextColor);
+			border: 1px solid var(--sapInformationBorderColor);
 			border-radius: 0.5rem;
 			padding: 0.5rem 1rem;
-			font-size: 0.875rem;
+			font-size: var(--sapFontSmallSize);
 			opacity: 0;
 			transition: opacity 0.15s;
 			pointer-events: none;
