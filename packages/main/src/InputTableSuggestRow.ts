@@ -22,7 +22,7 @@ import type TableRowActionBase from "./TableRowActionBase.js";
  *
  * @constructor
  * @extends TableRow
- * @since 2.28.0
+ * @since 2.30.0
  * @public
  * @experimental
  */

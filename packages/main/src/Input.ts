@@ -1002,7 +1002,7 @@ class Input extends InputField implements SuggestionComponent {
 
 			this._performTextSelection = true;
 
-			this.fireDecoratorEvent(INPUT_EVENTS.CHANGE);
+			this.fireDecoratorEvent(INPUT_EVENTS.CHANGE, { inputType: "" });
 
 			this._isChangeTriggeredBySuggestion = true;
 			// value might change in the change event handler
@@ -1060,9 +1060,11 @@ class Input extends InputField implements SuggestionComponent {
 				}
 
 				inputRef && (inputRef.value = this.value);
+			} else {
+				// The value only effectively changed if the input was not prevented, so reset the
+				// suggestion selection only in that case.
+				this.fireResetSelectionChange();
 			}
-
-			this.fireResetSelectionChange();
 		}
 	}
 

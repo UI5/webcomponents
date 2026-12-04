@@ -21,7 +21,7 @@ import type InputTableSuggestHeaderCell from "./InputTableSuggestHeaderCell.js";
  *
  * @constructor
  * @extends TableHeaderRow
- * @since 2.28.0
+ * @since 2.30.0
  * @public
  * @experimental
  */

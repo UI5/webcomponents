@@ -21,7 +21,7 @@ import type TableHeaderCellActionBase from "./TableHeaderCellActionBase.js";
  *
  * @constructor
  * @extends TableHeaderCell
- * @since 2.28.0
+ * @since 2.30.0
  * @public
  * @experimental
  */

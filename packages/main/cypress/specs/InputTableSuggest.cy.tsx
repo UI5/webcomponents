@@ -646,7 +646,7 @@ describe("InputTableSuggest - Typeahead", () => {
 			.should("have.prop", "selected", false);
 	});
 
-	it("does not re-autocomplete when deleting with a modifier (Ctrl/Cmd+Backspace)", () => {
+	it("does not re-autocomplete when deleting with a modifier (Shift+Backspace)", () => {
 		cy.mount(
 			<InputTableSuggest showSuggestions>
 				<InputTableSuggestHeaderRow slot="headerRow">

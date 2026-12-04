@@ -332,13 +332,6 @@ class InputTableSuggest extends InputField {
 		}
 
 		super.onBeforeRendering();
-
-		// The base logic keys value-state-popover visibility off `this.open`, but the tabular
-		// popover is driven by `_open`. While it is open the value state message is shown in its
-		// header, so the standalone value-state popover must stay closed to avoid showing both.
-		if (this._useTableSuggestions && this._open) {
-			this.closeValueStatePopover();
-		}
 	}
 
 	_input(e: CustomEvent | InputEvent, eventType: string) {
@@ -873,6 +866,18 @@ class InputTableSuggest extends InputField {
 
 	get _hasTabularSuggestions(): boolean {
 		return this._useTableSuggestions && this._visibleRows.length > 0;
+	}
+
+	get shouldDisplayOnlyValueStateMessage() {
+		// While the tabular popover is open, the value state message is shown in its header,
+		// so the standalone value-state popover must not open (otherwise both would show).
+		// Suppressing it here, rather than closing it after super.onBeforeRendering, avoids an
+		// open/close cycle on every render.
+		if (this._useTableSuggestions && this._open) {
+			return false;
+		}
+
+		return super.shouldDisplayOnlyValueStateMessage;
 	}
 
 	get _columnsCount(): number {

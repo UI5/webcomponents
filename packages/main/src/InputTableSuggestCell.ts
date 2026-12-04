@@ -17,7 +17,7 @@ import TableCellStyles from "./generated/themes/TableCell.css.js";
  *
  * @constructor
  * @extends TableCell
- * @since 2.28.0
+ * @since 2.30.0
  * @public
  * @experimental
  */
