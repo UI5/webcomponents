@@ -880,7 +880,7 @@ describe("DynamicDateRange DateTimeRange Option", () => {
 			.as("popover");
 
 		cy.get("@popover")
-			.find("[ui5-datetime-picker]#from-picker")
+			.find('[ui5-datetime-picker][id$="from-picker"]')
 			.as("fromPicker");
 
 		cy.get("@fromPicker")
@@ -892,7 +892,7 @@ describe("DynamicDateRange DateTimeRange Option", () => {
 			.should("have.value", "Jan 4, 2025, 12:00:00 AM");
 
 		cy.get("@popover")
-			.find("[ui5-datetime-picker]#to-picker")
+			.find('[ui5-datetime-picker][id$="to-picker"]')
 			.as("toPicker");
 
 		cy.get("@toPicker")
