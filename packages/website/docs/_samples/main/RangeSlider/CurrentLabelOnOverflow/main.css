@@ -1,0 +1,4 @@
+/* Full width so the long labels collide and collapse to just the current values. */
+.overflow-slider {
+    width: 100%;
+}
