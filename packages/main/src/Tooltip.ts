@@ -51,11 +51,11 @@ const OPENER_ATTR = "data-ui5-has-tooltip";
 class Tooltip extends UI5Element {
 	/**
 	 * Defines the placement of the tooltip relative to its opener.
-	 * @default "Top"
+	 * @default "Bottom"
 	 * @public
 	 */
 	@property()
-	placement: `${PopoverPlacement}` = "Top";
+	placement: `${PopoverPlacement}` = "Bottom";
 
 	/**
 	 * Defines the horizontal alignment of the tooltip relative to its opener.

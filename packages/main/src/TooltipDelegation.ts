@@ -232,6 +232,26 @@ const onKeyDown = (e: KeyboardEvent) => {
 	}
 };
 
+// Scrolling the page moves the opener away from the positioned bubble, so dismiss. A scroll
+// originating inside the bubble (e.g. a selection drag auto-scrolling its own text) must not
+// close it, nor should one while the user is selecting the opener's/bubble's text.
+const onScroll = (e: Event) => {
+	if (!activeTooltip) {
+		return;
+	}
+	if (eventOnTooltip(e, activeTooltip)) {
+		return;
+	}
+	const opener = openerFromEvent(e);
+	if (opener) {
+		const tooltip = tooltipForOpener(opener);
+		if (tooltip && hasTextSelectionWithin(opener, tooltip)) {
+			return;
+		}
+	}
+	dismissActive();
+};
+
 // Suppress native selection / iOS callout on the opener during a touch so the long-press
 // opens the tooltip. Applied as inline styles, not a class: an opener may live in any
 // root, and inline styles work there without a stylesheet. Prior values are restored.
@@ -264,6 +284,13 @@ const onTouchStart = (e: Event) => {
 	const opener = openerFromEvent(e);
 	const tooltip = opener && tooltipForOpener(opener);
 	if (!tooltip || !opener) {
+		// A touch starting inside the open bubble is a text-selection gesture: keep it open
+		// (cancel any pending close) so the following synthetic mouse events don't dismiss it.
+		const bubbleTooltip = tooltipFromBubbleEvent(e);
+		if (bubbleTooltip) {
+			clearTimeout(closeTimers.get(bubbleTooltip));
+			closeTimers.delete(bubbleTooltip);
+		}
 		return;
 	}
 	// Opt-out (e.g. links): leave touch to the opener's native menu.
@@ -285,12 +312,14 @@ const onTouchEnd = () => {
 	stopSuppressSelection();
 };
 
-// Block the native context menu for active tooltips (tooltip wins), but allow it for
-// touch opt-out openers (e.g. links).
+// Block the native context menu only for a touch long-press (where the tooltip replaces the
+// native callout). A desktop right-click must keep its menu, so gate on an active touch
+// suppression rather than merely on the opener having a tooltip. Opt-out openers (e.g. links)
+// always keep their native menu.
 const onContextMenu = (e: Event) => {
 	const opener = openerFromEvent(e);
 	const tooltip = opener && tooltipForOpener(opener);
-	if (tooltip && !tooltip.preventOnTouch) {
+	if (tooltip && opener && !tooltip.preventOnTouch && suppressedOpener === opener) {
 		e.preventDefault();
 	}
 };
@@ -302,6 +331,8 @@ function attach() {
 	document.addEventListener("focusin", onFocusIn);
 	document.addEventListener("focusout", onFocusOut);
 	document.addEventListener("keydown", onKeyDown);
+	// Capture: scroll events don't bubble, so a scroll on any inner scroller is only seen here.
+	document.addEventListener("scroll", onScroll, true);
 	document.addEventListener("contextmenu", onContextMenu);
 	document.addEventListener("touchstart", onTouchStart);
 	document.addEventListener("touchmove", onTouchEnd);
@@ -316,6 +347,7 @@ function detach() {
 	document.removeEventListener("focusin", onFocusIn);
 	document.removeEventListener("focusout", onFocusOut);
 	document.removeEventListener("keydown", onKeyDown);
+	document.removeEventListener("scroll", onScroll, true);
 	document.removeEventListener("contextmenu", onContextMenu);
 	document.removeEventListener("touchstart", onTouchStart);
 	document.removeEventListener("touchmove", onTouchEnd);

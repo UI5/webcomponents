@@ -4,6 +4,10 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>Tooltip test page</title>
+	<!-- Theming assets (dist) so the ?sap-ui-theme= switcher resolves dark / HC themes. -->
+	<script type="module">
+		import "@ui5/webcomponents-theming/dist/Assets.js";
+	</script>
 	<script type="module" src="../../src/Tooltip.ts"></script>
 	<style>
 		body {
@@ -67,16 +71,22 @@
 	</style>
 </head>
 <body>
-	<h1>ui5-tooltip — standalone demo (plain elements, no components)</h1>
+	<h1>ui5-tooltip — standalone demo</h1>
 	<p class="hint">
-		Every opener below is a plain HTML element wired with
+		Theme:
+		<a href="?sap-ui-theme=sap_horizon">Morning</a> ·
+		<a href="?sap-ui-theme=sap_horizon_dark">Evening (dark)</a> ·
+		<a href="?sap-ui-theme=sap_horizon_hcb">HCB</a> ·
+		<a href="?sap-ui-theme=sap_horizon_hcw">HCW</a>
+	</p>
+	<p class="hint">
+		Every opener is a plain HTML element wired with
 		<code>data-ui5-has-tooltip</code> + <code>aria-describedby</code> and a sibling
-		<code>&lt;ui5-tooltip&gt;</code>. No UI5 component is required. Activating a
-		button or link shows a toast at the bottom so you can tell activation from the
-		tooltip.
+		<code>&lt;ui5-tooltip&gt;</code>. Activating a button or link shows a toast so you
+		can tell activation from the tooltip.
 	</p>
 
-	<h2>Buttons — look like buttons, toast on activation</h2>
+	<h2>Buttons</h2>
 	<div class="row">
 		<button class="sample-button" data-ui5-has-tooltip="t-btn" aria-describedby="t-btn" data-activate="Default button">Default</button>
 		<ui5-tooltip id="t-btn">Default tooltip</ui5-tooltip>
@@ -88,34 +98,31 @@
 		<ui5-tooltip id="t-btn-long">This is a noticeably longer tooltip text used to verify wrapping behavior.</ui5-tooltip>
 	</div>
 
-	<h2>Title / heading — plain text, selectable</h2>
+	<h2>Title / heading</h2>
 	<p class="hint">
-		The title looks like text, not a control. You can select its text; once the
-		tooltip appears you can hover onto the bubble and select its text too.
+		Selectable text: select the title, and select the bubble text once it appears.
 	</p>
 	<div class="row">
 		<span class="sample-title" tabindex="0" data-ui5-has-tooltip="t-title" aria-describedby="t-title">
 			Report 2026 — Q4 summary
 		</span>
-		<ui5-tooltip id="t-title">Full title: Annual Report 2026 — fourth-quarter financial summary</ui5-tooltip>
+		<ui5-tooltip id="t-title" horizontal-align="Start">Full title: Annual Report 2026 — fourth-quarter financial summary</ui5-tooltip>
 	</div>
 
-	<h2>Links — look like links, native menu on touch</h2>
+	<h2>Links</h2>
 	<p class="hint">
-		The link looks like a link. On desktop, hover (or keyboard-focus) it for the
-		tooltip. The link's tooltip has <code>prevent-on-touch</code>, so on a touch
-		device a long-press shows the native link context menu instead of the tooltip.
-		Activation shows a toast rather than navigating.
+		The link's tooltip has <code>prevent-on-touch</code>: on touch, long-press shows the
+		native link menu instead of the tooltip. Activation shows a toast rather than navigating.
 	</p>
 	<div class="row">
 		<a class="sample-link" href="https://sap.com" data-ui5-has-tooltip="t-link" aria-describedby="t-link" data-activate="Link (SAP)">sap.com</a>
-		<ui5-tooltip id="t-link" prevent-on-touch>Opens SAP's website in the browser (desktop only; native menu on touch)</ui5-tooltip>
+		<ui5-tooltip id="t-link" prevent-on-touch>Opens SAP's website in the browser</ui5-tooltip>
 	</div>
 
 	<h2>Selectable text — right-click must keep the selection</h2>
 	<p class="hint">
-		Select the text below, then right-click it: the native context menu appears and
-		the selection stays — the tooltip must not open while a selection exists.
+		Select the text, then right-click: the native menu appears and the selection stays —
+		the tooltip must not open while a selection exists.
 	</p>
 	<div class="row">
 		<span class="sample-title" tabindex="0" data-ui5-has-tooltip="t-select" aria-describedby="t-select" style="font-weight:400;font-size:1rem">
@@ -124,11 +131,10 @@
 		<ui5-tooltip id="t-select">Tooltip on selectable text — should not open while text is selected</ui5-tooltip>
 	</div>
 
-	<h2>Long text — truncation on small screens</h2>
+	<h2>Long text — truncation when space runs out</h2>
 	<p class="hint">
-		Narrow the window (or open on a phone): the bubble never exceeds the viewport.
-		The text wraps, and when it is still too tall for the space it is
-		<strong>truncated with an ellipsis</strong> (it does not scroll).
+		The bubble never exceeds the viewport. Text wraps; when it still does not fit it is
+		<strong>truncated</strong> (it does not scroll). When there is enough room the full text shows.
 	</p>
 	<div class="row">
 		<button class="sample-button" data-ui5-has-tooltip="t-long" aria-describedby="t-long" data-activate="Long tooltip button">Long tooltip</button>
@@ -177,11 +183,10 @@
 
 	<h2>Mobile testing notes</h2>
 	<p class="hint">
-		Open this page on a phone on the same network. Long-press an opener to show its
-		tooltip — on a title/text, the long-press suppresses the native selection/callout
-		so the tooltip wins. The link keeps its native menu (prevent-on-touch). Before a
-		long-press fires you can still select text; once the tooltip is shown its text is
-		selectable too.
+		Open on a phone on the same network. Long-press an opener to show its tooltip;
+		on a title, the long-press suppresses native selection so the tooltip wins. The link
+		keeps its native menu (prevent-on-touch). Text stays selectable before the long-press
+		fires, and the bubble text is selectable once shown.
 	</p>
 
 	<div id="toast" role="status" aria-live="polite"></div>

@@ -535,8 +535,8 @@ describe("Tooltip", () => {
 	});
 
 	it("truncates (does not scroll) tooltip text that is too tall for the space", () => {
-		// Overlong text is clipped with an ellipsis, not scrolled: overflow:hidden and
-		// the rendered height stays within the viewport cap.
+		// Overlong text is clipped, not scrolled: overflow:hidden and the rendered height
+		// stays within the viewport cap.
 		const longText = "Sentence number one. ".repeat(80);
 		cy.viewport(360, 640);
 		cy.mount(
@@ -552,6 +552,31 @@ describe("Tooltip", () => {
 			expect(style.overflow, "overflow is hidden, not scrollable").to.equal("hidden");
 			const height = $txt[0].getBoundingClientRect().height;
 			expect(height, "text height clipped within viewport").to.be.lessThan(window.innerHeight);
+		});
+		// The content part must not introduce a scrollbar either.
+		cy.get("#tt").shadow().find(".ui5-tooltip-popover").then($pop => {
+			const content = $pop[0].shadowRoot!.querySelector<HTMLElement>("[part='content']")!;
+			expect(getComputedStyle(content).overflow, "content part clips, no scrollbar").to.equal("hidden");
+		});
+	});
+
+	it("shows the full text (no truncation) when it fits the available space", () => {
+		// With room to spare the bubble grows to its content: nothing is clipped.
+		const text = "A short tooltip that comfortably fits.";
+		cy.viewport(1200, 800);
+		cy.mount(
+			<>
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt" style="margin:3rem">Open</button>
+				<Tooltip id="tt">{text}</Tooltip>
+			</>
+		);
+
+		cy.get("#tt").then($el => ($el[0] as Tooltip).openTooltip());
+		cy.get("#tt").shadow().find(".ui5-tooltip-text").then($txt => {
+			const el = $txt[0];
+			// Not clipped: scrollHeight does not exceed the visible box (within rounding).
+			expect(el.scrollHeight, "no vertical clipping").to.be.at.most(el.clientHeight + 1);
+			expect(el.textContent, "full text present").to.contain("comfortably fits");
 		});
 	});
 
@@ -610,7 +635,8 @@ describe("Tooltip", () => {
 		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "closed after mousedown elsewhere").to.equal(false));
 	});
 
-	it("blocks the native context menu for a text opener but allows it for a touch-opt-out opener", () => {
+	it("allows the native context menu on a desktop right-click but blocks it during a touch long-press", () => {
+		cy.clock(undefined, ["setTimeout", "clearTimeout"]);
 		cy.mount(
 			<>
 				<span data-ui5-has-tooltip="t-text" aria-describedby="t-text">Text</span>
@@ -620,19 +646,30 @@ describe("Tooltip", () => {
 			</>
 		);
 
-		// Text opener: context menu prevented (tooltip wins).
+		// Desktop right-click (no preceding touch): the native menu must be kept.
 		cy.get("[data-ui5-has-tooltip='t-text']").then($el => {
 			const ev = new MouseEvent("contextmenu", { bubbles: true, composed: true, cancelable: true });
 			$el[0].dispatchEvent(ev);
-			expect(ev.defaultPrevented, "text opener: context menu prevented").to.equal(true);
+			expect(ev.defaultPrevented, "desktop right-click: native menu allowed").to.equal(false);
 		});
 
-		// Link opener (preventOnTouch): native context menu allowed.
+		// During a touch long-press the tooltip replaces the native callout, so block it.
+		cy.get("[data-ui5-has-tooltip='t-text']").trigger("touchstart");
+		cy.get("[data-ui5-has-tooltip='t-text']").then($el => {
+			const ev = new MouseEvent("contextmenu", { bubbles: true, composed: true, cancelable: true });
+			$el[0].dispatchEvent(ev);
+			expect(ev.defaultPrevented, "touch long-press: native callout blocked").to.equal(true);
+		});
+		cy.get("[data-ui5-has-tooltip='t-text']").trigger("touchend");
+
+		// A touch-opt-out opener (link) keeps its native menu even during touch.
+		cy.get("[data-ui5-has-tooltip='t-link']").trigger("touchstart");
 		cy.get("[data-ui5-has-tooltip='t-link']").then($el => {
 			const ev = new MouseEvent("contextmenu", { bubbles: true, composed: true, cancelable: true });
 			$el[0].dispatchEvent(ev);
-			expect(ev.defaultPrevented, "link opener: context menu allowed").to.equal(false);
+			expect(ev.defaultPrevented, "preventOnTouch opener: native menu allowed").to.equal(false);
 		});
+		cy.get("[data-ui5-has-tooltip='t-link']").trigger("touchend");
 	});
 
 	it("suppresses selection on touchstart for a text opener but not for a touch-opt-out opener", () => {
@@ -685,5 +722,136 @@ describe("Tooltip", () => {
 			opener.dispatchEvent(new Event("touchend", { bubbles: true, composed: true }));
 			expect(opener.style.getPropertyValue("user-select"), "nested opener restored").to.equal("");
 		});
+	});
+
+	it("keeps a single line at the 1.5rem min-height", () => {
+		cy.mount(
+			<>
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt" style="margin:3rem">Open</button>
+				<Tooltip id="tt">One line</Tooltip>
+			</>
+		);
+
+		cy.get("#tt").then($el => ($el[0] as Tooltip).openTooltip());
+		cy.get("#tt").shadow().find("[ui5-popover]").should("have.attr", "open");
+		cy.get("#tt").shadow().find(".ui5-tooltip-popover").then($pop => {
+			const content = $pop[0].shadowRoot!.querySelector<HTMLElement>("[part='content']")!;
+			const height = content.getBoundingClientRect().height;
+			// 1.5rem == 24px; allow sub-pixel rounding.
+			expect(height, "single-line content height").to.be.within(23.5, 24.5);
+		});
+	});
+
+	it("gives multi-line text symmetric vertical padding (even breathing room)", () => {
+		// Regression: multi-line text must be padded evenly top and bottom, not jammed
+		// against the top edge.
+		cy.mount(
+			<>
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt" style="margin:3rem">Open</button>
+				<Tooltip id="tt">
+					This is a noticeably longer tooltip text used to verify wrapping behavior over several lines.
+				</Tooltip>
+			</>
+		);
+
+		cy.get("#tt").then($el => ($el[0] as Tooltip).openTooltip());
+		cy.get("#tt").shadow().find("[ui5-popover]").should("have.attr", "open");
+		cy.get("#tt").shadow().find(".ui5-tooltip-popover").then($pop => {
+			const content = $pop[0].shadowRoot!.querySelector<HTMLElement>("[part='content']")!;
+			const style = getComputedStyle(content);
+			const top = parseFloat(style.paddingTop);
+			const bottom = parseFloat(style.paddingBottom);
+			expect(top, "top padding present").to.be.greaterThan(0);
+			expect(top, "top and bottom padding equal").to.be.closeTo(bottom, 0.5);
+		});
+		// Text must wrap to more than one line for this to be a meaningful multi-line check.
+		cy.get("#tt").shadow().find(".ui5-tooltip-text").then($txt => {
+			const lineHeight = parseFloat(getComputedStyle($txt[0]).lineHeight);
+			expect($txt[0].getBoundingClientRect().height, "more than one line").to.be.greaterThan(lineHeight * 1.5);
+		});
+	});
+
+	it("defaults to Bottom placement", () => {
+		// Horizon reading order: the tooltip sits below its opener by default.
+		cy.mount(
+			<>
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt" style="margin:5rem">Open</button>
+				<Tooltip id="tt">Default placement</Tooltip>
+			</>
+		);
+
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).placement).to.equal("Bottom"));
+		cy.get("#tt").then($el => ($el[0] as Tooltip).openTooltip());
+		cy.get("#tt").shadow().find("[ui5-popover]").should("have.attr", "actual-placement", "Bottom");
+	});
+
+	it("forwards horizontalAlign to the bubble", () => {
+		cy.mount(
+			<>
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt" style="margin:5rem">Open</button>
+				<Tooltip id="tt" placement="Bottom" horizontalAlign="Start">Start-aligned</Tooltip>
+			</>
+		);
+
+		cy.get("#tt").then($el => ($el[0] as Tooltip).openTooltip());
+		cy.get("#tt").shadow().find("[ui5-popover]").should("have.attr", "horizontal-align", "Start");
+	});
+
+	it("closes on page scroll", () => {
+		cy.clock(undefined, ["setTimeout", "clearTimeout"]);
+		cy.mount(
+			<div style="height:200vh">
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt" style="margin:3rem">Open</button>
+				<Tooltip id="tt">Closes on scroll</Tooltip>
+			</div>
+		);
+
+		// Open via real hover so the delegation marks the tooltip active.
+		cy.get("[data-ui5-has-tooltip='tt']").trigger("mouseover");
+		cy.tick(500);
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen()).to.equal(true));
+
+		cy.document().then(doc => doc.dispatchEvent(new Event("scroll", { bubbles: false })));
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "closed after scroll").to.equal(false));
+	});
+
+	it("does not close when the scroll originates inside the bubble", () => {
+		cy.clock(undefined, ["setTimeout", "clearTimeout"]);
+		cy.mount(
+			<>
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt" style="margin:3rem">Open</button>
+				<Tooltip id="tt">Bubble scroll must not close</Tooltip>
+			</>
+		);
+
+		cy.get("[data-ui5-has-tooltip='tt']").trigger("mouseover");
+		cy.tick(500);
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen()).to.equal(true));
+
+		// A scroll event dispatched from inside the bubble must be ignored.
+		cy.get("#tt").shadow().find(".ui5-tooltip-text").then($txt => {
+			$txt[0].dispatchEvent(new Event("scroll", { bubbles: false, composed: true }));
+		});
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "still open after bubble scroll").to.equal(true));
+	});
+
+	it("keeps the tooltip open when a touch starts inside its bubble (mobile text selection)", () => {
+		cy.clock(undefined, ["setTimeout", "clearTimeout"]);
+		cy.mount(
+			<>
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt" style="margin:3rem">Open</button>
+				<Tooltip id="tt">Select me on mobile</Tooltip>
+			</>
+		);
+
+		// Open via hover so the tooltip is active, then touch inside the bubble to select.
+		cy.get("[data-ui5-has-tooltip='tt']").trigger("mouseover");
+		cy.tick(500);
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen()).to.equal(true));
+
+		cy.get("#tt").shadow().find(".ui5-tooltip-text").then($txt => {
+			$txt[0].dispatchEvent(new Event("touchstart", { bubbles: true, composed: true }));
+		});
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "still open after touch in bubble").to.equal(true));
 	});
 });
