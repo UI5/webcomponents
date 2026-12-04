@@ -3801,16 +3801,7 @@ describe("Input built-in filtering", () => {
 				.find("[ui5-input-icon]")
 				.shadow()
 				.find(".ui5-input-icon-root")
-				.should("have.attr", "aria-label", "Search")
-				.then($icon => {
-					const icon = $icon[0];
-					const id = icon.getAttribute("data-ui5-has-tooltip");
-					expect(id, "opener points at a tooltip").to.be.a("string").and.not.be.empty;
-					const root = icon.getRootNode() as ShadowRoot;
-					const tooltip = root.querySelector(`[ui5-tooltip]#${id}`);
-					expect(tooltip, "related ui5-tooltip exists").to.exist;
-					expect(tooltip!.textContent!.trim(), "tooltip text").to.equal("Search");
-				});
+				.should("have.attr", "title", "Search");
 		});
 	});
 });

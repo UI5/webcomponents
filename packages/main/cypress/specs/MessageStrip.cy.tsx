@@ -78,15 +78,7 @@ describe("API", () => {
 				.find("ui5-button")
 				.shadow()
 				.find("button")
-				.then($btn => {
-					const btn = $btn[0];
-					const id = btn.getAttribute("data-ui5-has-tooltip");
-					expect(id, "opener points at a tooltip").to.be.a("string").and.not.be.empty;
-					const root = btn.getRootNode() as ShadowRoot;
-					const tooltip = root.querySelector(`[ui5-tooltip]#${id}`);
-					expect(tooltip, "related ui5-tooltip exists").to.exist;
-					expect(tooltip!.textContent!.trim(), "tooltip text").to.equal(btnText);
-				});
+				.should("have.attr", "title", btnText);
 
 			cy.get("[ui5-message-strip]")
 				.shadow()

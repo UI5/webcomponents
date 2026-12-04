@@ -527,7 +527,7 @@ describe("SegmentedButtonItem Accessibility", () => {
 			.should("not.have.attr", "aria-roledescription");
 	});
 
-	it("should use slot text as the enhanced tooltip when tooltip is not provided", () => {
+	it("should set title attribute to slot text when tooltip is not provided", () => {
         cy.mount(
             <SegmentedButton>
                 <SegmentedButtonItem id="item1">Segmented Item Text</SegmentedButtonItem>
@@ -536,8 +536,8 @@ describe("SegmentedButtonItem Accessibility", () => {
 
         cy.get("#item1")
             .shadow()
-            .find("[ui5-tooltip]")
-            .should("have.text", "Segmented Item Text");
+            .find("li")
+            .should("have.attr", "title", "Segmented Item Text");
     });
 
     it("should show tooltip for disabled items", () => {
@@ -549,11 +549,11 @@ describe("SegmentedButtonItem Accessibility", () => {
             </SegmentedButton>
         );
 
-        // Disabled item renders an enhanced tooltip
+        // Check that disabled item has tooltip
         cy.get("[ui5-segmented-button-item][disabled]")
             .shadow()
-            .find("[ui5-tooltip]")
-            .should("have.text", TOOLTIP_TEXT);
+            .find("li")
+            .should("have.attr", "title", TOOLTIP_TEXT);
     });
 
     it("should show tooltip on hover for disabled items", () => {
@@ -566,32 +566,19 @@ describe("SegmentedButtonItem Accessibility", () => {
             </SegmentedButton>
         );
 
+        // Verify the disabled item has the correct title attribute
         cy.get("#disabledItem")
             .shadow()
             .find("li")
+            .should("have.attr", "title", TOOLTIP_TEXT)
             .should("have.attr", "aria-disabled", "true");
 
+        // Test that hovering shows tooltip (this is browser behavior, but we can verify the title is present)
         cy.get("#disabledItem")
             .shadow()
-            .find("[ui5-tooltip]")
-            .should("have.text", TOOLTIP_TEXT);
-    });
-
-    it("exposes a custom tooltip to screen readers via aria-description", () => {
-        const TOOLTIP_TEXT = "This is a disabled item";
-        cy.mount(
-            <SegmentedButton>
-                <SegmentedButtonItem id="descItem" tooltip={TOOLTIP_TEXT}>
-                    Short
-                </SegmentedButtonItem>
-            </SegmentedButton>
-        );
-
-        cy.get("#descItem")
-            .shadow()
             .find("li")
-            .should("have.attr", "aria-description")
-            .and("contain", TOOLTIP_TEXT);
+            .trigger("mouseover")
+            .should("have.attr", "title", TOOLTIP_TEXT);
     });
 });
 

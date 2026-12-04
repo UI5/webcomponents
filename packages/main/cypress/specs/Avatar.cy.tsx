@@ -944,10 +944,7 @@ describe("Avatar with Badge", () => {
 		cy.get("#avatar-with-default-badge-tooltip [ui5-avatar-badge]")
 			.shadow()
 			.find(".ui5-avatar-badge-icon")
-			.shadow()
-			.find(".ui5-icon-root")
-			.should("have.attr", "aria-label", "Edit")
-			.and("have.attr", "data-ui5-has-tooltip");
+			.should("have.attr", "title", "Edit");
 	});
 
 	it("uses tooltip as tooltip text when provided", () => {
@@ -962,10 +959,7 @@ describe("Avatar with Badge", () => {
 		cy.get("#avatar-with-custom-badge-tooltip [ui5-avatar-badge]")
 			.shadow()
 			.find(".ui5-avatar-badge-icon")
-			.shadow()
-			.find(".ui5-icon-root")
-			.should("have.attr", "aria-label", customTooltip)
-			.and("have.attr", "data-ui5-has-tooltip");
+			.should("have.attr", "title", customTooltip);
 	});
 
 	it("does not set badge-level accessible text when icon is invalid", () => {

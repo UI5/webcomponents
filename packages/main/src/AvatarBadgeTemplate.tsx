@@ -8,8 +8,7 @@ export default function AvatarBadgeTemplate(this: AvatarBadge) {
 				<Icon
 					name={this.icon}
 					class="ui5-avatar-badge-icon"
-					accessibleName={this.effectiveTooltip}
-					showTooltip
+					title={this.effectiveTooltip}
 					mode="Image"
 				></Icon>
 			)}

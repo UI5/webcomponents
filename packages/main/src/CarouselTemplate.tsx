@@ -66,8 +66,7 @@ export default function CarouselTemplate(this: Carousel) {
 function arrowBack(this: Carousel) {
 	return <Icon name={slimArrowLeft}
 		data-ui5-arrow-back
-		accessibleName={this.previousPageText}
-		showTooltip
+		title={this.previousPageText}
 		mode="Decorative"
 		class={{
 			"ui5-carousel-navigation-button": true,
@@ -80,8 +79,7 @@ function arrowBack(this: Carousel) {
 function arrowForward(this: Carousel) {
 	return <Icon name={slimArrowRight}
 		data-ui5-arrow-forward
-		accessibleName={this.nextPageText}
-		showTooltip
+		title={this.nextPageText}
 		mode="Decorative"
 		class={{
 			"ui5-carousel-navigation-button": true,
