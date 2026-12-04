@@ -835,6 +835,18 @@ describe("Tooltip", () => {
 		cy.get("#tt").shadow().find("[ui5-popover]").should("have.attr", "horizontal-align", "Start");
 	});
 
+	it("forwards verticalAlign to the bubble", () => {
+		cy.mount(
+			<>
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt" style="margin:5rem">Open</button>
+				<Tooltip id="tt" placement="End" verticalAlign="Top">Top-aligned</Tooltip>
+			</>
+		);
+
+		cy.get("#tt").then($el => ($el[0] as Tooltip).openTooltip());
+		cy.get("#tt").shadow().find("[ui5-popover]").should("have.attr", "vertical-align", "Top");
+	});
+
 	it("closes on page scroll", () => {
 		cy.clock(undefined, ["setTimeout", "clearTimeout"]);
 		cy.mount(

@@ -8,11 +8,17 @@
 	     src json-imports lack) so themes can be switched at runtime. -->
 	<script type="module">
 		import "@ui5/webcomponents/dist/Assets.js";
+		import "@ui5/webcomponents/dist/SegmentedButton.js";
+		import "@ui5/webcomponents/dist/SegmentedButtonItem.js";
 		import { setTheme, getTheme } from "@ui5/webcomponents-base/dist/config/Theme.js";
 		window.addEventListener("DOMContentLoaded", () => {
-			const select = document.getElementById("theme-switch");
-			select.value = getTheme();
-			select.addEventListener("change", () => setTheme(select.value));
+			const sb = document.getElementById("theme-switch");
+			sb.querySelectorAll("[data-ui5-theme-name]").forEach(item => {
+				item.selected = item.getAttribute("data-ui5-theme-name") === getTheme();
+			});
+			sb.addEventListener("selection-change", e => {
+				setTheme(e.detail.selectedItems[0].getAttribute("data-ui5-theme-name"));
+			});
 		});
 	</script>
 	<script type="module" src="../../src/Tooltip.ts"></script>
@@ -80,20 +86,19 @@
 <body>
 	<h1>ui5-tooltip — standalone demo</h1>
 	<p class="hint">
-		<label>Theme:
-			<select id="theme-switch">
-				<option value="sap_horizon">Morning Horizon</option>
-				<option value="sap_horizon_dark">Evening Horizon (dark)</option>
-				<option value="sap_horizon_hcb">High Contrast Black</option>
-				<option value="sap_horizon_hcw">High Contrast White</option>
-			</select>
-		</label>
+		<ui5-segmented-button id="theme-switch">
+			<ui5-segmented-button-item data-ui5-theme-name="sap_horizon" selected>Morning</ui5-segmented-button-item>
+			<ui5-segmented-button-item data-ui5-theme-name="sap_horizon_dark">Evening</ui5-segmented-button-item>
+			<ui5-segmented-button-item data-ui5-theme-name="sap_horizon_hcb">HCB</ui5-segmented-button-item>
+			<ui5-segmented-button-item data-ui5-theme-name="sap_horizon_hcw">HCW</ui5-segmented-button-item>
+		</ui5-segmented-button>
 	</p>
 	<p class="hint">
-		Every opener is a plain HTML element wired with
-		<code>data-ui5-has-tooltip</code> + <code>aria-describedby</code> and a sibling
-		<code>&lt;ui5-tooltip&gt;</code>. Activating a button or link shows a toast so you
-		can tell activation from the tooltip.
+		The theme switcher above uses ui5 web components; the tooltip openers below are
+		deliberately plain HTML, to prove the tooltip works without any component migrated.
+		Each opener is wired with <code>data-ui5-has-tooltip</code> + <code>aria-describedby</code>
+		and a sibling <code>&lt;ui5-tooltip&gt;</code>. Activating a button or link shows a toast
+		so you can tell activation from the tooltip.
 	</p>
 
 	<h2>Buttons</h2>
@@ -116,7 +121,7 @@
 		<span class="sample-title" tabindex="0" data-ui5-has-tooltip="t-title" aria-describedby="t-title">
 			Report 2026 — Q4 summary
 		</span>
-		<ui5-tooltip id="t-title" horizontal-align="Start">Full title: Annual Report 2026 — fourth-quarter financial summary</ui5-tooltip>
+		<ui5-tooltip id="t-title" horizontal-align="Start">Annual Report 2026 — fourth-quarter financial summary, including regional breakdowns and the year-over-year comparison for every business unit</ui5-tooltip>
 	</div>
 
 	<h2>Links</h2>
@@ -138,7 +143,7 @@
 		<span class="sample-title" tabindex="0" data-ui5-has-tooltip="t-select" aria-describedby="t-select" style="font-weight:400;font-size:1rem">
 			Selectable text with a tooltip
 		</span>
-		<ui5-tooltip id="t-select" horizontal-align="Start">Tooltip on selectable text — should not open while text is selected</ui5-tooltip>
+		<ui5-tooltip id="t-select" horizontal-align="Start">This is a longer tooltip on selectable text — it should not open while a selection exists, and when it does open its left edge aligns to the start of the opener</ui5-tooltip>
 	</div>
 
 	<h2>Long text — truncation when space runs out</h2>
@@ -175,6 +180,15 @@
 	</div>
 
 	<h2>Placements</h2>
+	<!--
+		KNOWN LIMITATION — popover alignment does not yet match the Horizon design. The
+		horizontal-align / vertical-align below position the bubble but the result differs from
+		the spec; this is tracked with the other popover-positioning work (see the todo file):
+		  - position the tooltip outside the opener's focus outline (openui5 dd021f3f518)
+		  - arrow shape/size (flat 0.75x0.375rem triangle vs. the popover's rotated square)
+		  - horizontal/vertical align fidelity to the design
+		Use long text in the align examples so the alignment is actually visible.
+	-->
 	<div class="placements">
 		<button class="sample-button" data-ui5-has-tooltip="t-top" aria-describedby="t-top">Top</button>
 		<ui5-tooltip id="t-top" placement="Top">Placement: Top</ui5-tooltip>
@@ -189,10 +203,22 @@
 		<ui5-tooltip id="t-end" placement="End">Placement: End</ui5-tooltip>
 
 		<button class="sample-button" data-ui5-has-tooltip="t-halign-start" aria-describedby="t-halign-start">H-align Start</button>
-		<ui5-tooltip id="t-halign-start" placement="Bottom" horizontal-align="Start">Horizontal align: Start</ui5-tooltip>
+		<ui5-tooltip id="t-halign-start" placement="Bottom" horizontal-align="Start">Horizontal align Start — a long tooltip so the start-edge alignment under the opener is clearly visible</ui5-tooltip>
+
+		<button class="sample-button" data-ui5-has-tooltip="t-halign-center" aria-describedby="t-halign-center">H-align Center</button>
+		<ui5-tooltip id="t-halign-center" placement="Bottom" horizontal-align="Center">Horizontal align Center — a long tooltip so the centred alignment under the opener is clearly visible</ui5-tooltip>
 
 		<button class="sample-button" data-ui5-has-tooltip="t-halign-end" aria-describedby="t-halign-end">H-align End</button>
-		<ui5-tooltip id="t-halign-end" placement="Bottom" horizontal-align="End">Horizontal align: End</ui5-tooltip>
+		<ui5-tooltip id="t-halign-end" placement="Bottom" horizontal-align="End">Horizontal align End — a long tooltip so the end-edge alignment under the opener is clearly visible</ui5-tooltip>
+
+		<button class="sample-button" data-ui5-has-tooltip="t-valign-top" aria-describedby="t-valign-top">V-align Top</button>
+		<ui5-tooltip id="t-valign-top" placement="End" vertical-align="Top">Vertical align Top — a long tooltip beside the opener so the top-edge alignment is clearly visible</ui5-tooltip>
+
+		<button class="sample-button" data-ui5-has-tooltip="t-valign-center" aria-describedby="t-valign-center">V-align Center</button>
+		<ui5-tooltip id="t-valign-center" placement="End" vertical-align="Center">Vertical align Center — a long tooltip beside the opener so the centred alignment is clearly visible</ui5-tooltip>
+
+		<button class="sample-button" data-ui5-has-tooltip="t-valign-bottom" aria-describedby="t-valign-bottom">V-align Bottom</button>
+		<ui5-tooltip id="t-valign-bottom" placement="End" vertical-align="Bottom">Vertical align Bottom — a long tooltip beside the opener so the bottom-edge alignment is clearly visible</ui5-tooltip>
 	</div>
 
 	<h2>Mobile testing notes</h2>

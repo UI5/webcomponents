@@ -4,6 +4,7 @@ import customElement from "@ui5/webcomponents-base/dist/decorators/customElement
 import property from "@ui5/webcomponents-base/dist/decorators/property.js";
 import type PopoverPlacement from "./types/PopoverPlacement.js";
 import type PopoverHorizontalAlign from "./types/PopoverHorizontalAlign.js";
+import type PopoverVerticalAlign from "./types/PopoverVerticalAlign.js";
 import { registerTooltip, deregisterTooltip } from "./TooltipDelegation.js";
 
 // Template
@@ -59,11 +60,23 @@ class Tooltip extends UI5Element {
 
 	/**
 	 * Defines the horizontal alignment of the tooltip relative to its opener.
+	 *
+	 * Applies to the `Top` and `Bottom` placements.
 	 * @default "Center"
 	 * @public
 	 */
 	@property()
 	horizontalAlign: `${PopoverHorizontalAlign}` = "Center";
+
+	/**
+	 * Defines the vertical alignment of the tooltip relative to its opener.
+	 *
+	 * Applies to the `Start` and `End` placements.
+	 * @default "Center"
+	 * @public
+	 */
+	@property()
+	verticalAlign: `${PopoverVerticalAlign}` = "Center";
 
 	/**
 	 * Prevents the tooltip from opening on touch devices (the long-press gesture).
