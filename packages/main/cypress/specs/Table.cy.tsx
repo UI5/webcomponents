@@ -239,12 +239,15 @@ describe("Table - Row header", () => {
 
 	it("does not scroll the focused row header and reveals the next cell during keyboard navigation", () => {
 		mountTable();
-		cy.get("#row-header-table").shadow().find("#table").scrollTo(300, 0);
+		cy.get("#row-header-table").shadow().find("#table").scrollTo("right", 0).invoke("prop", "scrollLeft").as("scrollLeft");
 		cy.get("#rh-cell-0-0").then($cell => {
 			$cell[0].tabIndex = -1;
 			$cell[0].focus({ preventScroll: true });
 		}).should("be.focused");
-		cy.get("#row-header-table").shadow().find("#table").should("have.prop", "scrollLeft", 300);
+		cy.get("@scrollLeft").then(scrollLeft => {
+			expect(scrollLeft).to.be.greaterThan(0);
+			cy.get("#row-header-table").shadow().find("#table").should("have.prop", "scrollLeft", scrollLeft);
+		});
 		cy.realPress("ArrowRight");
 		cy.get("#rh-cell-0-1").should("be.focused").should($cell => {
 			const rowHeader = $cell[0].previousElementSibling!.getBoundingClientRect();
