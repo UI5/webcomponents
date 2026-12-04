@@ -93,20 +93,22 @@
 
 		<section class="group">
 			<h2>Slider with only the current value labeled</h2>
-			<p>All tickmarks are shown, but only the current value's label is visible (via the exported <code>tickmark-label</code> / <code>current-tickmark-label</code> parts).</p>
 			<ui5-slider id="single-value-slider" accessible-name="Volume" min="0" max="100" step="10" value="40" show-tickmarks label-interval="1" class="single-value-label-slider"></ui5-slider>
 		</section>
 
 		<section class="group">
 			<h2>Slider with custom month labels (current, min and max)</h2>
-			<p>Custom tickmark labels (months) with a tooltip. Only the current month plus the first and last (<code>min-max-tickmark-label</code>) labels stay visible.</p>
 			<ui5-slider id="min-max-current-slider" accessible-name="Month" min="0" max="11" step="1" value="3" show-tooltip class="min-max-current-slider"></ui5-slider>
 		</section>
 
 		<section class="group">
 			<h2>Responsive labels (all when space, else min, max and current)</h2>
-			<p>Resize the viewport: while there is room every label is shown; when space runs out only the minimum, maximum and current value labels remain (via <code>show-current-label-on-overflow</code>).</p>
 			<ui5-slider id="responsive-labels-slider" accessible-name="Volume" min="0" max="100" step="10" value="40" show-tickmarks label-interval="1" show-current-label-on-overflow class="responsive-labels-slider"></ui5-slider>
+		</section>
+
+		<section class="group">
+			<h2>Hide even the min/max label when they would collide</h2>
+			<ui5-slider id="current-only-slider" accessible-name="Project status" min="0" max="100" value="40" show-tooltip show-current-label-on-overflow class="current-only-slider"></ui5-slider>
 		</section>
 
 		<section class="group">
@@ -212,6 +214,15 @@
 				{ value: 9, label: "Oct" },
 				{ value: 10, label: "Nov" },
 				{ value: 11, label: "Dec" }
+			];
+
+			document.getElementById("current-only-slider").tickmarks = [
+				{ value: 0, label: "Not Started" },
+				{ value: 20, label: "Initial Draft" },
+				{ value: 40, label: "In Development" },
+				{ value: 60, label: "Under Review" },
+				{ value: 80, label: "Finalizing" },
+				{ value: 100, label: "Completed" }
 			];
 		</script>
 	</body>

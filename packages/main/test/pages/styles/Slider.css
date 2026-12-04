@@ -85,12 +85,6 @@ h2 {
 	border-color: var(--sapButton_Emphasized_BorderColor);
 }
 
-/* Wide enough that all tickmark labels fit without the component collapsing them. */
-.single-value-label-slider,
-.min-max-current-slider {
-    width: 480px;
-}
-
 /* Hide every scale label, then re-show only the ones each example needs. */
 .single-value-label-slider::part(tickmark-label) {
     display: none;
@@ -112,5 +106,12 @@ h2 {
 /* Full width so the slider tracks the viewport; the component itself collapses the
    labels down to min, max and current when there is no longer room for all of them. */
 .responsive-labels-slider {
+    width: 100%;
+}
+
+/* Responsive so the viewport width drives the collapse. The labels are long, so the
+   component now collapses them to min, max and current at a comfortable desktop width
+   (it measures the real label widths rather than assuming a fixed estimate). */
+.current-only-slider {
     width: 100%;
 }

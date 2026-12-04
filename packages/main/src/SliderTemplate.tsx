@@ -87,7 +87,7 @@ export default function SliderTemplate(this: Slider) {
 					onFocusOut={this._onfocusout}
 					onFocusIn={this._onfocusin}
 					part="scale"
-					exportparts="inner: scale-inner, progress: progress-bar, tickmark-label, current-tickmark-label, min-max-tickmark-label"
+					exportparts={SliderScale.EXPORT_PARTS}
 				>
 					{handle(this)}
 

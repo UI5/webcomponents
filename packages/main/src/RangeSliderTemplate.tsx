@@ -141,6 +141,7 @@ export default function RangeSliderTemplate(this: RangeSlider) {
 					showTickmarks={this.showTickmarks || this._hasCustomTickmarks}
 					labelInterval={this._hasCustomTickmarks ? 1 : this.labelInterval}
 					showCurrentLabelOnOverflow={this.showCurrentLabelOnOverflow}
+					startValueCurrent={true}
 					tickmarks={this.tickmarks}
 					progressTabIndex={this._tabIndex}
 					progressRole={this._progressRole}
@@ -154,7 +155,7 @@ export default function RangeSliderTemplate(this: RangeSlider) {
 					onFocusIn={this._onfocusin}
 					onFocusOut={this._onfocusout}
 					part="scale"
-					exportparts="inner: scale-inner, progress: progress-bar"
+					exportparts={SliderScale.EXPORT_PARTS}
 				>
 					{startHandle(this)}
 					{endHandle(this)}
