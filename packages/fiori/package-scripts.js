@@ -1,4 +1,4 @@
-const getScripts = require("@ui5/webcomponents-tools/components-package/nps.js");
+import getScripts from "@ui5/webcomponents-tools/components-package/nps.js";
 
 const filterOut = [
 	"sapIllus-Dot",
@@ -20,6 +20,7 @@ const options = {
 	noWatchTS: true,
 	standalone: false,
 	internal: {
+		skip_eslint: true,
 		cypress_code_coverage: false,
 		cypress_visual: process.env.CYPRESS_VISUAL === "true",
 	},
@@ -81,6 +82,6 @@ const options = {
 
 const scripts = getScripts(options);
 
-module.exports = {
-	scripts
+export default {
+	scripts,
 };

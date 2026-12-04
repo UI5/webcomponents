@@ -58,23 +58,19 @@
     "prepublishOnly": "tsc -b"
   },
   "dependencies": {
-    "@lit-labs/ssr-dom-shim": "^1.1.2",
+    "@lit-labs/ssr-dom-shim": "^1.6.0",
     "lit-html": "^2.0.1"
   },
   "devDependencies": {
-    "@custom-elements-manifest/analyzer": "^0.10.10",
     "@openui5/sap.ui.core": "1.151.0",
     "@sap-theming/theming-base-content": "11.36.4",
     "@ui5/cypress-internal": "0.1.0",
     "@ui5/webcomponents-tools": "2.29.0",
-    "clean-css": "^5.2.2",
+    "clean-css": "^5.3.3",
     "cypress": "^15.21.2",
     "mocha": "^11.7.2",
     "replace-in-file": "^6.3.5",
-    "resolve": "^1.20.0",
-    "touch": "^3.1.0",
-    "typescript": "^5.6.2",
-    "vite": "5.4.21"
+    "resolve": "^1.22.14"
   },
   "peerDependencies": {
     "react": ">=18"

@@ -67,9 +67,10 @@ function testFn(outArgv) {
 	}
 
 // run wdio with calculated parameters
-	const cmd = `npx cross-env WDIO_LOG_LEVEL=error wdio ${wdioConfig} ${spec} ${baseUrl} ${restParams}`;
+	const wdioBin = require.resolve(".bin/wdio", { paths: [__dirname] });
+	const cmd = `"${wdioBin}" ${wdioConfig} ${spec} ${baseUrl} ${restParams}`;
 	console.log(`executing: ${cmd}`);
-	child_process.execSync(cmd, {stdio: 'inherit'});
+	child_process.execSync(cmd, { stdio: 'inherit', env: { ...process.env, WDIO_LOG_LEVEL: 'error' } });
 }
 
 if (require.main === module) {

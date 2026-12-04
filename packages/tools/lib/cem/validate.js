@@ -1,15 +1,17 @@
-const fs = require('fs');
-const Ajv = require('ajv');
-const path = require('path');
-// Load your JSON schema
-const extenalSchema = require('./schema.json');
-const internalSchema = require('./schema-internal.json');
+import fs from "fs";
+import path from "path";
+import { pathToFileURL, fileURLToPath } from "url";
+import Ajv from "ajv";
+import { createRequire } from "module";
+
+const require = createRequire(import.meta.url);
+const extenalSchema = require("./schema.json");
+const internalSchema = require("./schema-internal.json");
 
 const isVerbose = () => process.env.UI5_VERBOSE === "true";
 
 const validateFn = async () => {
-	// Load your JSON data from the input file
-	const inputFilePath = path.join(process.cwd(), "dist/custom-elements.json"); // Update with your file path
+	const inputFilePath = path.join(process.cwd(), "dist/custom-elements.json");
 	const customManifest = fs.readFileSync(inputFilePath, 'utf8');
 	const inputDataInternal = JSON.parse(customManifest);
 	const devMode = process.env.UI5_CEM_MODE === "dev";
@@ -47,7 +49,6 @@ const validateFn = async () => {
 	const ajv = new Ajv({ allowUnionTypes: true, allError: true })
 	let validate = ajv.compile(internalSchema)
 
-	// Validate the JSON data against the schema
 	if (devMode) {
 		if (validate(inputDataInternal)) {
 			if (isVerbose()) {
@@ -62,7 +63,6 @@ const validateFn = async () => {
 	const inputDataExternal = clearProps(JSON.parse(JSON.stringify(inputDataInternal)));
 	validate = ajv.compile(extenalSchema)
 
-	// Validate the JSON data against the schema
 	if (validate(inputDataExternal)) {
 		if (isVerbose()) {
 			console.log('Custom element manifest is validated successfully');
@@ -74,8 +74,8 @@ const validateFn = async () => {
 	}
 }
 
-if (require.main === module) {
-	validateFn()
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+	validateFn();
 }
 
-exports._ui5mainFn = validateFn;
+export { validateFn as _ui5mainFn };

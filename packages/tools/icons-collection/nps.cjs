@@ -16,7 +16,7 @@ const createIconImportsCommand = (options) => {
 	return command;
 }
 
-const hashesCheck = cmd => `(node "${LIB}/icons-hash/icons-hash.mjs" check) || (${cmd} && node "${LIB}/icons-hash/icons-hash.mjs" save)`;
+const hashesCheck = cmd => `(node "${LIB}/icons-hash/icons-hash.js" check) || (${cmd} && node "${LIB}/icons-hash/icons-hash.js" save)`;
 
 const copyIconAssetsCommand = (options) => {
 	if (!options.versions) {
@@ -63,7 +63,7 @@ const getScripts = (options) => {
 			i18n: {
 				default: "ui5nps build.i18n.defaultsjs build.i18n.json",
 				defaultsjs: `ui5nps-script "${LIB}/i18n/defaults.js" src/i18n src/generated/i18n`,
-				json: `ui5nps-script "${LIB}/i18n/toJSON.js" src/i18n src/generated/assets/i18n`,
+				json: `ui5nps-script "${LIB}/i18n/toJSON.js" src/i18n dist/generated/assets/i18n`,
 			},
 			jsonImports: {
 				default: "ui5nps build.jsonImports.i18n",

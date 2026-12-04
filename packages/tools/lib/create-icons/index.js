@@ -1,5 +1,6 @@
-const fs = require("fs").promises;
-const path = require("path");
+import { promises as fs } from "fs";
+import path from "path";
+import { pathToFileURL } from 'url';
 
 const iconTemplate = (name, pathData, ltr, viewBox, collection, packageName) => `import { registerIcon } from "@ui5/webcomponents-base/dist/asset-registries/Icons.js";
 
@@ -129,8 +130,13 @@ const CollectionVersionedToUnversionedMap = {
 	"business-suite-v2": "business-suite",
 };
 
-if (require.main === module) {
-	createIcons(process.argv)
+const filePath = process.argv[1];
+const fileUrl = pathToFileURL(filePath).href;
+
+if (import.meta.url === fileUrl) {
+    createIcons(process.argv)
 }
 
-exports._ui5mainFn = createIcons;
+export default {
+    _ui5mainFn: createIcons
+}

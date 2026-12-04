@@ -1,4 +1,4 @@
-const getScripts = require("@ui5/webcomponents-tools/components-package/nps.js");
+import getScripts from "@ui5/webcomponents-tools/components-package/nps.js";
 
 const options = {
 	port: 8082,
@@ -9,12 +9,13 @@ const options = {
 	cssVariablesTarget: "host",
 	dev: true,
 	internal: {
+		skip_eslint: true,
 		cypress_code_coverage: false,
 	},
 };
 
 const scripts = getScripts(options);
 
-module.exports = {
+export default {
 	scripts,
 };
