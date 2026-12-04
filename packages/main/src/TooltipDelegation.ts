@@ -32,6 +32,9 @@ let suppressedOpener: HTMLElement | undefined;
 let savedInlineStyles: string[] = [];
 // The tooltip currently shown or pending-open.
 let activeTooltip: ITooltipTarget | undefined;
+// Whether the active tooltip was opened by a touch long-press. Touch has no hover, so the
+// synthetic mouse events the browser fires after a touch must not drive the mouse close path.
+let activeOpenedByTouch = false;
 
 // The document listener sees `event.target` retargeted to the outermost host, so the
 // opener (possibly inside a shadow root) is only reachable via composedPath().
@@ -117,6 +120,7 @@ function dismissActive() {
 		activeTooltip.closeTooltip();
 		activeTooltip = undefined;
 	}
+	activeOpenedByTouch = false;
 	clearTimeout(longPressTimer);
 }
 
@@ -128,6 +132,7 @@ function scheduleOpen(tooltip: ITooltipTarget) {
 	}
 	clearTooltipTimers(tooltip);
 	activeTooltip = tooltip;
+	activeOpenedByTouch = false;
 	openTimers.set(tooltip, setTimeout(() => tooltip.openTooltip(), HOVER_DELAY_MS));
 }
 
@@ -139,6 +144,7 @@ function scheduleClose(tooltip: ITooltipTarget) {
 		tooltip.closeTooltip();
 		if (activeTooltip === tooltip) {
 			activeTooltip = undefined;
+			activeOpenedByTouch = false;
 		}
 	}, HOVER_DELAY_MS));
 }
@@ -166,6 +172,11 @@ const onMouseOver = (e: MouseEvent) => {
 };
 
 const onMouseOut = (e: MouseEvent) => {
+	// A touch-opened tooltip has no hover to leave; ignore the synthetic mouseout the browser
+	// fires after a touch, which would otherwise close it before the user can select its text.
+	if (activeOpenedByTouch) {
+		return;
+	}
 	const opener = openerFromEvent(e);
 	const tooltip = opener && tooltipForOpener(opener);
 	if (tooltip && opener) {
@@ -187,8 +198,9 @@ const onMouseDown = (e: MouseEvent) => {
 	if (e.button === 2) {
 		return;
 	}
-	// A mousedown inside the bubble (to select/copy its text) must not dismiss.
-	if (activeTooltip && tooltipFromBubbleEvent(e) === activeTooltip) {
+	// A mousedown inside any tooltip bubble (to select/copy its text) must not dismiss —
+	// independent of activeTooltip, which a pending close timer may already have cleared.
+	if (tooltipFromBubbleEvent(e)) {
 		return;
 	}
 	// Nor one that extends a live selection anchored in the opener/bubble.
@@ -304,7 +316,10 @@ const onTouchStart = (e: Event) => {
 	}
 	clearTimeout(longPressTimer);
 	activeTooltip = tooltip;
-	longPressTimer = setTimeout(() => tooltip.openTooltip(), LONG_PRESS_MS);
+	longPressTimer = setTimeout(() => {
+		activeOpenedByTouch = true;
+		tooltip.openTooltip();
+	}, LONG_PRESS_MS);
 };
 
 const onTouchEnd = () => {

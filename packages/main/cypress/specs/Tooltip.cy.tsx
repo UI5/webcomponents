@@ -892,4 +892,28 @@ describe("Tooltip", () => {
 		});
 		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "still open after touch in bubble").to.equal(true));
 	});
+
+	it("stays open after a synthetic mouseout when opened by touch (mobile selection)", () => {
+		// Repro of the mobile bug: a long-press opens the tooltip, then the browser's synthetic
+		// mouseout used to schedule a close that dismissed the bubble before the user could
+		// select its text. Touch has no hover to leave, so a touch-opened tooltip must ignore it.
+		cy.clock(undefined, ["setTimeout", "clearTimeout"]);
+		cy.mount(
+			<>
+				<span data-ui5-has-tooltip="tt" aria-describedby="tt" style="margin:3rem">Opener</span>
+				<Tooltip id="tt">Select me on mobile</Tooltip>
+			</>
+		);
+
+		// Long-press opens the tooltip.
+		cy.get("[data-ui5-has-tooltip='tt']").trigger("touchstart");
+		cy.tick(500);
+		cy.get("[data-ui5-has-tooltip='tt']").trigger("touchend");
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "opened by long-press").to.equal(true));
+
+		// A synthetic mouseout fires after touch; the tooltip must NOT close on it.
+		cy.get("[data-ui5-has-tooltip='tt']").trigger("mouseout", { clientX: 0, clientY: 0 });
+		cy.tick(600);
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "stays open after synthetic mouseout").to.equal(true));
+	});
 });

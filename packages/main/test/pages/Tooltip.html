@@ -5,9 +5,15 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>Tooltip test page</title>
 	<!-- Register all theme parameters under @ui5/webcomponents (dist has the JSON bundles the
-	     src json-imports lack) so the ?sap-ui-theme= URL param actually switches themes. -->
+	     src json-imports lack) so themes can be switched at runtime. -->
 	<script type="module">
 		import "@ui5/webcomponents/dist/Assets.js";
+		import { setTheme, getTheme } from "@ui5/webcomponents-base/dist/config/Theme.js";
+		window.addEventListener("DOMContentLoaded", () => {
+			const select = document.getElementById("theme-switch");
+			select.value = getTheme();
+			select.addEventListener("change", () => setTheme(select.value));
+		});
 	</script>
 	<script type="module" src="../../src/Tooltip.ts"></script>
 	<style>
@@ -74,11 +80,20 @@
 <body>
 	<h1>ui5-tooltip — standalone demo</h1>
 	<p class="hint">
+		<label>Theme:
+			<select id="theme-switch">
+				<option value="sap_horizon">Morning Horizon</option>
+				<option value="sap_horizon_dark">Evening Horizon (dark)</option>
+				<option value="sap_horizon_hcb">High Contrast Black</option>
+				<option value="sap_horizon_hcw">High Contrast White</option>
+			</select>
+		</label>
+	</p>
+	<p class="hint">
 		Every opener is a plain HTML element wired with
 		<code>data-ui5-has-tooltip</code> + <code>aria-describedby</code> and a sibling
 		<code>&lt;ui5-tooltip&gt;</code>. Activating a button or link shows a toast so you
-		can tell activation from the tooltip. Switch themes with the
-		<code>?sap-ui-theme=</code> URL parameter (e.g. <code>sap_horizon_dark</code>).
+		can tell activation from the tooltip.
 	</p>
 
 	<h2>Buttons</h2>
@@ -123,7 +138,7 @@
 		<span class="sample-title" tabindex="0" data-ui5-has-tooltip="t-select" aria-describedby="t-select" style="font-weight:400;font-size:1rem">
 			Selectable text with a tooltip
 		</span>
-		<ui5-tooltip id="t-select">Tooltip on selectable text — should not open while text is selected</ui5-tooltip>
+		<ui5-tooltip id="t-select" horizontal-align="Start">Tooltip on selectable text — should not open while text is selected</ui5-tooltip>
 	</div>
 
 	<h2>Long text — truncation when space runs out</h2>
