@@ -8,6 +8,11 @@
 	break-inside: avoid;
 }
 
+slot {
+	/* Slotted sticky cells inherit from their slot, not their light-DOM parent. */
+	background-color: inherit;
+}
+
 #status-cell,
 #selection-cell,
 #actions-cell,
@@ -35,6 +40,18 @@
 
 #status-cell + #selection-cell {
 	inset-inline-start: var(--_ui5_table_status_width);
+}
+
+::slotted([ui5-table-cell-base][row-header]:first-of-type) {
+	position: var(--_ui5_table_row_header_sticky, sticky);
+	z-index: var(--_ui5_table_row_header_sticky, 1);
+	background-color: var(--_ui5_table_row_header_sticky, inherit);
+	border-inline-end: var(--_ui5_table_row_header_sticky, 1px solid var(--sapList_TableFixedBorderColor));
+	inset-inline-start: var(--_ui5_table_row_header_sticky, var(--_ui5_table_status_width, 0px));
+}
+
+#selection-cell ~ ::slotted([ui5-table-cell-base][row-header]:first-of-type) {
+	inset-inline-start: var(--_ui5_table_row_header_sticky, calc(var(--_ui5_table_status_width, 0px) + var(--_ui5_table_selection_cell_width)));
 }
 
 ::slotted([ui5-table-cell-base]:first-of-type) {
@@ -72,8 +89,15 @@
 	outline-offset: calc(-1 * var(--sapContent_FocusWidth));
 
 	#selection-cell,
-	#actions-cell{
+	#actions-cell {
 		clip-path: inset(3px); /* focus outline should not overlap sticky cells */
+	}
+
+	::slotted([ui5-table-cell-base][row-header]:first-of-type) {
+		clip-path: inset(3px 0 3px 3px);
+	}
+	::slotted([ui5-table-cell-base][row-header]:first-of-type:dir(rtl)) {
+		clip-path: inset(3px 3px 3px 0);
 	}
 
 	#navigated-cell {
@@ -123,7 +147,8 @@
 	#status-cell,
 	#selection-cell,
 	#actions-cell,
-	#navigated-cell {
+	#navigated-cell,
+	::slotted([ui5-table-cell-base][row-header]:first-of-type) {
 		clip-path: none;
 	}
 

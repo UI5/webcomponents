@@ -55,7 +55,7 @@ class TableHeaderRow extends TableRowBase<TableHeaderCell, TableHeaderRowStatus>
 		type: HTMLElement,
 		"default": true,
 		invalidateOnChildChange: {
-			properties: ["width", "_popin", "horizontalAlign", "popinHidden"],
+			properties: ["width", "_popin", "horizontalAlign", "popinHidden", "rowHeader"],
 			slots: false,
 		},
 		individualSlots: true,

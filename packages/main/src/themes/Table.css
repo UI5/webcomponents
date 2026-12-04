@@ -4,6 +4,7 @@
 	z-index: 0; /* create a stacking context for the sticky elements */
 	color: var(--sapList_TextColor);
 	font: var(--sapFontSize) var(--sapFontFamily);
+	--_ui5_table_row_header_sticky: ; /* disables row-header sticky styles outside Scroll mode. */
 }
 
 :host([hidden]) {
@@ -18,6 +19,12 @@
 :host([overflow-mode="Scroll"]) #table {
 	overflow-x: auto;
 	height: 100%;
+}
+
+@media (min-width: 600px) {
+	:host([overflow-mode="Scroll"]) #table {
+		--_ui5_table_row_header_sticky: initial;
+	}
 }
 
 #rows, #spacer {
