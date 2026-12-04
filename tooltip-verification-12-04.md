@@ -45,11 +45,18 @@ follow-up PR, plus two honest caveats below.
 ## Other findings
 
 ### 3. `line-height` — RESOLVED (fixed in this session)
-- Set to **12px** (`--sapFontSmallSize`), matching the Figma dev spec and openui5, with
-  **5px top/bottom padding** (openui5) so the text is lifted off the bubble edges. A
-  single line fills the 1.5rem (24px) min-height; multi-line text stays legible with even
-  breathing room. (The earlier 18px line-height was the contradictory part of the design;
-  12px + padding is the correct reconciliation.)
+- Set to **14px** (`0.875rem`) with **5px top/bottom padding** (openui5). A single line fills
+  the 1.5rem (24px) min-height and is **vertically centered** (equal 5px gap above/below the
+  glyph). The Figma's literal 12px line-height was the contradictory part — it renders the
+  glyph high (uneven top/bottom), so 14px is the correct reconciliation (matches openui5's
+  visual result). Multi-line text stays tight and legible.
+
+### 3b. Ellipsis truncation on vertical overflow — RESOLVED (fixed in this session)
+- Previously, too-tall text clipped mid-line (plain `overflow:hidden`, no ellipsis). Now the
+  component applies a **dynamic `-webkit-line-clamp`**: on open it measures the available
+  height ÷ line-height and clamps to the number of whole lines that fit, so overflow
+  truncates at a clean line boundary with an ellipsis — never mid-glyph, never scrolled.
+  When the text fits, no clamp is applied and the full text shows. Guarded by Cypress tests.
 
 ### 4. max-width was lost, now RESTORED (fixed in this session)
 - The bubble had stopped honoring its 17rem max-width (regressed a few commits ago when

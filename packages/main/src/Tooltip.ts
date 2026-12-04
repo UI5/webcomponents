@@ -95,6 +95,9 @@ class Tooltip extends UI5Element {
 		if (!this.matches(":popover-open")) {
 			this.showPopover();
 		}
+		// Clamp once the bubble has laid out (after the popover renders). rAF is deterministic
+		// even when the popover's open event timing varies; the open handler keeps it in sync.
+		requestAnimationFrame(() => this._applyTextClamp());
 	}
 
 	/**
@@ -145,14 +148,45 @@ class Tooltip extends UI5Element {
 	onExitDOM(): void {
 		// Reset so a detach-while-open then re-insert does not start rendered open.
 		this._open = false;
+		this._stopClampTracking();
 		deregisterTooltip(this);
 	}
 
+	// Recompute the line-clamp when the bubble opens, and keep it in sync while open.
+	_onPopoverOpen = (): void => {
+		this._applyTextClamp();
+		window.addEventListener("resize", this._applyTextClamp);
+	};
+
 	_onPopoverClose = (): void => {
 		this._open = false;
+		this._stopClampTracking();
 		if (this.matches(":popover-open")) {
 			this.hidePopover();
 		}
+	};
+
+	_stopClampTracking(): void {
+		window.removeEventListener("resize", this._applyTextClamp);
+	}
+
+	// Clamp the text to the number of whole lines that fit the available height, so overflow
+	// truncates with an ellipsis instead of clipping mid-line; when the text fits, no clamp is
+	// set and the full text shows.
+	_applyTextClamp = (): void => {
+		const text = this.shadowRoot?.querySelector<HTMLElement>(".ui5-tooltip-text");
+		if (!text) {
+			return;
+		}
+		const style = getComputedStyle(text);
+		const lineHeight = parseFloat(style.lineHeight);
+		const maxHeight = parseFloat(style.maxHeight);
+		if (!Number.isFinite(lineHeight) || lineHeight <= 0 || !Number.isFinite(maxHeight)) {
+			text.style.removeProperty("--_ui5_tooltip_text_lines");
+			return;
+		}
+		const lines = Math.max(1, Math.floor(maxHeight / lineHeight));
+		text.style.setProperty("--_ui5_tooltip_text_lines", `${lines}`);
 	};
 
 	// Resolve the element pointing at this tooltip within the same root.

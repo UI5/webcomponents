@@ -558,11 +558,11 @@ describe("Tooltip", () => {
 		});
 	});
 
-	it("truncates (does not scroll) tooltip text that is too tall for the space", () => {
-		// Overlong text is clipped, not scrolled: overflow:hidden and the rendered height
-		// stays within the viewport cap.
-		const longText = "Sentence number one. ".repeat(80);
-		cy.viewport(360, 640);
+	it("truncates with an ellipsis (does not scroll) when text is too tall for the space", () => {
+		// Overlong text is clamped to the fitting number of lines and ends with an ellipsis —
+		// clipped, never scrolled.
+		const longText = "word ".repeat(400);
+		cy.viewport(360, 200);
 		cy.mount(
 			<>
 				<button data-ui5-has-tooltip="tt" aria-describedby="tt">Open</button>
@@ -571,11 +571,17 @@ describe("Tooltip", () => {
 		);
 
 		cy.get("#tt").then($el => ($el[0] as Tooltip).openTooltip());
-		cy.get("#tt").shadow().find(".ui5-tooltip-text").then($txt => {
-			const style = getComputedStyle($txt[0]);
+		cy.get("#tt").shadow().find("[ui5-popover]").should("have.attr", "open");
+		// The component applies the clamp on the popover's open event; poll for it.
+		cy.get("#tt").shadow().find(".ui5-tooltip-text").should($txt => {
+			const el = $txt[0];
+			const style = getComputedStyle(el);
 			expect(style.overflow, "overflow is hidden, not scrollable").to.equal("hidden");
-			const height = $txt[0].getBoundingClientRect().height;
-			expect(height, "text height clipped within viewport").to.be.lessThan(window.innerHeight);
+			// A finite line-clamp (not "none") was applied to fit the available height.
+			const lines = style.getPropertyValue("--_ui5_tooltip_text_lines").trim();
+			expect(lines, "a finite line-clamp was applied").to.match(/^\d+$/);
+			// Content is genuinely truncated: full text is taller than the clamped box.
+			expect(el.scrollHeight, "content clipped to fewer lines than it needs").to.be.greaterThan(el.clientHeight + 2);
 		});
 		// The content part must not introduce a scrollbar either.
 		cy.get("#tt").shadow().find(".ui5-tooltip-popover").then($pop => {
@@ -596,6 +602,7 @@ describe("Tooltip", () => {
 		);
 
 		cy.get("#tt").then($el => ($el[0] as Tooltip).openTooltip());
+		cy.get("#tt").shadow().find("[ui5-popover]").should("have.attr", "open");
 		cy.get("#tt").shadow().find(".ui5-tooltip-text").then($txt => {
 			const el = $txt[0];
 			// Not clipped: scrollHeight does not exceed the visible box (within rounding).
@@ -763,6 +770,13 @@ describe("Tooltip", () => {
 			const height = content.getBoundingClientRect().height;
 			// ~1.5rem (24px); font metrics add ~1px of sub-pixel slack over the min-height.
 			expect(height, "single-line content height").to.be.within(23.5, 25.5);
+			// The glyph is vertically centered: equal space above and below the text line.
+			const text = $pop[0].querySelector<HTMLElement>(".ui5-tooltip-text")!;
+			const cr = content.getBoundingClientRect();
+			const tr = text.getBoundingClientRect();
+			const gapTop = tr.top - cr.top;
+			const gapBottom = cr.bottom - tr.bottom;
+			expect(gapTop, "text vertically centered (top ≈ bottom gap)").to.be.closeTo(gapBottom, 1.5);
 		});
 	});
 

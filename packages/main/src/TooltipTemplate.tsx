@@ -12,6 +12,7 @@ export default function TooltipTemplate(this: Tooltip) {
 			preventInitialFocus={true}
 			preventFocusTrap={true}
 			preventFocusRestore={true}
+			onOpen={this._onPopoverOpen}
 			onClose={this._onPopoverClose}
 		>
 			<span class="ui5-tooltip-text">{this.textContent}</span>

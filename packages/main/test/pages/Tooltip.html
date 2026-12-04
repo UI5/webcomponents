@@ -4,9 +4,10 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>Tooltip test page</title>
-	<!-- Theming assets (dist) so the ?sap-ui-theme= switcher resolves dark / HC themes. -->
+	<!-- Register all theme parameters under @ui5/webcomponents (dist has the JSON bundles the
+	     src json-imports lack) so the ?sap-ui-theme= URL param actually switches themes. -->
 	<script type="module">
-		import "@ui5/webcomponents-theming/dist/Assets.js";
+		import "@ui5/webcomponents/dist/Assets.js";
 	</script>
 	<script type="module" src="../../src/Tooltip.ts"></script>
 	<style>
@@ -73,17 +74,11 @@
 <body>
 	<h1>ui5-tooltip — standalone demo</h1>
 	<p class="hint">
-		Theme:
-		<a href="?sap-ui-theme=sap_horizon">Morning</a> ·
-		<a href="?sap-ui-theme=sap_horizon_dark">Evening (dark)</a> ·
-		<a href="?sap-ui-theme=sap_horizon_hcb">HCB</a> ·
-		<a href="?sap-ui-theme=sap_horizon_hcw">HCW</a>
-	</p>
-	<p class="hint">
 		Every opener is a plain HTML element wired with
 		<code>data-ui5-has-tooltip</code> + <code>aria-describedby</code> and a sibling
 		<code>&lt;ui5-tooltip&gt;</code>. Activating a button or link shows a toast so you
-		can tell activation from the tooltip.
+		can tell activation from the tooltip. Switch themes with the
+		<code>?sap-ui-theme=</code> URL parameter (e.g. <code>sap_horizon_dark</code>).
 	</p>
 
 	<h2>Buttons</h2>
@@ -150,8 +145,12 @@
 			Paragraph one of a very long tooltip. Paragraph two keeps going well beyond what
 			fits. Paragraph three continues. Paragraph four. Paragraph five. Paragraph six.
 			Paragraph seven. Paragraph eight. Paragraph nine. Paragraph ten. Paragraph eleven.
-			Paragraph twelve. Paragraph thirteen. Paragraph fourteen. Paragraph fifteen. The
-			last visible line should end with an ellipsis; the rest is clipped, not scrolled.
+			Paragraph twelve. Paragraph thirteen. Paragraph fourteen. Paragraph fifteen.
+			Paragraph sixteen. Paragraph seventeen. Paragraph eighteen. Paragraph nineteen.
+			Paragraph twenty. Paragraph twenty-one. Paragraph twenty-two. Paragraph twenty-three.
+			Paragraph twenty-four. Paragraph twenty-five. Paragraph twenty-six. Paragraph
+			twenty-seven. Paragraph twenty-eight. Paragraph twenty-nine. Paragraph thirty.
+			The last visible line should end with an ellipsis; the rest is clipped, not scrolled.
 		</ui5-tooltip>
 
 		<button class="sample-button" data-ui5-has-tooltip="t-word" aria-describedby="t-word" data-activate="Unbreakable-word button">Unbreakable word</button>
