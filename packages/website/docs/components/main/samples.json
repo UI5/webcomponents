@@ -1659,6 +1659,18 @@
 			}
 		]
 	},
+	"Tooltip": {
+		"samples": [
+			{
+				"name": "Basic"
+			},
+			{
+				"name": "Placements",
+				"title": "Placements",
+				"description": "The tooltip can be placed relative to its opener via the `placement` property (`Top`, `Bottom`, `Start`, `End`)."
+			}
+		]
+	},
 	"Tree": {
 		"samples": [
 			{

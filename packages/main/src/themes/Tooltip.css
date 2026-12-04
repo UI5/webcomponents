@@ -1,0 +1,70 @@
+/* Host is a manual popover (see Tooltip.ts): display:none when closed, no footprint. */
+:host {
+	border: 0;
+	padding: 0;
+	margin: 0;
+}
+
+/*
+ * Style the wrapped popover to the tooltip look. Coupling note:
+ * `--_ui5_popover_background` / `--_ui5_popover_box_shadow` are Popover-private vars
+ * (they recolor the bubble + arrow); if Popover renames them this override silently
+ * stops theming.
+ */
+.ui5-tooltip-popover {
+	/* Interactive so the pointer can rest on the bubble to hover/select its text. */
+	pointer-events: auto;
+	--_ui5_popover_background: var(--sapIndicationColor_9_Background);
+	--_ui5_popover_box_shadow: var(--sapContent_Lite_Shadow);
+	min-width: unset;
+	min-height: 1.5rem;
+	/* Clamp the bubble box to 17rem (openui5), or the viewport when narrower; text wraps. */
+	max-width: min(17rem, calc(100vw - 2rem));
+	border-radius: 0.25rem;
+	box-shadow: var(--sapContent_Lite_Shadow);
+	color: var(--sapContent_ContrastTextColor);
+	font-size: var(--sapFontSmallSize);
+}
+
+.ui5-tooltip-popover::part(content) {
+	/*
+	 * 0.5rem left/right (wiki metric B). 5px top/bottom (openui5) lifts the text off the
+	 * edge; with the 14px text line-height a single line fills the 1.5rem min-height
+	 * (14px line box + 2x5px == 24px) and is vertically centered; multi-line gets even breathing room.
+	 */
+	padding: 5px 0.5rem;
+	/* Clip overflow here (no scrollbar); the text itself truncates. */
+	overflow: hidden;
+	color: var(--sapContent_ContrastTextColor);
+}
+
+.ui5-tooltip-popover::part(header),
+.ui5-tooltip-popover::part(footer) {
+	display: none;
+}
+
+.ui5-tooltip-text {
+	/* Show the full text when it fits; when it exceeds the viewport, clamp to the number of
+	 * lines that fit (set by the component as --_ui5_tooltip_text_lines) and end with an
+	 * ellipsis — truncate, never scroll. Defaults to "none" (no clamp) until measured. */
+	max-height: calc(100vh - 2rem);
+	overflow: hidden;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: var(--_ui5_tooltip_text_lines, none);
+	line-clamp: var(--_ui5_tooltip_text_lines, none);
+	text-overflow: ellipsis;
+	color: var(--sapContent_ContrastTextColor);
+	font-family: var(--sapFontFamily);
+	font-size: var(--sapFontSmallSize);
+	font-weight: normal;
+	/* 14px line-height centers the 12px glyph symmetrically in the 24px line (a literal 12px
+	 * line-height from the spec renders the glyph high — uneven top/bottom); still tight for
+	 * multi-line. With 5px content padding a single line fills the 1.5rem min-height. */
+	line-height: 0.875rem;
+	/* Logical left-in-LTR / right-in-RTL per the Horizon reading-direction rule. */
+	text-align: start;
+	overflow-wrap: break-word;
+	user-select: text;
+	-webkit-user-select: text;
+}
