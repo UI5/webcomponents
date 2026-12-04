@@ -32,6 +32,30 @@ describe("TimePicker Tests", () => {
 			});
 	});
 
+	it("readonly does not open the picker via keyboard", () => {
+		cy.mount(<TimePicker readonly={true}></TimePicker>);
+
+		cy.get<TimePicker>("[ui5-time-picker]")
+			.as("timePicker")
+			.should("not.have.attr", "open");
+
+		cy.get<TimePicker>("@timePicker")
+			.ui5TimePickerGetInnerInput()
+			.realClick()
+			.should("be.focused")
+			.realPress("F4");
+
+		cy.get<TimePicker>("@timePicker")
+			.should("not.have.attr", "open");
+
+		cy.get<TimePicker>("@timePicker")
+			.ui5TimePickerGetInnerInput()
+			.realPress(["Alt", "ArrowDown"]);
+
+		cy.get<TimePicker>("@timePicker")
+			.should("not.have.attr", "open");
+	});
+
 	it("tests clocks value", () => {
 		cy.mount(<TimePicker formatPattern="HH:mm:ss" value="11:12:13"></TimePicker>);
 
@@ -542,7 +566,7 @@ describe("Accessibility", () => {
 			.find("[ui5-datetime-input]")
 			.shadow()
 			.find("span#descr")
-			.should("have.text", DESCRIPTION);
+			.should("have.text", `Time Input ${DESCRIPTION}`);
 	});
 
 	it("accessibleDescriptionRef property", () => {
