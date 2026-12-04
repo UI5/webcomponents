@@ -373,8 +373,9 @@ class Popover extends Popup {
 			return opener;
 		}
 
-		if (opener instanceof HTMLElement) {
-			return this._isUI5AbstractElement(opener) ? opener.getFocusDomRef() : opener;
+		// Accept any Element (HTML or SVG) as the opener; only id strings go through lookup below.
+		if (opener instanceof Element) {
+			return this._isUI5AbstractElement(opener) ? opener.getFocusDomRef() : opener as HTMLElement;
 		}
 
 		let rootNode = this.getRootNode();

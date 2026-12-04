@@ -37,10 +37,11 @@ let activeTooltip: ITooltipTarget | undefined;
 let activeOpenedByTouch = false;
 
 // The document listener sees `event.target` retargeted to the outermost host, so the
-// opener (possibly inside a shadow root) is only reachable via composedPath().
+// opener (possibly inside a shadow root) is only reachable via composedPath(). Match any
+// Element with the attribute — openers can be HTML or SVG (e.g. the icon's <svg> root).
 function openerFromEvent(e: Event): HTMLElement | undefined {
 	const match = e.composedPath().find(
-		node => node instanceof HTMLElement && node.hasAttribute(OPENER_ATTR),
+		node => node instanceof Element && node.hasAttribute(OPENER_ATTR),
 	);
 	return match as HTMLElement | undefined;
 }
