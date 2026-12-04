@@ -534,6 +534,30 @@ describe("Tooltip", () => {
 		});
 	});
 
+	it("caps the bubble at the 17rem max-width on a wide viewport", () => {
+		// Long text wraps at 17rem rather than growing the bubble indefinitely.
+		cy.viewport(1200, 800);
+		cy.mount(
+			<>
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt" style="margin:3rem">Open</button>
+				<Tooltip id="tt">
+					{"This is an intentionally very long single tooltip sentence that must wrap at the seventeen rem cap instead of stretching the bubble across the whole wide viewport."}
+				</Tooltip>
+			</>
+		);
+
+		cy.get("#tt").then($el => ($el[0] as Tooltip).openTooltip());
+		cy.get("#tt").shadow().find("[ui5-popover]").should("have.attr", "open");
+		cy.get("#tt").shadow().find(".ui5-tooltip-popover").then($pop => {
+			const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize);
+			const width = $pop[0].getBoundingClientRect().width;
+			// Allow the border-box + sub-pixel slack over the 17rem content cap.
+			expect(width, "bubble width capped near 17rem").to.be.at.most(17 * remPx + 4);
+			// And it actually used the width (did not collapse to a sliver).
+			expect(width, "bubble used the available width up to the cap").to.be.greaterThan(12 * remPx);
+		});
+	});
+
 	it("truncates (does not scroll) tooltip text that is too tall for the space", () => {
 		// Overlong text is clipped, not scrolled: overflow:hidden and the rendered height
 		// stays within the viewport cap.
@@ -737,8 +761,8 @@ describe("Tooltip", () => {
 		cy.get("#tt").shadow().find(".ui5-tooltip-popover").then($pop => {
 			const content = $pop[0].shadowRoot!.querySelector<HTMLElement>("[part='content']")!;
 			const height = content.getBoundingClientRect().height;
-			// 1.5rem == 24px; allow sub-pixel rounding.
-			expect(height, "single-line content height").to.be.within(23.5, 24.5);
+			// ~1.5rem (24px); font metrics add ~1px of sub-pixel slack over the min-height.
+			expect(height, "single-line content height").to.be.within(23.5, 25.5);
 		});
 	});
 

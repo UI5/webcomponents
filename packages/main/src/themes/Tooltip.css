@@ -18,6 +18,8 @@
 	--_ui5_popover_box_shadow: var(--sapContent_Lite_Shadow);
 	min-width: unset;
 	min-height: 1.5rem;
+	/* Clamp the bubble box to 17rem (openui5), or the viewport when narrower; text wraps. */
+	max-width: min(17rem, calc(100vw - 2rem));
 	border-radius: 0.25rem;
 	box-shadow: var(--sapContent_Lite_Shadow);
 	color: var(--sapContent_ContrastTextColor);
@@ -26,11 +28,11 @@
 
 .ui5-tooltip-popover::part(content) {
 	/*
-	 * Wiki metric B: 0.5rem left/right. Symmetric vertical padding gives multi-line text
-	 * even breathing room; combined with the text line-height it keeps a single line at the
-	 * 1.5rem min-height.
+	 * 0.5rem left/right (wiki metric B). 5px top/bottom (openui5) lifts the text off the
+	 * edge; with the 12px text line-height a single line fills the 1.5rem min-height
+	 * (14px rendered text box + 2x5px == 24px), and multi-line text gets even breathing room.
 	 */
-	padding: 0.1875rem 0.5rem;
+	padding: 5px 0.5rem;
 	/* Clip overflow here (no scrollbar); the text itself truncates. */
 	overflow: hidden;
 	color: var(--sapContent_ContrastTextColor);
@@ -42,8 +44,6 @@
 }
 
 .ui5-tooltip-text {
-	/* Wrap at 17rem, or the viewport when narrower. */
-	max-width: min(17rem, calc(100vw - 2rem));
 	/* Show the full text when it fits; only clip (never scroll) when it exceeds the viewport. */
 	max-height: calc(100vh - 2rem);
 	overflow: hidden;
@@ -51,8 +51,8 @@
 	font-family: var(--sapFontFamily);
 	font-size: var(--sapFontSmallSize);
 	font-weight: normal;
-	/* 1.125rem line-height + 2x0.1875rem content padding == the 1.5rem min-height for one line. */
-	line-height: 1.125rem;
+	/* 12px line-height per the Figma / openui5 spec. */
+	line-height: var(--sapFontSmallSize);
 	/* Logical left-in-LTR / right-in-RTL per the Horizon reading-direction rule. */
 	text-align: start;
 	overflow-wrap: break-word;
