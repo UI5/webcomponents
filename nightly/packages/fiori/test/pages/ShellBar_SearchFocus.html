@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8">
+	<title>ShellBar - getSearchButtonDomRef() focus across states</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+	<script data-ui5-config type="application/json">
+		{
+			"rtl": false
+		}
+	</script>
+	<style>
+		body {
+			background-color: var(--sapBackgroundColor);
+			padding: 1rem;
+			font-family: var(--sapFontFamily);
+		}
+		h1, h2, p {
+			color: var(--sapTextColor);
+		}
+		.shellbar-section {
+			margin-bottom: 2.5rem;
+			border: 1px solid var(--sapGroup_ContentBorderColor);
+			padding: 1rem;
+			border-radius: 0.5rem;
+		}
+		.description {
+			background: var(--sapInfobar_Background);
+			padding: 0.75rem;
+			border-radius: 0.25rem;
+			margin: 0.5rem 0 1rem 0;
+		}
+		.narrow {
+			max-width: 280px;
+		}
+		#log {
+			margin-top: 2rem;
+			padding: 1rem;
+			border: 1px solid var(--sapGroup_ContentBorderColor);
+			border-radius: 0.5rem;
+			background: var(--sapGroup_ContentBackground);
+		}
+		#log-content {
+			max-height: 220px;
+			overflow-y: auto;
+			font-family: monospace;
+			font-size: 0.875rem;
+			white-space: pre-wrap;
+			color: var(--sapTextColor);
+		}
+	</style>
+  <script type="module" crossorigin src="/webcomponents/nightly/assets/test/pages/ShellBar_SearchFocus.html-CWwlEg_N.js"></script>
+  <link rel="modulepreload" crossorigin href="/webcomponents/nightly/assets/bundle.esm-D7R3_TOw.js">
+  <link rel="stylesheet" crossorigin href="/webcomponents/nightly/assets/ShellBar-BRTo017q.css">
+</head>
+
+<body>
+	<h1>ShellBar - getSearchButtonDomRef() focus across states</h1>
+	<p>
+		Each section resolves the search button via the public
+		<code>getSearchButtonDomRef()</code> method and focuses it - the same single
+		call a shell AccessKeysHandler uses to restore the search shortcut. No shadow
+		DOM traversal is needed. Press <strong>Alt+F</strong> anywhere to focus the
+		search of section 1 (focus only, the search is not triggered).
+	</p>
+
+	<!-- 1. Collapsed search -->
+	<div class="shellbar-section">
+		<h2>1. Search collapsed</h2>
+		<div class="description">Collapsed search toggle is visible in the bar.</div>
+		<ui5-shellbar id="sb-collapsed" primary-title="Collapsed">
+			<ui5-shellbar-search slot="searchField" collapsed placeholder="Search"></ui5-shellbar-search>
+			<ui5-avatar slot="profile" icon="employee" size="XS"></ui5-avatar>
+		</ui5-shellbar>
+		<ui5-button class="focus-btn" data-target="sb-collapsed">Focus via getSearchButtonDomRef()</ui5-button>
+	</div>
+
+	<!-- 2. Expanded search -->
+	<div class="shellbar-section">
+		<h2>2. Search expanded</h2>
+		<div class="description">Search field is expanded; there is no toggle button, so the search input is resolved and focused. (<code>disable-search-collapse</code> keeps it expanded.)</div>
+		<ui5-shellbar id="sb-expanded" primary-title="Expanded" show-search-field disable-search-collapse>
+			<ui5-shellbar-search slot="searchField" placeholder="Search"></ui5-shellbar-search>
+			<ui5-avatar slot="profile" icon="employee" size="XS"></ui5-avatar>
+		</ui5-shellbar>
+		<ui5-button class="focus-btn" data-target="sb-expanded">Focus via getSearchButtonDomRef()</ui5-button>
+	</div>
+
+	<!-- 3. Collapsed in overflow -->
+	<div class="shellbar-section narrow">
+		<h2>3. Search collapsed in overflow</h2>
+		<div class="description">
+			The bar is narrow, so the search toggle moves into the overflow. The method
+			opens the overflow popover and resolves the search entry inside it.
+		</div>
+		<ui5-shellbar id="sb-overflow" primary-title="Overflow" show-notifications show-product-switch>
+			<ui5-button slot="content">Button 1</ui5-button>
+			<ui5-button slot="content">Button 2</ui5-button>
+			<ui5-button slot="content">Button 3</ui5-button>
+			<ui5-button slot="content">Button 4</ui5-button>
+			<ui5-shellbar-search slot="searchField" placeholder="Search"></ui5-shellbar-search>
+			<ui5-shellbar-item icon="activities" text="Action 1"></ui5-shellbar-item>
+			<ui5-shellbar-item icon="activities" text="Action 2"></ui5-shellbar-item>
+			<ui5-shellbar-item icon="activities" text="Action 3"></ui5-shellbar-item>
+			<ui5-avatar slot="profile" icon="employee" size="XS"></ui5-avatar>
+		</ui5-shellbar>
+		<ui5-button class="focus-btn" data-target="sb-overflow">Focus via getSearchButtonDomRef()</ui5-button>
+	</div>
+
+	<div id="log">
+		<strong>Resolved refs</strong>
+		<div id="log-content"></div>
+	</div>
+
+</body>
+</html>
