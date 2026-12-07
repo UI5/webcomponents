@@ -11,7 +11,8 @@ const internalSchema = require("./schema-internal.json");
 const isVerbose = () => process.env.UI5_VERBOSE === "true";
 
 const validateFn = async () => {
-	const inputFilePath = path.join(process.cwd(), "dist/custom-elements.json");
+	// Load your JSON data from the input file
+	const inputFilePath = path.join(process.cwd(), "dist/custom-elements.json"); // Update with your file path
 	const customManifest = fs.readFileSync(inputFilePath, 'utf8');
 	const inputDataInternal = JSON.parse(customManifest);
 	const devMode = process.env.UI5_CEM_MODE === "dev";
@@ -49,6 +50,7 @@ const validateFn = async () => {
 	const ajv = new Ajv({ allowUnionTypes: true, allError: true })
 	let validate = ajv.compile(internalSchema)
 
+	// Validate the JSON data against the schema
 	if (devMode) {
 		if (validate(inputDataInternal)) {
 			if (isVerbose()) {
@@ -63,6 +65,7 @@ const validateFn = async () => {
 	const inputDataExternal = clearProps(JSON.parse(JSON.stringify(inputDataInternal)));
 	validate = ajv.compile(extenalSchema)
 
+	// Validate the JSON data against the schema
 	if (validate(inputDataExternal)) {
 		if (isVerbose()) {
 			console.log('Custom element manifest is validated successfully');

@@ -7,10 +7,13 @@ import { pathToFileURL } from 'url';
 const main = async argv => {
 	let eslintConfig;
 	if (fs.existsSync(".eslintrc.js")) {
+		// preferred way of custom configuration in root project folder
 		eslintConfig = path.resolve(".eslintrc.js");
 	} else if (fs.existsSync(".eslintrc.cjs")) {
+		// preferred way of custom configuration in root project folder
 		eslintConfig = path.resolve(".eslintrc.cjs");
 	} else {
+		// no custom configuration - use default from tools project
 		eslintConfig = new URL(import.meta.resolve("@ui5/webcomponents-tools/components-package/eslint.js")).pathname;
 	}
 

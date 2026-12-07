@@ -19,6 +19,13 @@ const LIB = path.join(__dirname, `../tools/lib/`);
 
 const viteConfig = `-c "${require.resolve("@ui5/webcomponents-tools/components-package/vite.config.js")}"`;
 
+const options = {
+	internal: {
+		skip_eslint: false,
+	},
+};
+
+
 const scripts = {
 	__ui5envs: {
 		UI5_TS: "true",
@@ -30,7 +37,7 @@ const scripts = {
 		"generated": `ui5nps-script "${LIB}/rimraf/rimraf.js" src/generated`,
 		"dist": `ui5nps-script "${LIB}/rimraf/rimraf.js" dist`,
 	},
-	lint: ``,
+	lint: options.internal?.skip_eslint ? "" : `ui5nps-script "${LIB}eslint/eslint.js"`,
 	generate: "ui5nps clean build.i18n integrate copy generateAssetParameters generateVersionInfo generateOpenUI5Version generateStyles generateFontFace build.jsonImports",
 	prepare: "ui5nps clean build.i18n integrate copy generateAssetParameters generateVersionInfo generateOpenUI5Version generateStyles generateFontFace typescript integrate.no-remaining-require build.jsonImports",
 	typescript: "tsc -b",

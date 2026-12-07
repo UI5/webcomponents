@@ -11,13 +11,19 @@ const amdToES6 = require.resolve("@ui5/webcomponents-tools/lib/amd-to-es6/index.
 const noRequire = require.resolve("@ui5/webcomponents-tools/lib/amd-to-es6/no-remaining-require.js");
 const generateCLDR = path.join(__dirname, "lib/generate-json-imports/cldr.js");
 
+const options = {
+	internal: {
+		skip_eslint: false,
+	},
+};
+
 const scripts = {
 	clean: {
 		"default": "ui5nps clean.generated clean.dist",
 		"generated": `ui5nps-script "${LIB}/rimraf/rimraf.js" src/generated`,
 		"dist": `ui5nps-script "${LIB}/rimraf/rimraf.js" dist`,
 	},
-	lint: ``,
+	lint: options.internal?.skip_eslint ? "" : `ui5nps-script "${LIB}eslint/eslint.js"`,
 	generate: "ui5nps clean copy.used-modules copy.cldr copy.overlay build.amd-to-es6 build.jsonImports",
 	build: {
 		"default": "ui5nps clean copy.used-modules copy.cldr copy.overlay build.amd-to-es6 build.jsonImports build.typescript build.no-remaining-require",

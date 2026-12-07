@@ -12,16 +12,27 @@ const SCRIPT_NAMES = [
 	"package-scripts.mjs"
 ]
 
+/**
+ * Check if verbose mode is enabled via CLI flag or environment variable.
+ * @returns {boolean}
+ */
 function isVerbose() {
 	return process.env.UI5_VERBOSE === "true";
 }
 
+/**
+ * Log a message only in verbose mode.
+ * @param  {...any} args - Arguments to pass to console.log
+ */
 function verboseLog(...args) {
 	if (isVerbose()) {
 		console.log(...args);
 	}
 }
 
+/**
+ * Parser for UI5 package scripts with support for parallel and sequential execution
+ */
 class Parser {
 	scripts;
 	envs;
@@ -44,9 +55,14 @@ class Parser {
 		return new Parser(scripts, envs);
 	}
 
+	/**
+	 * Recursively parses script definitions from package-scripts file
+	 * @param {Object} scripts - Script definitions object
+	 * @param {string} parentKey - Parent key for nested scripts
+	 */
 	parseScripts(scripts = this.scripts, parentKey = "") {
 		for (const [key, value] of Object.entries(scripts)) {
-			if (key === "__ui5envs") continue;
+			if (key === "__ui5envs") continue; // Skip envs key
 
 			if (parentKey && key === "default") {
 				this.parsedScripts.set(parentKey, value);
@@ -64,6 +80,11 @@ class Parser {
 		}
 	}
 
+	/**
+	 * Resolves script commands and determines if they should run in parallel
+	 * @param {string} commandName - Name of the command to resolve
+	 * @returns {Object} Resolved command object with commands array and parallel flag
+	 */
 	resolveScripts(commandName) {
 		if (this.resolvedScripts.has(commandName)) {
 			return this.resolvedScripts.get(commandName);
@@ -79,7 +100,7 @@ class Parser {
 			return this.resolvedScripts.get(commandName);
 		}
 
-		const parts = executableCommand.trim().split(" ").filter(Boolean).slice(1);
+		const parts = executableCommand.trim().split(" ").filter(Boolean).slice(1);  // Remove "ui5nps" or ui5nps-p part
 		const commands = [];
 		for (const part of parts) {
 			if (!this.parsedScripts.has(part)) {
@@ -100,6 +121,10 @@ class Parser {
 		return this.resolvedScripts.get(commandName);
 	}
 
+	/**
+	 * Loads and validates package-scripts file
+	 * @returns {Object} Object containing scripts and environment variables
+	 */
 	static async getScripts() {
 		let packageScriptPath;
 
@@ -111,6 +136,7 @@ class Parser {
 			}
 		}
 
+		// Package-script file should be in the current working directory
 		if (!packageScriptPath) {
 			console.error("No package-scripts.js/cjs/mjs file found in the current directory.");
 			process.exit(1);
@@ -132,6 +158,7 @@ class Parser {
 			envs[key] = String(value);
 		});
 
+		// Package-script should provide default export with scripts object
 		if (envs && typeof envs !== "object") {
 			console.error("No valid 'envs' object found in package-scripts file.");
 			process.exit(1);
@@ -140,6 +167,11 @@ class Parser {
 		return { scripts, envs };
 	}
 
+	/**
+	 * Executes a command or command object (with parallel/sequential support)
+	 * @param {string|Object} command - Command string or command object with commands array
+	 * @returns {Promise} Promise that resolves when command(s) complete
+	 */
 	async executeCommand(command, commandName = "unknown") {
 		if (typeof command === "string" && command) {
 			return new Promise(async (resolve, reject) => {
@@ -189,9 +221,11 @@ class Parser {
 			});
 		} else if (typeof command === "object" && command.commands) {
 			if (command.parallel) {
+				// Execute commands in parallel
 				const promises = command.commands.filter(Boolean).map(cmd => this.executeCommand(cmd, cmd.commandName || commandName));
 				await Promise.all(promises);
 			} else {
+				// Execute commands sequentially
 				for (const cmd of command.commands) {
 					await this.executeCommand(cmd, cmd.commandName || commandName);
 				}
@@ -199,6 +233,11 @@ class Parser {
 		}
 	}
 
+	/**
+	 * Main execution method for a named command
+	 * @param {string} commandName - Name of the command to execute
+	 * @returns {Promise} Promise that resolves when execution completes
+	 */
 	async execute(commandName) {
 		const command = this.resolvedScripts.get(commandName);
 
@@ -210,9 +249,11 @@ class Parser {
 	}
 }
 
+// Basic input validation
 const commands = process.argv.slice(2).filter(arg => arg !== "--verbose" && arg !== "-v");
 const verbose = process.argv.includes("--verbose") || process.argv.includes("-v");
 
+// Set verbose environment variable for child scripts
 if (verbose) {
 	process.env.UI5_VERBOSE = "true";
 }

@@ -1,8 +1,5 @@
 const path = require("path");
 const fs = require("fs");
-const { createRequire } = require("module");
-
-const require2 = createRequire(__filename);
 const LIB = path.join(__dirname, `../lib/`);
 let websiteBaseUrl = "/";
 
@@ -47,7 +44,7 @@ const getScripts = (options) => {
 
 	if (tsOption) {
 		try {
-			require2("typescript");
+			require("typescript");
 		} catch (e) {
 			console.error(`TypeScript is not found. Try to install it by running \`npm install --save-dev typescript\` if you are using npm or by running \`yarn add --dev typescript\` if you are using yarn.`);
 			process.exit(e.code);
@@ -60,7 +57,7 @@ const getScripts = (options) => {
 	} else if (fs.existsSync("vite.config.js")) {
 		viteConfig = "";
 	} else {
-		viteConfig = `-c "${require2.resolve("@ui5/webcomponents-tools/components-package/vite.config.js")}"`;
+		viteConfig = `-c "${require.resolve("@ui5/webcomponents-tools/components-package/vite.config.js")}"`;
 	}
 
 	const getPrepareDefault = () => {
