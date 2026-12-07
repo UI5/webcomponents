@@ -87,6 +87,52 @@ describe("Tooltip", () => {
 		cy.get("#tt").then($el => expect(($el[0] as Tooltip).open, "reopened on second hover").to.equal(true));
 	});
 
+	it("propagates open end-to-end: host popover, inner popover, bubble and events", () => {
+		// Setting `open` must drive the whole chain, not just the property:
+		// host popover (top layer) -> template -> inner ui5-popover -> visible bubble -> events.
+		cy.mount(
+			<>
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt" style="margin:3rem">Open</button>
+				<Tooltip id="tt">End to end</Tooltip>
+			</>
+		);
+
+		cy.get("#tt").then($el => {
+			$el[0].addEventListener("open", cy.stub().as("open"));
+			$el[0].addEventListener("close", cy.stub().as("close"));
+		});
+
+		// --- open ---
+		cy.get("#tt").then($el => (($el[0] as Tooltip).open = true));
+
+		// property reflects
+		cy.get("#tt").should($el => expect(($el[0] as Tooltip).open, "property").to.equal(true));
+		// host popover promoted to the top layer (not display:none)
+		cy.get("#tt").should($el => {
+			expect($el[0].matches(":popover-open"), "host :popover-open").to.equal(true);
+			expect(getComputedStyle($el[0]).display, "host display").to.not.equal("none");
+		});
+		// inner ui5-popover opened
+		cy.get("#tt").shadow().find("[ui5-popover]").should("have.attr", "open");
+		// the visible bubble shows the text
+		cy.get("#tt").shadow().find(".ui5-tooltip-text")
+			.should("be.visible")
+			.and("contain.text", "End to end");
+		// open event fired exactly once
+		cy.get("@open").should("have.been.calledOnce");
+
+		// --- close ---
+		cy.get("#tt").then($el => (($el[0] as Tooltip).open = false));
+
+		cy.get("#tt").should($el => expect(($el[0] as Tooltip).open, "property after close").to.equal(false));
+		cy.get("#tt").should($el => {
+			expect($el[0].matches(":popover-open"), "host :popover-open after close").to.equal(false);
+			expect(getComputedStyle($el[0]).display, "host display after close").to.equal("none");
+		});
+		cy.get("#tt").shadow().find("[ui5-popover]").should("not.have.attr", "open");
+		cy.get("@close").should("have.been.calledOnce");
+	});
+
 	it("removes its top-layer footprint when closed", () => {
 		// setting open=false must retract the host popover from the top layer, not just
 		// flip the inner popover's open attribute; otherwise the closed tooltip
