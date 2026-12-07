@@ -17,6 +17,8 @@
 }
 
 :host([overflow-mode="Scroll"]) #table {
+	container-type: scroll-state;
+	container-name: table-scroll;
 	overflow-x: auto;
 	height: 100%;
 }

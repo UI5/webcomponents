@@ -51,6 +51,7 @@ abstract class TableCellBase extends UI5Element {
 	 *
 	 * When the table's `overflowMode` is `Scroll`,
 	 * it stays visible while the table is scrolled horizontally on viewports at least 600px wide.
+	 * A divider is shown at its inline end only while the table is scrolled away from the inline start.
 	 * On smaller viewports, it scrolls with the other data columns.
 	 *
 	 * **Note:** Only the first data column can be a row header, excluding selection and status columns.

@@ -83,7 +83,7 @@ describe("Table - Row header", () => {
 			.and("have.css", "border-inline-end-width", "0px").and("have.css", "z-index", "auto");
 		cy.get("#row-header-table").invoke("prop", "overflowMode", "Scroll");
 		cy.get("#rh-cell-0-0").should("have.attr", "aria-colindex", "1").and("have.css", "position", "sticky")
-			.and("have.css", "border-inline-end-width", "1px").and("have.css", "z-index", "1");
+			.and("have.css", "border-inline-end-width", "0px").and("have.css", "z-index", "1");
 	});
 
 	it("supports explicitly marked row headers in newly added rows", () => {
@@ -180,6 +180,25 @@ describe("Table - Row header", () => {
 	});
 
 	for (const dir of ["ltr", "rtl"] as const) {
+		it(`shows the row header divider only after horizontal scrolling in ${dir}`, () => {
+			mountTable({ dir, selection: "Multiple", status: true });
+			cy.get("#rh-header-0, #rh-cell-0-0").each($cell => {
+				cy.wrap($cell).should("have.css", "border-inline-end-width", "0px");
+			});
+			cy.get("#row-header-table").shadow().find("#table").scrollTo(dir === "rtl" ? -100 : 100, 0);
+			cy.get("#rh-header-0, #rh-cell-0-0").each($cell => {
+				cy.wrap($cell).should("have.css", "border-inline-end-width", "1px");
+			});
+			cy.get("#row-header-table").shadow().find("#table").scrollTo(0, 0);
+			cy.get("#rh-header-0, #rh-cell-0-0").each($cell => {
+				cy.wrap($cell).should("have.css", "border-inline-end-width", "0px");
+			});
+			cy.get("#row-header-table").invoke("css", "width", "1200px");
+			cy.get("#rh-header-0, #rh-cell-0-0").each($cell => {
+				cy.wrap($cell).should("have.css", "border-inline-end-width", "0px");
+			});
+		});
+
 		it(`disables row header stickiness below 600px and restores it at 600px in ${dir}`, () => {
 			cy.viewport(600, 800);
 			mountTable({ dir, selection: "Multiple", status: true });

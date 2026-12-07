@@ -24,6 +24,7 @@ describe("TableRowBase - Row header focus", () => {
 				</Table>
 			);
 
+			cy.get("[ui5-table]").shadow().find("#table").scrollTo(dir === "rtl" ? -100 : 100, 0);
 			cy.get("#outline-header, #outline-row").each($row => {
 				cy.wrap($row).should("not.have.attr", "_render-dummy-cell");
 				cy.wrap($row).then(() => $row[0].focus());

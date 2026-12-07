@@ -46,8 +46,13 @@ slot {
 	position: var(--_ui5_table_row_header_sticky, sticky);
 	z-index: var(--_ui5_table_row_header_sticky, 1);
 	background-color: var(--_ui5_table_row_header_sticky, inherit);
-	border-inline-end: var(--_ui5_table_row_header_sticky, 1px solid var(--sapList_TableFixedBorderColor));
 	inset-inline-start: var(--_ui5_table_row_header_sticky, var(--_ui5_table_status_width, 0px));
+}
+
+@container table-scroll scroll-state(scrollable: inline-start) {
+	::slotted([ui5-table-cell-base][row-header]:first-of-type) {
+		border-inline-end: var(--_ui5_table_row_header_sticky, 1px solid var(--sapList_TableFixedBorderColor));
+	}
 }
 
 #selection-cell ~ ::slotted([ui5-table-cell-base][row-header]:first-of-type) {
