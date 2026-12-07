@@ -51,6 +51,47 @@ describe("Table - Group Rows", () => {
 		cy.get("#group2").should("contain.text", "Country: France");
 	});
 
+	for (const dir of ["ltr", "rtl"] as const) {
+		it(`keeps group labels visible with a sticky row header in ${dir}`, () => {
+			cy.viewport(600, 800);
+			mountGroupedTable();
+			cy.get("#table").invoke("attr", "dir", dir).invoke("css", "width", "300px")
+				.invoke("prop", "overflowMode", "Scroll");
+			cy.get("#colA").invoke("prop", "rowHeader", true);
+			cy.get("#group1").shadow().find("#group-content").should("have.css", "position", "sticky");
+
+			cy.get<Table>("#table").then($table => {
+				const table = $table[0];
+				const content = table.rows[0].shadowRoot!.querySelector<HTMLElement>("#group-content")!;
+				const initialPosition = content.getBoundingClientRect().left;
+				const nextCell = table.rows[1].cells[1];
+				const initialCellPosition = nextCell.getBoundingClientRect().left;
+				const delta = dir === "rtl" ? -100 : 100;
+				cy.wrap(table._tableElement).scrollTo(delta, 0);
+				cy.wrap(content).should(() => {
+					expect(content.getBoundingClientRect().left).to.be.closeTo(initialPosition, 1);
+					expect(nextCell.getBoundingClientRect().left).to.be.closeTo(initialCellPosition - delta, 1);
+				});
+
+				cy.viewport(599, 800);
+				cy.wrap(content).should("have.css", "position", "static").should(() => {
+					expect(content.getBoundingClientRect().left).to.be.closeTo(initialPosition - delta, 1);
+				});
+				cy.viewport(600, 800);
+				cy.wrap(content).should("have.css", "position", "sticky").should(() => {
+					expect(content.getBoundingClientRect().left).to.be.closeTo(initialPosition, 1);
+				});
+			});
+
+			cy.get("#colA").invoke("prop", "rowHeader", false);
+			cy.get("#group1").shadow().find("#group-content").should("have.css", "position", "static");
+			cy.get("#colA").invoke("prop", "rowHeader", true);
+			cy.get("#group1").shadow().find("#group-content").should("have.css", "position", "sticky");
+			cy.get("#table").invoke("prop", "overflowMode", "Popin");
+			cy.get("#group1").shadow().find("#group-content").should("have.css", "position", "static");
+		});
+	}
+
 	it("should have aria-roledescription on group rows", () => {
 		mountGroupedTable();
 

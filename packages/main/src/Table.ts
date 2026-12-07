@@ -683,6 +683,7 @@ class Table extends UI5Element {
 				"grid-template-columns": this._gridTemplateColumns,
 				"--_ui5_table_row-height": virtualizer ? `${virtualizer.rowHeight}px` : "auto",
 				"--_ui5_table_status_width": headerStatus ? headerStatus._width : "0px",
+				"--_ui5_table_group_header_sticky": this.headerRow[0]?.cells[0]?.rowHeader ? "var(--_ui5_table_row_header_sticky)" : " ",
 				...headerStyleMap,
 			},
 			spacer: {
