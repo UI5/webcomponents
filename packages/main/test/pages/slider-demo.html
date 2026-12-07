@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Slider &amp; Range Slider Demo</title>
+
+	<script data-ui5-config type="application/json">
+		{
+			"language": "EN"
+		}
+	</script>
+
+	<script src="%VITE_BUNDLE_PATH%" type="module"></script>
+
+	<style>
+		body {
+			background-color: var(--sapBackgroundColor);
+			color: var(--sapTextColor);
+			font-family: var(--sapFontFamily, "72", sans-serif);
+			margin: 0;
+			padding: 1rem 2rem 3rem;
+		}
+
+		h1 {
+			font-size: 1.5rem;
+		}
+
+		h2 {
+			font-size: 1.125rem;
+			border-bottom: 1px solid var(--sapGroup_ContentBorderColor, #d9d9d9);
+			padding-bottom: 0.25rem;
+			margin-top: 2rem;
+		}
+
+		.theme-bar {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.5rem;
+			margin-bottom: 1rem;
+		}
+
+		.layout {
+			display: grid;
+			grid-template-columns: minmax(320px, 1fr) minmax(280px, 360px);
+			gap: 2rem;
+			align-items: start;
+		}
+
+		.sliders {
+			display: flex;
+			flex-direction: column;
+			gap: 2.5rem;
+			padding-top: 1rem;
+		}
+
+		.resizable {
+			resize: both;
+			overflow: auto;
+			width: 100%;
+			min-width: 180px;
+			min-height: 80px;
+			padding: 1rem;
+			border: 1px dashed var(--sapField_BorderColor, #89919a);
+			border-radius: 0.5rem;
+			box-sizing: border-box;
+		}
+
+		.resizable ui5-slider,
+		.resizable ui5-range-slider {
+			width: 100%;
+		}
+
+		.stats {
+			white-space: pre-line;
+			font-family: "Courier New", monospace;
+			font-size: 0.85rem;
+			line-height: 1.4;
+			margin: 0.75rem 0 0;
+			color: var(--sapTextColor);
+		}
+
+		.controls {
+			display: flex;
+			flex-direction: column;
+			gap: 1.25rem;
+			background: var(--sapGroup_ContentBackground, #fff);
+			border: 1px solid var(--sapGroup_ContentBorderColor, #d9d9d9);
+			border-radius: 0.5rem;
+			padding: 1rem 1.25rem;
+		}
+
+		fieldset {
+			border: 1px solid var(--sapGroup_ContentBorderColor, #d9d9d9);
+			border-radius: 0.5rem;
+			margin: 0;
+			padding: 0.75rem 1rem 1rem;
+		}
+
+		legend {
+			font-weight: bold;
+			padding: 0 0.4rem;
+		}
+
+		.field {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 0.75rem;
+			margin-top: 0.75rem;
+		}
+
+		.field:first-of-type {
+			margin-top: 0;
+		}
+
+		.field label {
+			flex: 0 0 auto;
+		}
+
+		.field ui5-step-input {
+			flex: 1 1 auto;
+			max-width: 160px;
+		}
+
+		@media (max-width: 760px) {
+			.layout {
+				grid-template-columns: 1fr;
+			}
+		}
+	</style>
+</head>
+
+<body>
+	<h1>Slider &amp; Range Slider Playground</h1>
+
+	<div class="theme-bar" id="themeBar">
+		<ui5-button data-theme="sap_horizon" design="Emphasized">Horizon</ui5-button>
+		<ui5-button data-theme="sap_horizon_dark">Horizon Dark</ui5-button>
+		<ui5-button data-theme="sap_horizon_hcb">Horizon HC Black</ui5-button>
+		<ui5-button data-theme="sap_horizon_hcw">Horizon HC White</ui5-button>
+		<ui5-button data-theme="sap_fiori_3">Fiori 3</ui5-button>
+		<ui5-button data-theme="sap_fiori_3_dark">Fiori 3 Dark</ui5-button>
+		<ui5-button data-theme="sap_fiori_3_hcb">Fiori 3 HC Black</ui5-button>
+		<ui5-button data-theme="sap_fiori_3_hcw">Fiori 3 HC White</ui5-button>
+	</div>
+
+	<div class="theme-bar">
+		<ui5-button id="refreshBtn">↻ Refresh (keep settings)</ui5-button>
+	</div>
+
+	<div class="layout">
+		<div class="sliders">
+			<div>
+				<h2>ui5-slider</h2>
+				<div class="resizable">
+					<ui5-slider
+						id="slider"
+						min="0"
+						max="100"
+						step="1"
+						value="20"
+						label-interval="1"
+						show-tickmarks
+					></ui5-slider>
+				</div>
+				<p class="stats" id="sliderStats"></p>
+			</div>
+
+			<div>
+				<h2>ui5-range-slider</h2>
+				<div class="resizable">
+					<ui5-range-slider
+						id="rangeSlider"
+						min="0"
+						max="100"
+						step="1"
+						start-value="20"
+						end-value="60"
+						label-interval="1"
+						show-tickmarks
+					></ui5-range-slider>
+				</div>
+				<p class="stats" id="rangeStats"></p>
+			</div>
+		</div>
+
+		<div class="controls">
+			<fieldset>
+				<legend>Shared properties</legend>
+				<div class="field">
+					<label for="minInput">min</label>
+					<ui5-step-input id="minInput" value="0"></ui5-step-input>
+				</div>
+				<div class="field">
+					<label for="maxInput">max</label>
+					<ui5-step-input id="maxInput" value="100"></ui5-step-input>
+				</div>
+				<div class="field">
+					<label for="stepInput">step</label>
+					<ui5-step-input id="stepInput" value="1" min="0"></ui5-step-input>
+				</div>
+				<div class="field">
+					<label for="labelIntervalInput">labelInterval</label>
+					<ui5-step-input id="labelIntervalInput" value="1" min="0"></ui5-step-input>
+				</div>
+				<div class="field">
+					<label for="showTooltipCb">showTooltip</label>
+					<ui5-checkbox id="showTooltipCb"></ui5-checkbox>
+				</div>
+				<div class="field">
+					<label for="showTickmarksCb">showTickmarks</label>
+					<ui5-checkbox id="showTickmarksCb" checked></ui5-checkbox>
+				</div>
+			</fieldset>
+
+			<fieldset>
+				<legend>Slider only</legend>
+				<div class="field">
+					<label for="valueInput">value</label>
+					<ui5-step-input id="valueInput" value="20"></ui5-step-input>
+				</div>
+			</fieldset>
+
+			<fieldset>
+				<legend>Range Slider only</legend>
+				<div class="field">
+					<label for="startValueInput">startValue</label>
+					<ui5-step-input id="startValueInput" value="20"></ui5-step-input>
+				</div>
+				<div class="field">
+					<label for="endValueInput">endValue</label>
+					<ui5-step-input id="endValueInput" value="60"></ui5-step-input>
+				</div>
+			</fieldset>
+		</div>
+	</div>
+
+	<script>
+		const slider = document.getElementById("slider");
+		const rangeSlider = document.getElementById("rangeSlider");
+
+		let currentTheme = "sap_horizon";
+
+		// --- Theme switching ---
+		document.getElementById("themeBar").addEventListener("click", async e => {
+			const btn = e.target.closest("[data-theme]");
+			if (!btn) {
+				return;
+			}
+			currentTheme = btn.dataset.theme;
+			await window["sap-ui-webcomponents-bundle"].configuration.setTheme(currentTheme);
+			document.body.setAttribute("sap-ui-theme", currentTheme);
+			// Reflect the active theme on the buttons.
+			document.querySelectorAll("#themeBar [data-theme]").forEach(b => {
+				b.design = b === btn ? "Emphasized" : "Default";
+			});
+		});
+
+		// --- Helpers ---
+		// Guards against the echo loop: writing a value back into a step input
+		// (when the user drags a slider) must not re-trigger a write to the slider.
+		let syncing = false;
+
+		// Wire a ui5-step-input so its numeric value is applied to one or both
+		// sliders as the user types / steps.
+		const bindNumber = (inputId, targets, prop) => {
+			const input = document.getElementById(inputId);
+			const apply = () => {
+				if (syncing) {
+					return;
+				}
+				const num = parseFloat(input.value);
+				if (Number.isNaN(num)) {
+					return;
+				}
+				targets.forEach(t => {
+					// Only write when the value actually changed, so we don't
+					// force a redundant re-render of the slider.
+					if (t && t[prop] !== num) {
+						t[prop] = num;
+					}
+				});
+			};
+			input.addEventListener("change", apply);
+			input.addEventListener("input", apply);
+		};
+
+		// Wire a ui5-checkbox so its checked state toggles a boolean property.
+		const bindBoolean = (checkboxId, targets, prop) => {
+			const cb = document.getElementById(checkboxId);
+			cb.addEventListener("change", () => {
+				targets.forEach(t => {
+					if (t) {
+						t[prop] = cb.checked;
+					}
+				});
+			});
+		};
+
+		// Reflect a slider value back into a step input without echoing it
+		// straight back onto the slider.
+		const syncInput = (inputId, value) => {
+			syncing = true;
+			document.getElementById(inputId).value = value;
+			syncing = false;
+		};
+
+		// --- Shared properties (apply to both sliders) ---
+		const both = [slider, rangeSlider];
+		bindNumber("minInput", both, "min");
+		bindNumber("maxInput", both, "max");
+		bindNumber("stepInput", both, "step");
+		bindNumber("labelIntervalInput", both, "labelInterval");
+		bindBoolean("showTooltipCb", both, "showTooltip");
+		bindBoolean("showTickmarksCb", both, "showTickmarks");
+
+		// --- Slider-only ---
+		bindNumber("valueInput", [slider], "value");
+
+		// --- Range-slider-only ---
+		bindNumber("startValueInput", [rangeSlider], "startValue");
+		bindNumber("endValueInput", [rangeSlider], "endValue");
+
+		// Keep the "value / startValue / endValue" inputs in sync when the user
+		// drags the slider handles directly.
+		slider.addEventListener("input", () => {
+			syncInput("valueInput", slider.value);
+		});
+		rangeSlider.addEventListener("input", () => {
+			syncInput("startValueInput", rangeSlider.startValue);
+			syncInput("endValueInput", rangeSlider.endValue);
+		});
+
+		// --- Refresh while keeping the selected parameters ---
+		// Snapshot the live state into sessionStorage, then reload the page.
+		// The snapshot is re-applied on load (see restoreState below).
+		const STORAGE_KEY = "slider-demo-state";
+
+		const collectState = () => ({
+			min: slider.min,
+			max: slider.max,
+			step: slider.step,
+			labelInterval: slider.labelInterval,
+			showTooltip: slider.showTooltip,
+			showTickmarks: slider.showTickmarks,
+			value: slider.value,
+			startValue: rangeSlider.startValue,
+			endValue: rangeSlider.endValue,
+			theme: currentTheme,
+		});
+
+		document.getElementById("refreshBtn").addEventListener("click", () => {
+			sessionStorage.setItem(STORAGE_KEY, JSON.stringify(collectState()));
+			location.reload();
+		});
+
+		const restoreState = async () => {
+			const raw = sessionStorage.getItem(STORAGE_KEY);
+			if (!raw) {
+				return;
+			}
+			const s = JSON.parse(raw);
+
+			// Restore the control panel so the inputs reflect the values.
+			syncInput("minInput", s.min);
+			syncInput("maxInput", s.max);
+			syncInput("stepInput", s.step);
+			syncInput("labelIntervalInput", s.labelInterval);
+			syncInput("valueInput", s.value);
+			syncInput("startValueInput", s.startValue);
+			syncInput("endValueInput", s.endValue);
+			document.getElementById("showTooltipCb").checked = s.showTooltip;
+			document.getElementById("showTickmarksCb").checked = s.showTickmarks;
+
+			// Restore the slider/range-slider properties.
+			Object.assign(slider, {
+				min: s.min, max: s.max, step: s.step, labelInterval: s.labelInterval,
+				showTooltip: s.showTooltip, showTickmarks: s.showTickmarks, value: s.value,
+			});
+			Object.assign(rangeSlider, {
+				min: s.min, max: s.max, step: s.step, labelInterval: s.labelInterval,
+				showTooltip: s.showTooltip, showTickmarks: s.showTickmarks,
+				startValue: s.startValue, endValue: s.endValue,
+			});
+
+			// Restore the theme.
+			if (s.theme && s.theme !== currentTheme) {
+				currentTheme = s.theme;
+				await window["sap-ui-webcomponents-bundle"].configuration.setTheme(s.theme);
+				document.body.setAttribute("sap-ui-theme", s.theme);
+				document.querySelectorAll("#themeBar [data-theme]").forEach(b => {
+					b.design = b.dataset.theme === s.theme ? "Emphasized" : "Default";
+				});
+			}
+		};
+
+		// --- Style the tickmark labels (they live in shadow DOM) ---
+		// The label lives two shadow roots deep:
+		//   ui5-slider  ->  ui5-slider-scale (element)  ->  its shadowRoot  ->  .ui5-slider-scale-tickmark-label
+		// Regular page CSS can't cross the boundary, so we push a constructed
+		// stylesheet onto the scale's shadowRoot.adoptedStyleSheets. This is
+		// independent of the component's own rendered DOM, so it survives
+		// re-renders (theme change, tickmark toggle, etc.).
+		const TICKMARK_LABEL_CSS = `
+			.ui5-slider-scale-tickmark-label {
+				box-sizing: border-box;
+				border: 1px solid pink;
+			}
+		`;
+
+		const applyScaleStyle = sliderEl => {
+			const scale = sliderEl.shadowRoot && sliderEl.shadowRoot.querySelector("ui5-slider-scale");
+			if (!scale || !scale.shadowRoot) {
+				return false; // not rendered yet
+			}
+			if (scale._tickmarkLabelStyled) {
+				return true; // already injected
+			}
+			const sheet = new CSSStyleSheet();
+			sheet.replaceSync(TICKMARK_LABEL_CSS);
+			scale.shadowRoot.adoptedStyleSheets = [...scale.shadowRoot.adoptedStyleSheets, sheet];
+			scale._tickmarkLabelStyled = true;
+			return true;
+		};
+
+		// --- Tickmark container stats (shown in the paragraph under each slider) ---
+		// Resolve the .ui5-slider-scale-tickmarks-container inside the scale's shadow root.
+		const getTickmarksContainer = sliderEl => {
+			const scale = sliderEl.shadowRoot && sliderEl.shadowRoot.querySelector("ui5-slider-scale");
+			return scale && scale.shadowRoot && scale.shadowRoot.querySelector(".ui5-slider-scale-tickmarks-container");
+		};
+
+		const updateStats = (sliderEl, pEl) => {
+			const container = getTickmarksContainer(sliderEl);
+			if (!container) {
+				pEl.textContent = "Tickmarks container not found (enable showTickmarks).";
+				return;
+			}
+			const width = container.getBoundingClientRect().width;
+			const numLabels = container.querySelectorAll(".ui5-slider-scale-tickmark-label").length;
+			const tickmarks = container.querySelectorAll(".ui5-slider-scale-tickmark");
+			const tickmarkWidth = tickmarks.length ? width / tickmarks.length : 0;
+			pEl.textContent =
+				`Container width: ${width.toFixed(2)}px\n` +
+				`Num labels: ${numLabels}\n` +
+				`Num tickmarks: ${tickmarks.length}\n` +
+				`Single tickmark width: ${tickmarkWidth.toFixed(2)}px`;
+		};
+
+		// Wire observers so the stats refresh on resize (ResizeObserver, which
+		// also fires once on observe -> covers initial load/reload) and whenever
+		// the tickmarks re-render, e.g. after a min/max/step change (MutationObserver).
+		const setupStats = (sliderEl, pEl) => {
+			const container = getTickmarksContainer(sliderEl);
+			if (!container) {
+				return false; // not rendered yet
+			}
+			if (container._statsObserved) {
+				return true;
+			}
+			const refresh = () => updateStats(sliderEl, pEl);
+			new ResizeObserver(refresh).observe(container);
+			new MutationObserver(refresh).observe(container, { childList: true, subtree: true });
+			window.addEventListener("resize", refresh);
+			container._statsObserved = true;
+			refresh();
+			return true;
+		};
+
+		const sliderStats = document.getElementById("sliderStats");
+		const rangeStats = document.getElementById("rangeStats");
+
+		// Apply the shadow-DOM styling and set up the stats once the scales exist.
+		// The scale's shadow DOM renders a tick after the slider upgrades, so retry
+		// across a few frames until both sliders are ready.
+		const initScaleEnhancements = () => {
+			let tries = 0;
+			const run = () => {
+				const done =
+					applyScaleStyle(slider) & applyScaleStyle(rangeSlider) &
+					setupStats(slider, sliderStats) & setupStats(rangeSlider, rangeStats);
+				if (!done && tries++ < 30) {
+					requestAnimationFrame(run);
+				}
+			};
+			run();
+		};
+
+		// Wait for the custom elements to upgrade before writing properties,
+		// otherwise the assignments would be shadowed on the raw elements.
+		Promise.all([
+			customElements.whenDefined("ui5-slider"),
+			customElements.whenDefined("ui5-range-slider"),
+			customElements.whenDefined("ui5-step-input"),
+			customElements.whenDefined("ui5-checkbox"),
+		]).then(() => {
+			initScaleEnhancements();
+			return restoreState();
+		});
+	</script>
+</body>
+
+</html>

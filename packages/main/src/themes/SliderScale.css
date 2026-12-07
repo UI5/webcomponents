@@ -49,6 +49,8 @@
 	font-size: var(--sapFontSmallSize);
 	color: var(--sapContent_LabelColor);
 	white-space: nowrap;
+	box-sizing: border-box;
+	border: solid 1px pink;
 }
 
 .ui5-slider-scale-progress {
