@@ -9,7 +9,7 @@ export default function TooltipTemplate(this: Tooltip) {
 			placement={this.placement}
 			horizontalAlign={this.horizontalAlign}
 			verticalAlign={this.verticalAlign}
-			open={this._open}
+			open={this.open}
 			preventInitialFocus={true}
 			preventFocusTrap={true}
 			preventFocusRestore={true}

@@ -6,7 +6,7 @@ import Tooltip from "../../../src/Tooltip.js";
 const THEMES = ["sap_horizon", "sap_horizon_dark", "sap_horizon_hcb", "sap_horizon_hcw"] as const;
 
 const openBubble = () => {
-	cy.get("#tt").then($el => ($el[0] as Tooltip).openTooltip());
+	cy.get("#tt").then($el => ($el[0] as Tooltip).open = true);
 	cy.get("#tt").shadow().find("[ui5-popover]").should("have.attr", "open");
 };
 

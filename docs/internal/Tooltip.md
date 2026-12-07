@@ -27,14 +27,16 @@ HTML. UI5 components wire all three parts internally and expose a simple propert
 | Member | Default | Notes |
 |---|---|---|
 | child text | — | the text and the `aria-describedby` source |
-| `placement` | `Top` | `Top` / `Bottom` / `Start` / `End` |
-| `horizontalAlign` | `Center` | popover horizontal alignment |
+| `placement` | `Bottom` | `Top` / `Bottom` / `Start` / `End` |
+| `horizontalAlign` | `Center` | horizontal alignment for `Top` / `Bottom` placements |
+| `verticalAlign` | `Center` | vertical alignment for `Start` / `End` placements |
 | `preventOnTouch` | `false` | opt out of the touch long-press (e.g. links keep their native menu) |
-| `openTooltip()` / `closeTooltip()` / `isOpen()` | — | imperative control |
+| `open` | `false` | boolean property; set `true`/`false` to show/hide, read for state (like `ui5-popover`) |
+| `open` / `close` events | — | fired after the tooltip opens / closes |
 
-Opens on hover, keyboard focus and long-press; closes on Escape, activation, or when
-the pointer/focus leaves. The open/close delay is a fixed 500ms; touch and Escape act
-immediately.
+Opens on hover, keyboard focus and long-press; closes on Escape, activation, page
+scroll, or when the pointer/focus leaves. The open/close delay is a fixed 500ms; touch
+and Escape act immediately.
 
 ## How it works
 
@@ -76,25 +78,11 @@ content, a `placement` enum, a fixed internal delay rather than a public propert
 `role="tooltip"` with the text as the description, and "blur closes immediately". Vaadin
 is the closest peer — a real `<vaadin-tooltip>` associated by id.
 
-## Migration surface (native `title` today)
+## Scope
 
-Shipping is staged: the `<ui5-tooltip>` primitive first, then replacing native `title`
-across components. Roughly 37 components render a native `title` today and will migrate:
-
-- **~21 expose a public `tooltip` property** (e.g. `ui5-button`, `ui5-link`,
-  `ui5-select`, `ui5-switch`, `ui5-menu-item`, list/tree items, SideNavigation items).
-  All realize it as a native `title` today.
-- **~16 have no `tooltip` property** but render a native `title` directly (e.g.
-  `ui5-icon`, `ui5-tag`, `ui5-calendar`/`ui5-daypicker`, `ui5-dialog`/`ui5-popover`
-  resize handle, `ui5-busy-indicator`, `ui5-shellbar`, `ui5-user-menu`).
-- Most are **interactive**; a handful are non-interactive/display-only
-  (`ui5-avatar-badge`, `ui5-busy-indicator`, `ui5-user-menu`, `ui5-color-palette-item`),
-  with `ui5-icon` and `ui5-tag` interactive only in a specific mode.
-
-Non-interactive hosts need the closest review when migrating: their accessible name
-often already equals the tooltip text, so adding `aria-describedby` would
-double-announce. Such hosts set `data-ui5-has-tooltip` for the gesture but keep their
-existing ARIA instead.
-
-A raw native `title` an author writes on a UI5 host is left to the browser — not
-hijacked or suppressed.
+This covers the `<ui5-tooltip>` primitive itself (component, eventing, accessibility).
+Replacing the native `title` across existing components is staged as a separate
+follow-up: those components set `data-ui5-has-tooltip` for the gesture and keep their
+existing ARIA where the accessible name already equals the tooltip text (so it is not
+announced twice). A raw native `title` an author writes on a UI5 host is left to the
+browser — not hijacked or suppressed.
