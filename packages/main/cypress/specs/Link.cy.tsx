@@ -200,7 +200,7 @@ describe("General API", () => {
 			.shadow()
 			.find("[ui5-tooltip]")
 			.should($tooltip => {
-				expect(($tooltip[0] as Tooltip).isOpen()).to.equal(true);
+				expect(($tooltip[0] as Tooltip).open).to.equal(true);
 			});
 	});
 
