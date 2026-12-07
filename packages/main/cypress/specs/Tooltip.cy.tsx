@@ -14,7 +14,7 @@ describe("Tooltip", () => {
 
 		cy.get("[data-ui5-has-tooltip='tt']").trigger("mouseover");
 		cy.tick(500);
-		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "open after hover").to.equal(true));
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).open, "open after hover").to.equal(true));
 
 		// Mouseout whose coordinates land on the opener (the spurious top-layer one).
 		cy.get("[data-ui5-has-tooltip='tt']").then($btn => {
@@ -28,7 +28,7 @@ describe("Tooltip", () => {
 		});
 		cy.tick(500);
 		// Assert synchronously — a retrying attribute check would be satisfied by the flicker's reopen.
-		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "still open after spurious mouseout").to.equal(true));
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).open, "still open after spurious mouseout").to.equal(true));
 	});
 
 	it("closes when the pointer genuinely leaves the opener", () => {
@@ -55,7 +55,7 @@ describe("Tooltip", () => {
 			}));
 		});
 		cy.tick(500);
-		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "closed after genuine leave").to.equal(false));
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).open, "closed after genuine leave").to.equal(false));
 	});
 
 	it("reopens on a second hover after the first hover closes", () => {
@@ -79,16 +79,16 @@ describe("Tooltip", () => {
 			}));
 		});
 		cy.tick(500);
-		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "closed after leave").to.equal(false));
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).open, "closed after leave").to.equal(false));
 
 		// Second hover must open it again.
 		cy.get("[data-ui5-has-tooltip='tt']").trigger("mouseover");
 		cy.tick(500);
-		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "reopened on second hover").to.equal(true));
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).open, "reopened on second hover").to.equal(true));
 	});
 
 	it("removes its top-layer footprint when closed", () => {
-		// closeTooltip must retract the host popover from the top layer, not just
+		// setting open=false must retract the host popover from the top layer, not just
 		// flip the inner popover's open attribute; otherwise the closed tooltip
 		// keeps a display:block footprint over the page.
 		cy.mount(
@@ -100,11 +100,11 @@ describe("Tooltip", () => {
 
 		cy.get("#tt").then($el => {
 			const tt = $el[0] as Tooltip;
-			tt.openTooltip();
-			expect(tt.matches(":popover-open"), "host open after openTooltip").to.equal(true);
-			tt.closeTooltip();
-			expect(tt.matches(":popover-open"), "host open after closeTooltip").to.equal(false);
-			expect(getComputedStyle(tt).display, "host display after closeTooltip").to.equal("none");
+			tt.open = true;
+			expect(tt.matches(":popover-open"), "host open after open=true").to.equal(true);
+			tt.open = false;
+			expect(tt.matches(":popover-open"), "host open after open=false").to.equal(false);
+			expect(getComputedStyle(tt).display, "host display after open=false").to.equal("none");
 		});
 	});
 
@@ -122,11 +122,11 @@ describe("Tooltip", () => {
 		cy.get("[data-ui5-has-tooltip='tt']").trigger("mouseover");
 		cy.tick(50);
 		cy.get("#tt").then($el => {
-			expect(($el[0] as Tooltip).isOpen(), "open after a 50ms partial tick").to.equal(false);
+			expect(($el[0] as Tooltip).open, "open after a 50ms partial tick").to.equal(false);
 		});
 		cy.tick(450);
 		cy.get("#tt").then($el => {
-			expect(($el[0] as Tooltip).isOpen(), "open after the full delay").to.equal(true);
+			expect(($el[0] as Tooltip).open, "open after the full delay").to.equal(true);
 		});
 	});
 
@@ -139,7 +139,7 @@ describe("Tooltip", () => {
 		);
 
 		cy.get("#tt").then($el => {
-			($el[0] as Tooltip).openTooltip();
+			($el[0] as Tooltip).open = true;
 		});
 
 		cy.get("#tt").shadow().find(".ui5-tooltip-text").should("contain.text", "Hello world");
@@ -155,14 +155,14 @@ describe("Tooltip", () => {
 			</>
 		);
 
-		cy.get("#tt").then($el => ($el[0] as Tooltip).openTooltip());
+		cy.get("#tt").then($el => ($el[0] as Tooltip).open = true);
 		cy.get("#tt").shadow().find(".ui5-tooltip-text").should("have.text", "Initial");
 
 		cy.get("#tt").then($el => { $el[0].textContent = "Edited live"; });
 		cy.get("#tt").shadow().find(".ui5-tooltip-text").should("have.text", "Edited live");
 	});
 
-	it("closeTooltip hides the popover and isOpen reflects state", () => {
+	it("open=false hides the popover and open reflects state", () => {
 		cy.mount(
 			<>
 				<button data-ui5-has-tooltip="tt" aria-describedby="tt">Open</button>
@@ -172,20 +172,72 @@ describe("Tooltip", () => {
 
 		cy.get("#tt").then($el => {
 			const tt = $el[0] as Tooltip;
-			expect(tt.isOpen()).to.equal(false);
-			tt.openTooltip();
-			expect(tt.isOpen()).to.equal(true);
+			expect(tt.open).to.equal(false);
+			tt.open = true;
+			expect(tt.open).to.equal(true);
 		});
 
 		cy.get("#tt").shadow().find("[ui5-popover]").should("have.attr", "open");
 
 		cy.get("#tt").then($el => {
 			const tt = $el[0] as Tooltip;
-			tt.closeTooltip();
-			expect(tt.isOpen()).to.equal(false);
+			tt.open = false;
+			expect(tt.open).to.equal(false);
 		});
 
 		cy.get("#tt").shadow().find("[ui5-popover]").should("not.have.attr", "open");
+	});
+
+	it("fires the open event after it opens", () => {
+		cy.mount(
+			<>
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt">Open</button>
+				<Tooltip id="tt">Hello world</Tooltip>
+			</>
+		);
+
+		cy.get("#tt").then($el => {
+			$el[0].addEventListener("open", cy.stub().as("open"));
+			($el[0] as Tooltip).open = true;
+		});
+		cy.get("@open").should("have.been.calledOnce");
+	});
+
+	it("fires the close event after it closes", () => {
+		cy.mount(
+			<>
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt">Open</button>
+				<Tooltip id="tt">Hello world</Tooltip>
+			</>
+		);
+
+		cy.get("#tt").then($el => {
+			($el[0] as Tooltip).open = true;
+		});
+		cy.get("#tt").shadow().find("[ui5-popover]").should("have.attr", "open");
+		cy.get("#tt").then($el => {
+			$el[0].addEventListener("close", cy.stub().as("close"));
+			($el[0] as Tooltip).open = false;
+		});
+		cy.get("@close").should("have.been.calledOnce");
+	});
+
+	it("stays closed (and fires no open event) when there is no text content", () => {
+		cy.mount(
+			<>
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt">Open</button>
+				<Tooltip id="tt"></Tooltip>
+			</>
+		);
+
+		cy.get("#tt").then($el => {
+			$el[0].addEventListener("open", cy.stub().as("open"));
+			($el[0] as Tooltip).open = true;
+			expect(($el[0] as Tooltip).open).to.equal(false);
+		});
+
+		cy.get("#tt").shadow().find("[ui5-popover]").should("not.have.attr", "open");
+		cy.get("@open").should("not.have.been.called");
 	});
 
 	it("sets role=tooltip on its host so aria-describedby targets a valid node", () => {
@@ -230,27 +282,11 @@ describe("Tooltip", () => {
 		);
 		cy.get("#tt").then($el => {
 			const tt = $el[0] as Tooltip;
-			tt.openTooltip();
-			tt.openTooltip(); // must not throw InvalidStateError
-			expect(tt.isOpen()).to.equal(true);
+			tt.open = true;
+			tt.open = true; // must not throw InvalidStateError
+			expect(tt.open).to.equal(true);
 		});
 		cy.get("#tt").shadow().find("[ui5-popover]").should("have.attr", "open");
-	});
-
-	it("stays closed when there is no text content", () => {
-		cy.mount(
-			<>
-				<button data-ui5-has-tooltip="tt" aria-describedby="tt">Open</button>
-				<Tooltip id="tt"></Tooltip>
-			</>
-		);
-
-		cy.get("#tt").then($el => {
-			($el[0] as Tooltip).openTooltip();
-			expect(($el[0] as Tooltip).isOpen()).to.equal(false);
-		});
-
-		cy.get("#tt").shadow().find("[ui5-popover]").should("not.have.attr", "open");
 	});
 
 	it("opens on hover over the opener after the internal delay", () => {
@@ -278,7 +314,7 @@ describe("Tooltip", () => {
 			</>
 		);
 
-		cy.get("#tt").then($el => ($el[0] as Tooltip).openTooltip());
+		cy.get("#tt").then($el => ($el[0] as Tooltip).open = true);
 		cy.get("#tt").shadow().find("[ui5-popover]").should("have.attr", "open");
 
 		cy.get("body").trigger("keydown", { key: "Escape" });
@@ -363,7 +399,7 @@ describe("Tooltip", () => {
 			</>
 		);
 
-		cy.get("#tt").then($el => ($el[0] as Tooltip).openTooltip());
+		cy.get("#tt").then($el => ($el[0] as Tooltip).open = true);
 		cy.get("#tt").shadow().find("[ui5-popover]").should("have.attr", "open");
 		cy.get("#tt").shadow().find("[ui5-popover]").should("have.prop", "preventFocusRestore", true);
 	});
@@ -378,7 +414,7 @@ describe("Tooltip", () => {
 			</>
 		);
 
-		cy.get("#tt").then($el => ($el[0] as Tooltip).openTooltip());
+		cy.get("#tt").then($el => ($el[0] as Tooltip).open = true);
 		cy.get("#tt").shadow().find("[ui5-popover]")
 			.shadow()
 			.find("[data-ui5-focus-trap]")
@@ -386,7 +422,7 @@ describe("Tooltip", () => {
 	});
 
 	it("resets open state when removed from the DOM while open", () => {
-		// A detach while open must not leave the inner popover rendered open; isOpen
+		// A detach while open must not leave the inner popover rendered open; open
 		// reflects the reset so a re-inserted instance starts closed.
 		cy.mount(
 			<div id="host">
@@ -396,15 +432,15 @@ describe("Tooltip", () => {
 		);
 
 		cy.get("#tt").then($el => {
-			($el[0] as Tooltip).openTooltip();
-			expect(($el[0] as Tooltip).isOpen()).to.equal(true);
+			($el[0] as Tooltip).open = true;
+			expect(($el[0] as Tooltip).open).to.equal(true);
 		});
 
 		// Remove the tooltip from the DOM while it is open.
 		cy.get("#tt").then($el => {
 			const tt = $el[0] as Tooltip;
 			tt.remove();
-			expect(tt.isOpen()).to.equal(false);
+			expect(tt.open).to.equal(false);
 		});
 	});
 
@@ -418,7 +454,7 @@ describe("Tooltip", () => {
 			</>
 		);
 
-		cy.get("#tt").then($el => ($el[0] as Tooltip).openTooltip());
+		cy.get("#tt").then($el => ($el[0] as Tooltip).open = true);
 
 		cy.get("#tt").shadow().find("[ui5-popover]").then($pop => {
 			expect(getComputedStyle($pop[0]).pointerEvents, "popover pointer-events").to.equal("auto");
@@ -440,7 +476,7 @@ describe("Tooltip", () => {
 
 		cy.get("[data-ui5-has-tooltip='tt']").trigger("mouseover");
 		cy.tick(500);
-		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "open after hover").to.equal(true));
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).open, "open after hover").to.equal(true));
 
 		// Mouseout off the opener toward the bubble (relatedTarget = the tooltip).
 		cy.get("[data-ui5-has-tooltip='tt']").then($btn => {
@@ -455,7 +491,7 @@ describe("Tooltip", () => {
 			});
 		});
 		cy.tick(500);
-		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "still open after moving onto bubble").to.equal(true));
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).open, "still open after moving onto bubble").to.equal(true));
 	});
 
 	it("closes after the pointer leaves the bubble", () => {
@@ -468,8 +504,8 @@ describe("Tooltip", () => {
 			</>
 		);
 
-		cy.get("#tt").then($el => ($el[0] as Tooltip).openTooltip());
-		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen()).to.equal(true));
+		cy.get("#tt").then($el => ($el[0] as Tooltip).open = true);
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).open).to.equal(true));
 
 		// A mouseout originating from the bubble, leaving to the body, closes it.
 		cy.get("#tt").shadow().find(".ui5-tooltip-text").then($txt => {
@@ -482,7 +518,7 @@ describe("Tooltip", () => {
 			}));
 		});
 		cy.tick(500);
-		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "closed after leaving the bubble").to.equal(false));
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).open, "closed after leaving the bubble").to.equal(false));
 	});
 
 	it("does not open on touch long-press when preventOnTouch is set", () => {
@@ -498,7 +534,7 @@ describe("Tooltip", () => {
 
 		cy.get("[data-ui5-has-tooltip='tt']").trigger("touchstart");
 		cy.tick(500);
-		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "stays closed on long-press").to.equal(false));
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).open, "stays closed on long-press").to.equal(false));
 	});
 
 	it("opens on touch long-press by default", () => {
@@ -513,7 +549,7 @@ describe("Tooltip", () => {
 
 		cy.get("[data-ui5-has-tooltip='tt']").trigger("touchstart");
 		cy.tick(500);
-		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "open after long-press").to.equal(true));
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).open, "open after long-press").to.equal(true));
 	});
 
 	it("clamps the tooltip text width to the viewport", () => {
@@ -527,7 +563,7 @@ describe("Tooltip", () => {
 			</>
 		);
 
-		cy.get("#tt").then($el => ($el[0] as Tooltip).openTooltip());
+		cy.get("#tt").then($el => ($el[0] as Tooltip).open = true);
 		cy.get("#tt").shadow().find(".ui5-tooltip-text").then($txt => {
 			const width = $txt[0].getBoundingClientRect().width;
 			expect(width, "text width within viewport").to.be.lessThan(window.innerWidth);
@@ -546,7 +582,7 @@ describe("Tooltip", () => {
 			</>
 		);
 
-		cy.get("#tt").then($el => ($el[0] as Tooltip).openTooltip());
+		cy.get("#tt").then($el => ($el[0] as Tooltip).open = true);
 		cy.get("#tt").shadow().find("[ui5-popover]").should("have.attr", "open");
 		cy.get("#tt").shadow().find(".ui5-tooltip-popover").then($pop => {
 			const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize);
@@ -570,7 +606,7 @@ describe("Tooltip", () => {
 			</>
 		);
 
-		cy.get("#tt").then($el => ($el[0] as Tooltip).openTooltip());
+		cy.get("#tt").then($el => ($el[0] as Tooltip).open = true);
 		cy.get("#tt").shadow().find("[ui5-popover]").should("have.attr", "open");
 		// The component applies the clamp on the popover's open event; poll for it.
 		cy.get("#tt").shadow().find(".ui5-tooltip-text").should($txt => {
@@ -601,7 +637,7 @@ describe("Tooltip", () => {
 			</>
 		);
 
-		cy.get("#tt").then($el => ($el[0] as Tooltip).openTooltip());
+		cy.get("#tt").then($el => ($el[0] as Tooltip).open = true);
 		cy.get("#tt").shadow().find("[ui5-popover]").should("have.attr", "open");
 		cy.get("#tt").shadow().find(".ui5-tooltip-text").then($txt => {
 			const el = $txt[0];
@@ -633,7 +669,7 @@ describe("Tooltip", () => {
 
 		cy.get("[data-ui5-has-tooltip='tt']").trigger("mouseover");
 		cy.tick(500);
-		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "stays closed while selecting").to.equal(false));
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).open, "stays closed while selecting").to.equal(false));
 	});
 
 	it("does not dismiss the tooltip on a mousedown inside its bubble (copy text)", () => {
@@ -648,22 +684,22 @@ describe("Tooltip", () => {
 		);
 
 		// Open via a real hover so the delegation marks this tooltip active (a bare
-		// openTooltip() would leave activeTooltip unset, so mousedown's dismiss is a no-op).
+		// setting open=true directly would leave activeTooltip unset, so mousedown's dismiss is a no-op).
 		cy.get("[data-ui5-has-tooltip='tt']").trigger("mouseover");
 		cy.tick(500);
-		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen()).to.equal(true));
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).open).to.equal(true));
 
 		// Mousedown originating inside the bubble must NOT dismiss.
 		cy.get("#tt").shadow().find(".ui5-tooltip-text").then($txt => {
 			$txt[0].dispatchEvent(new MouseEvent("mousedown", { bubbles: true, composed: true, button: 0 }));
 		});
-		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "still open after mousedown in bubble").to.equal(true));
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).open, "still open after mousedown in bubble").to.equal(true));
 
 		// Control: a plain mousedown elsewhere DOES dismiss, proving the guard is specific.
 		cy.get("body").then($body => {
 			$body[0].dispatchEvent(new MouseEvent("mousedown", { bubbles: true, composed: true, button: 0 }));
 		});
-		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "closed after mousedown elsewhere").to.equal(false));
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).open, "closed after mousedown elsewhere").to.equal(false));
 	});
 
 	it("allows the native context menu on a desktop right-click but blocks it during a touch long-press", () => {
@@ -763,7 +799,7 @@ describe("Tooltip", () => {
 			</>
 		);
 
-		cy.get("#tt").then($el => ($el[0] as Tooltip).openTooltip());
+		cy.get("#tt").then($el => ($el[0] as Tooltip).open = true);
 		cy.get("#tt").shadow().find("[ui5-popover]").should("have.attr", "open");
 		cy.get("#tt").shadow().find(".ui5-tooltip-popover").then($pop => {
 			const content = $pop[0].shadowRoot!.querySelector<HTMLElement>("[part='content']")!;
@@ -792,7 +828,7 @@ describe("Tooltip", () => {
 			</>
 		);
 
-		cy.get("#tt").then($el => ($el[0] as Tooltip).openTooltip());
+		cy.get("#tt").then($el => ($el[0] as Tooltip).open = true);
 		cy.get("#tt").shadow().find("[ui5-popover]").should("have.attr", "open");
 		cy.get("#tt").shadow().find(".ui5-tooltip-popover").then($pop => {
 			const content = $pop[0].shadowRoot!.querySelector<HTMLElement>("[part='content']")!;
@@ -819,7 +855,7 @@ describe("Tooltip", () => {
 		);
 
 		cy.get("#tt").then($el => expect(($el[0] as Tooltip).placement).to.equal("Bottom"));
-		cy.get("#tt").then($el => ($el[0] as Tooltip).openTooltip());
+		cy.get("#tt").then($el => ($el[0] as Tooltip).open = true);
 		cy.get("#tt").shadow().find("[ui5-popover]").should("have.attr", "actual-placement", "Bottom");
 	});
 
@@ -831,7 +867,7 @@ describe("Tooltip", () => {
 			</>
 		);
 
-		cy.get("#tt").then($el => ($el[0] as Tooltip).openTooltip());
+		cy.get("#tt").then($el => ($el[0] as Tooltip).open = true);
 		cy.get("#tt").shadow().find("[ui5-popover]").should("have.attr", "horizontal-align", "Start");
 	});
 
@@ -843,7 +879,7 @@ describe("Tooltip", () => {
 			</>
 		);
 
-		cy.get("#tt").then($el => ($el[0] as Tooltip).openTooltip());
+		cy.get("#tt").then($el => ($el[0] as Tooltip).open = true);
 		cy.get("#tt").shadow().find("[ui5-popover]").should("have.attr", "vertical-align", "Top");
 	});
 
@@ -859,10 +895,10 @@ describe("Tooltip", () => {
 		// Open via real hover so the delegation marks the tooltip active.
 		cy.get("[data-ui5-has-tooltip='tt']").trigger("mouseover");
 		cy.tick(500);
-		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen()).to.equal(true));
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).open).to.equal(true));
 
 		cy.document().then(doc => doc.dispatchEvent(new Event("scroll", { bubbles: false })));
-		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "closed after scroll").to.equal(false));
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).open, "closed after scroll").to.equal(false));
 	});
 
 	it("does not close when the scroll originates inside the bubble", () => {
@@ -876,13 +912,13 @@ describe("Tooltip", () => {
 
 		cy.get("[data-ui5-has-tooltip='tt']").trigger("mouseover");
 		cy.tick(500);
-		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen()).to.equal(true));
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).open).to.equal(true));
 
 		// A scroll event dispatched from inside the bubble must be ignored.
 		cy.get("#tt").shadow().find(".ui5-tooltip-text").then($txt => {
 			$txt[0].dispatchEvent(new Event("scroll", { bubbles: false, composed: true }));
 		});
-		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "still open after bubble scroll").to.equal(true));
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).open, "still open after bubble scroll").to.equal(true));
 	});
 
 	it("keeps the tooltip open when a touch starts inside its bubble (mobile text selection)", () => {
@@ -897,12 +933,12 @@ describe("Tooltip", () => {
 		// Open via hover so the tooltip is active, then touch inside the bubble to select.
 		cy.get("[data-ui5-has-tooltip='tt']").trigger("mouseover");
 		cy.tick(500);
-		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen()).to.equal(true));
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).open).to.equal(true));
 
 		cy.get("#tt").shadow().find(".ui5-tooltip-text").then($txt => {
 			$txt[0].dispatchEvent(new Event("touchstart", { bubbles: true, composed: true }));
 		});
-		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "still open after touch in bubble").to.equal(true));
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).open, "still open after touch in bubble").to.equal(true));
 	});
 
 	it("stays open after a synthetic mouseout when opened by touch (mobile selection)", () => {
@@ -921,11 +957,11 @@ describe("Tooltip", () => {
 		cy.get("[data-ui5-has-tooltip='tt']").trigger("touchstart");
 		cy.tick(500);
 		cy.get("[data-ui5-has-tooltip='tt']").trigger("touchend");
-		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "opened by long-press").to.equal(true));
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).open, "opened by long-press").to.equal(true));
 
 		// A synthetic mouseout fires after touch; the tooltip must NOT close on it.
 		cy.get("[data-ui5-has-tooltip='tt']").trigger("mouseout", { clientX: 0, clientY: 0 });
 		cy.tick(600);
-		cy.get("#tt").then($el => expect(($el[0] as Tooltip).isOpen(), "stays open after synthetic mouseout").to.equal(true));
+		cy.get("#tt").then($el => expect(($el[0] as Tooltip).open, "stays open after synthetic mouseout").to.equal(true));
 	});
 });

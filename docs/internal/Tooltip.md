@@ -31,7 +31,8 @@ HTML. UI5 components wire all three parts internally and expose a simple propert
 | `horizontalAlign` | `Center` | horizontal alignment for `Top` / `Bottom` placements |
 | `verticalAlign` | `Center` | vertical alignment for `Start` / `End` placements |
 | `preventOnTouch` | `false` | opt out of the touch long-press (e.g. links keep their native menu) |
-| `openTooltip()` / `closeTooltip()` / `isOpen()` | — | imperative control |
+| `open` | `false` | boolean property; set `true`/`false` to show/hide, read for state (like `ui5-popover`) |
+| `open` / `close` events | — | fired after the tooltip opens / closes |
 
 Opens on hover, keyboard focus and long-press; closes on Escape, activation, page
 scroll, or when the pointer/focus leaves. The open/close delay is a fixed 500ms; touch

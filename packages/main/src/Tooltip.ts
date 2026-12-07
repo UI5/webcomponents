@@ -2,6 +2,7 @@ import UI5Element from "@ui5/webcomponents-base/dist/UI5Element.js";
 import jsxRenderer from "@ui5/webcomponents-base/dist/renderer/JsxRenderer.js";
 import customElement from "@ui5/webcomponents-base/dist/decorators/customElement.js";
 import property from "@ui5/webcomponents-base/dist/decorators/property.js";
+import event from "@ui5/webcomponents-base/dist/decorators/event-strict.js";
 import type PopoverPlacement from "./types/PopoverPlacement.js";
 import type PopoverHorizontalAlign from "./types/PopoverHorizontalAlign.js";
 import type PopoverVerticalAlign from "./types/PopoverVerticalAlign.js";
@@ -49,7 +50,22 @@ const OPENER_ATTR = "data-ui5-has-tooltip";
 	template: TooltipTemplate,
 	styles: TooltipCss,
 })
+/**
+ * Fired after the tooltip is opened.
+ * @public
+ */
+@event("open")
+/**
+ * Fired after the tooltip is closed.
+ * @public
+ */
+@event("close")
 class Tooltip extends UI5Element {
+	eventDetails!: {
+		open: void,
+		close: void,
+	};
+
 	/**
 	 * Defines the placement of the tooltip relative to its opener.
 	 * @default "Bottom"
@@ -90,47 +106,51 @@ class Tooltip extends UI5Element {
 	preventOnTouch = false;
 
 	/**
-	 * Controls popover visibility.
+	 * Defines whether the tooltip is open.
+	 *
+	 * Setting it to `true` shows the tooltip against its opener; `false` hides it.
+	 *
+	 * @default false
+	 * @public
+	 */
+	@property({ type: Boolean })
+	set open(value: boolean) {
+		if (this._open === value) {
+			return;
+		}
+		if (value && !this.textContent?.trim()) {
+			return;
+		}
+		this._open = value;
+		// Reflect to the host's native popover only when connected — the reactive setter can
+		// run during upgrade/teardown, when showPopover()/hidePopover() would throw.
+		if (value) {
+			if (this.isConnected && !this.matches(":popover-open")) {
+				this.showPopover();
+			}
+			// Clamp once the bubble has laid out (after the popover renders). rAF is deterministic
+			// even when the popover's open event timing varies; the open handler keeps it in sync.
+			requestAnimationFrame(() => this._applyTextClamp());
+			this.fireDecoratorEvent("open");
+		} else {
+			this._stopClampTracking();
+			if (this.isConnected && this.matches(":popover-open")) {
+				this.hidePopover();
+			}
+			this.fireDecoratorEvent("close");
+		}
+	}
+
+	get open(): boolean {
+		return this._open;
+	}
+
+	/**
+	 * Backing state for the `open` property.
 	 * @private
 	 */
 	@property({ type: Boolean, noAttribute: true })
 	_open = false;
-
-	/**
-	 * Opens the tooltip against its opener.
-	 * @public
-	 */
-	openTooltip(): void {
-		if (!this.textContent?.trim()) {
-			return;
-		}
-		this._open = true;
-		if (!this.matches(":popover-open")) {
-			this.showPopover();
-		}
-		// Clamp once the bubble has laid out (after the popover renders). rAF is deterministic
-		// even when the popover's open event timing varies; the open handler keeps it in sync.
-		requestAnimationFrame(() => this._applyTextClamp());
-	}
-
-	/**
-	 * Closes the tooltip.
-	 * @public
-	 */
-	closeTooltip(): void {
-		this._open = false;
-		if (this.matches(":popover-open")) {
-			this.hidePopover();
-		}
-	}
-
-	/**
-	 * Whether the tooltip is currently open.
-	 * @public
-	 */
-	isOpen(): boolean {
-		return this._open;
-	}
 
 	/**
 	 * Whether `node` is this tooltip (host) or sits inside its popover. Used by the
@@ -159,7 +179,8 @@ class Tooltip extends UI5Element {
 	}
 
 	onExitDOM(): void {
-		// Reset so a detach-while-open then re-insert does not start rendered open.
+		// Reset so a detach-while-open then re-insert does not start rendered open. Silent
+		// (backing field, not the setter): teardown should not fire a close event.
 		this._open = false;
 		this._stopClampTracking();
 		deregisterTooltip(this);
@@ -171,12 +192,9 @@ class Tooltip extends UI5Element {
 		window.addEventListener("resize", this._applyTextClamp);
 	};
 
+	// The inner popover closed itself (e.g. Escape handled there); reflect it to `open`.
 	_onPopoverClose = (): void => {
-		this._open = false;
-		this._stopClampTracking();
-		if (this.matches(":popover-open")) {
-			this.hidePopover();
-		}
+		this.open = false;
 	};
 
 	_stopClampTracking(): void {

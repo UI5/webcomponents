@@ -6,9 +6,7 @@ import getActiveElement from "@ui5/webcomponents-base/dist/util/getActiveElement
 interface ITooltipTarget {
 	id: string;
 	getRootNode(): Node;
-	openTooltip(): void;
-	closeTooltip(): void;
-	isOpen(): boolean;
+	open: boolean;
 	// Whether `node` is the tooltip or sits inside its bubble (for the hover-bridge).
 	containsNode(node: Node): boolean;
 	// Opt out of the touch long-press (e.g. links keep their native menu).
@@ -118,7 +116,7 @@ function clearTooltipTimers(tooltip: ITooltipTarget) {
 function dismissActive() {
 	if (activeTooltip) {
 		clearTooltipTimers(activeTooltip);
-		activeTooltip.closeTooltip();
+		activeTooltip.open = false;
 		activeTooltip = undefined;
 	}
 	activeOpenedByTouch = false;
@@ -129,12 +127,12 @@ function scheduleOpen(tooltip: ITooltipTarget) {
 	// Moving onto a new opener dismisses the previous tooltip at once.
 	if (activeTooltip && activeTooltip !== tooltip) {
 		clearTooltipTimers(activeTooltip);
-		activeTooltip.closeTooltip();
+		activeTooltip.open = false;
 	}
 	clearTooltipTimers(tooltip);
 	activeTooltip = tooltip;
 	activeOpenedByTouch = false;
-	openTimers.set(tooltip, setTimeout(() => tooltip.openTooltip(), HOVER_DELAY_MS));
+	openTimers.set(tooltip, setTimeout(() => { tooltip.open = true; }, HOVER_DELAY_MS));
 }
 
 function scheduleClose(tooltip: ITooltipTarget) {
@@ -142,7 +140,7 @@ function scheduleClose(tooltip: ITooltipTarget) {
 	openTimers.delete(tooltip);
 	clearTimeout(closeTimers.get(tooltip));
 	closeTimers.set(tooltip, setTimeout(() => {
-		tooltip.closeTooltip();
+		tooltip.open = false;
 		if (activeTooltip === tooltip) {
 			activeTooltip = undefined;
 			activeOpenedByTouch = false;
@@ -313,13 +311,13 @@ const onTouchStart = (e: Event) => {
 	startSuppressSelection(opener);
 	if (activeTooltip && activeTooltip !== tooltip) {
 		clearTooltipTimers(activeTooltip);
-		activeTooltip.closeTooltip();
+		activeTooltip.open = false;
 	}
 	clearTimeout(longPressTimer);
 	activeTooltip = tooltip;
 	longPressTimer = setTimeout(() => {
 		activeOpenedByTouch = true;
-		tooltip.openTooltip();
+		tooltip.open = true;
 	}, LONG_PRESS_MS);
 };
 
