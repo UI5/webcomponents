@@ -8,7 +8,7 @@ const options = {
 	standalone: false,
 	cssVariablesTarget: "host",
 	internal: {
-		skip_eslint: true,
+		skip_eslint: false,
 		cypress_code_coverage: false,
 		cypress_visual: process.env.CYPRESS_VISUAL === "true",
 	},

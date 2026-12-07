@@ -9,7 +9,7 @@ const options = {
 	cssVariablesTarget: "host",
 	dev: true,
 	internal: {
-		skip_eslint: true,
+		skip_eslint: false,
 		cypress_code_coverage: false,
 	},
 };

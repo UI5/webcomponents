@@ -20,7 +20,7 @@ const options = {
 	noWatchTS: true,
 	standalone: false,
 	internal: {
-		skip_eslint: true,
+		skip_eslint: false,
 		cypress_code_coverage: false,
 		cypress_visual: process.env.CYPRESS_VISUAL === "true",
 	},
@@ -34,9 +34,9 @@ const options = {
 			destinationPath: "dist/illustrations",
 			dynamicImports: {
 				outputFile: "src/generated/js-imports/Illustrations.ts",
-				location: '../../illustrations',
-				filterOut
-			}
+				location: "../../illustrations",
+				filterOut,
+			},
 		},
 		{
 			path: "src/illustrations/tnt",
@@ -47,9 +47,9 @@ const options = {
 			destinationPath: "dist/illustrations/tnt",
 			dynamicImports: {
 				outputFile: "src/generated/js-imports/IllustrationsTNT.ts",
-				location: '../../illustrations/tnt',
-				filterOut
-			}
+				location: "../../illustrations/tnt",
+				filterOut,
+			},
 		},
 		{
 			path: "src/illustrations-v5/tnt",
@@ -60,9 +60,9 @@ const options = {
 			destinationPath: "dist/illustrations-v5/tnt",
 			dynamicImports: {
 				outputFile: "src/generated/js-imports/IllustrationsV5TNT.ts",
-				location: '../../illustrations-v5/tnt',
-				filterOut
-			}
+				location: "../../illustrations-v5/tnt",
+				filterOut,
+			},
 		},
 		{
 			path: "src/illustrations-v5/tnt/hc",
@@ -73,11 +73,11 @@ const options = {
 			destinationPath: "dist/illustrations-v5/tnt/hc",
 			dynamicImports: {
 				outputFile: "src/generated/js-imports/IllustrationsV5TNTHC.ts",
-				location: '../../illustrations-v5/tnt/hc',
-				filterOut
-			}
+				location: "../../illustrations-v5/tnt/hc",
+				filterOut,
+			},
 		},
-	]
+	],
 };
 
 const scripts = getScripts(options);

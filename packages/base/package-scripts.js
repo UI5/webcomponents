@@ -27,8 +27,8 @@ const scripts = {
 	},
 	clean: {
 		default: "ui5nps clean.generated clean.dist",
-		"generated": `ui5nps-script "${LIB}/rimraf/rimraf.js src/generated`,
-		"dist": `ui5nps-script "${LIB}/rimraf/rimraf.js dist`,
+		"generated": `ui5nps-script "${LIB}/rimraf/rimraf.js" src/generated`,
+		"dist": `ui5nps-script "${LIB}/rimraf/rimraf.js" dist`,
 	},
 	lint: ``,
 	generate: "ui5nps clean build.i18n integrate copy generateAssetParameters generateVersionInfo generateOpenUI5Version generateStyles generateFontFace build.jsonImports",

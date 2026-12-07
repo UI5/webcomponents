@@ -59,7 +59,7 @@
   },
   "dependencies": {
     "@lit-labs/ssr-dom-shim": "^1.6.0",
-    "lit-html": "^2.0.1"
+    "lit-html": "^2.8.0"
   },
   "devDependencies": {
     "@openui5/sap.ui.core": "1.151.0",
@@ -68,9 +68,8 @@
     "@ui5/webcomponents-tools": "2.29.0",
     "clean-css": "^5.3.3",
     "cypress": "^15.21.2",
-    "mocha": "^11.7.2",
-    "replace-in-file": "^6.3.5",
-    "resolve": "^1.22.14"
+    "mocha": "^12.0.3",
+    "replace-in-file": "^9.0.0"
   },
   "peerDependencies": {
     "react": ">=18"

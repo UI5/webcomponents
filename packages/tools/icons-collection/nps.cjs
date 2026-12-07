@@ -52,8 +52,8 @@ const getScripts = (options) => {
 		},
 		clean: {
 			default: "ui5nps clean.generated clean.dist",
-			"generated": `ui5nps-script "${LIB}/rimraf/rimraf.js src/generated`,
-			"dist": `ui5nps-script "${LIB}/rimraf/rimraf.js dist`,
+			"generated": `ui5nps-script "${LIB}/rimraf/rimraf.js" src/generated`,
+			"dist": `ui5nps-script "${LIB}/rimraf/rimraf.js" dist`,
 		},
 		copy: copyAssetsCmd,
 		generate: hashesCheck(`ui5nps clean copy build.i18n build.icons build.jsonImports copyjson`),

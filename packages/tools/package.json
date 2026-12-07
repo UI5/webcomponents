@@ -31,7 +31,7 @@
     "directory": "packages/tools"
   },
   "dependencies": {
-    "@custom-elements-manifest/analyzer": "^0.10.10",
+    "@custom-elements-manifest/analyzer": "^0.11.0",
     "@typescript-eslint/eslint-plugin": "^6.21.0",
     "@typescript-eslint/parser": "^6.21.0",
     "@wdio/cli": "^7.40.0",
@@ -42,7 +42,7 @@
     "@wdio/static-server-service": "^7.40.0",
     "ajv": "^8.20.0",
     "chai": "^4.3.4",
-    "chokidar": "^3.6.0",
+    "chokidar": "^6.0.0",
     "comment-parser": "^1.4.11",
     "custom-element-jet-brains-integration": "^1.8.0",
     "custom-element-vs-code-integration": "^1.5.0",
@@ -62,7 +62,7 @@
     "prompts": "^2.4.2",
     "properties-reader": "^3.0.1",
     "resolve": "^1.22.14",
-    "string-argv": "^0.3.2",
+    "string-argv": "^0.4.0",
     "vite": "^5.4.8",
     "wdio-chromedriver-service": "^7.3.2"
   },
@@ -76,7 +76,7 @@
     }
   },
   "engines": {
-    "node": "^20.19.0 || >=22.12.0"
+    "node": ">=22.12.0"
   },
   "devDependencies": {
     "esbuild": "^0.25.0",

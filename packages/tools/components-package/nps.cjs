@@ -81,8 +81,8 @@ const getScripts = (options) => {
 		},
 		clean: {
 			"default": "ui5nps clean.generated clean.dist scope.testPages.clean",
-			"generated": `ui5nps-script "${LIB}/rimraf/rimraf.js src/generated`,
-			"dist": `ui5nps-script "${LIB}/rimraf/rimraf.js dist`,
+			"generated": `ui5nps-script "${LIB}/rimraf/rimraf.js" src/generated`,
+			"dist": `ui5nps-script "${LIB}/rimraf/rimraf.js" dist`,
 		},
 		lint: options.internal?.skip_eslint ? "" : `ui5nps-script "${LIB}eslint/eslint.js"`,
 		lintfix: options.internal?.skip_eslint ? "" : `ui5nps-script "${LIB}eslint/eslint.js" --fix`,
@@ -162,7 +162,7 @@ const getScripts = (options) => {
 			lint: `ui5nps-script "${LIB}scoping/lint-src.js"`,
 			testPages: {
 				default: "ui5nps scope.testPages.clean scope.testPages.copy scope.testPages.replace",
-				"clean": `ui5nps-script "${LIB}/rimraf/rimraf.js test/pages/scoped`,
+				"clean": `ui5nps-script "${LIB}/rimraf/rimraf.js" test/pages/scoped`,
 				copy: `ui5nps-script "${LIB}copy-and-watch/index.js" --silent "test/pages/**/*" test/pages/scoped`,
 				replace: `ui5nps-script "${LIB}scoping/scope-test-pages.js" test/pages/scoped demo`,
 			},

@@ -4,7 +4,7 @@ import { pathToFileURL } from "url";
 import * as babelCore from "@babel/core";
 import * as babelParser from "@babel/parser";
 import babelGenerator from "@babel/generator";
-import replaceAsync from "replace-in-file";
+import { replaceInFile as replaceAsync } from "replace-in-file";
 
 const convertSAPUIDefineToDefine = async (filePath) => {
 	return replaceAsync({

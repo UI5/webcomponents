@@ -1,9 +1,6 @@
 import { promises as fs } from "fs";
 import path from "path";
 import { pathToFileURL } from 'url';
-import { createRequire } from "module";
-
-const require = createRequire(import.meta.url);
 
 const generate = async (argv) => {
 	const fileList = argv[2];
@@ -18,7 +15,7 @@ const generate = async (argv) => {
 	const trimFile = file => file.trim();
 
 	const promises = filesToCopy.split("\n").map(trimFile).filter(shouldCopy).map(async moduleName => {
-		const srcPath = require.resolve(path.join(src, moduleName), { paths: [process.cwd()] });
+		const srcPath = new URL(import.meta.resolve(path.join(src, moduleName).split(path.sep).join("/"))).pathname;
 		const destPath = path.join(dest, moduleName);
 
 		await fs.mkdir(path.dirname(destPath), { recursive: true });

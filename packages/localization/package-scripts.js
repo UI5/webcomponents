@@ -14,8 +14,8 @@ const generateCLDR = path.join(__dirname, "lib/generate-json-imports/cldr.js");
 const scripts = {
 	clean: {
 		"default": "ui5nps clean.generated clean.dist",
-		"generated": `ui5nps-script "${LIB}/rimraf/rimraf.js src/generated`,
-		"dist": `ui5nps-script "${LIB}/rimraf/rimraf.js dist`,
+		"generated": `ui5nps-script "${LIB}/rimraf/rimraf.js" src/generated`,
+		"dist": `ui5nps-script "${LIB}/rimraf/rimraf.js" dist`,
 	},
 	lint: ``,
 	generate: "ui5nps clean copy.used-modules copy.cldr copy.overlay build.amd-to-es6 build.jsonImports",

@@ -15,8 +15,8 @@ export default {
 		},
 		clean: {
 			"default": "ui5nps clean.generated clean.dist",
-			"generated": `ui5nps-script "${TOOLS_LIB}/rimraf/rimraf.js src/generated`,
-			"dist": `ui5nps-script "${TOOLS_LIB}/rimraf/rimraf.js dist`,
+			"generated": `ui5nps-script "${TOOLS_LIB}/rimraf/rimraf.js" src/generated`,
+			"dist": `ui5nps-script "${TOOLS_LIB}/rimraf/rimraf.js" dist`,
 		},
 		generate: `ui5nps build.postcss build.jsonImports`,
 		build: {

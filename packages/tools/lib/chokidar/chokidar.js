@@ -12,9 +12,8 @@ const main = async (argv) => {
 	const filePattern = argv[2];
 	const command = argv.slice(3).join(' ');
 
-	const watcher = new chokidar.FSWatcher();
+	const watcher = chokidar.watch(filePattern, { ignoreInitial: true });
 
-	watcher.add(filePattern);
 	watcher.unwatch("src/generated");
 
 	watcher.on('change', async () => {

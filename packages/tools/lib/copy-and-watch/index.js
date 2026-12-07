@@ -75,26 +75,9 @@ const copyAndWatchFn = async (argv) => {
 			.reverse()[0];
 		return path.join(target, path.relative(parent, from));
 	};
-	const createDirIfNotExist = to => {
-		'use strict';
-
-		const dirs = [];
-		let dir = path.dirname(to);
-
-		while (dir !== path.dirname(dir)) {
-			dirs.unshift(dir);
-			dir = path.dirname(dir);
-		}
-
-		dirs.forEach(dir => {
-			if (!fs.existsSync(dir)) {
-				fs.mkdirSync(dir);
-			}
-		});
-	};
 	const copy = from => {
 		const to = findTarget(from);
-		createDirIfNotExist(to);
+		fs.mkdirSync(path.dirname(to), { recursive: true });
 		const stats = fs.statSync(from);
 		if (stats.isDirectory()) {
 			return;
@@ -107,23 +90,10 @@ const copyAndWatchFn = async (argv) => {
 		fs.unlinkSync(to);
 		options.silent || console.log('[DELETE]', to);
 	};
-	const rimraf = dir => {
-		if (fs.existsSync(dir)) {
-			fs.readdirSync(dir).forEach(entry => {
-				const entryPath = path.join(dir, entry);
-				if (fs.lstatSync(entryPath).isDirectory()) {
-					rimraf(entryPath);
-				} else {
-					fs.unlinkSync(entryPath);
-				}
-			});
-			fs.rmdirSync(dir);
-		}
-	};
 
 	// clean
 	if (options.clean) {
-		rimraf(target);
+		fs.rmSync(target, { recursive: true, force: true });
 	}
 
 	// initial copy
