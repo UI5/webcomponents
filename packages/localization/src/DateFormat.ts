@@ -75,7 +75,7 @@ class DateFormat extends DateFormatWrapped {
 	}
 
 	parseRelative(sValue: string, bUTC?: boolean): object | null {
-		return (this as any).__proto__.parseRelative.call(this, sValue, bUTC);
+		return super.parseRelative(sValue, bUTC);
 	}
 }
 

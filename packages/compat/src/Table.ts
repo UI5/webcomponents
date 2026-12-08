@@ -1140,7 +1140,7 @@ class Table extends UI5Element {
 		const rowsCount = this.rows.length + 1;
 		const headerRowText = Table.i18nBundle.getText(TABLE_HEADER_ROW_INFORMATION, rowsCount);
 		const columnsTitle = this.columns.map(column => {
-			return column.textContent!.trim();
+			return (column.textContent ?? "").trim();
 		}).join(" ");
 
 		return `${headerRowText} ${columnsTitle}`;

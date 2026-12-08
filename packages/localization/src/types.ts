@@ -1,5 +1,6 @@
 // Inline type declarations for SAP OpenUI5 types used by localization wrappers.
 // Declared here to avoid leaking "sap/" module paths to consumers of this package.
+/* eslint-disable max-classes-per-file */
 
 export declare enum CalendarType {
 	Buddhist = "Buddhist",
