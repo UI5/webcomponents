@@ -8999,7 +8999,6 @@ __metadata:
     "@ui5/cypress-ct-ui5-webc": "npm:0.0.4"
     cypress: "npm:^16.5.0"
     cypress-real-events: "npm:^1.15.1"
-    eslint-plugin-cypress: "npm:^3.4.0"
     typescript: "npm:^6.0.3"
   peerDependencies:
     "@ui5/webcomponents-base": ^2.14.0
@@ -15073,17 +15072,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"eslint-plugin-cypress@npm:^3.4.0":
-  version: 3.6.0
-  resolution: "eslint-plugin-cypress@npm:3.6.0"
-  dependencies:
-    globals: "npm:^13.20.0"
-  peerDependencies:
-    eslint: ">=7"
-  checksum: 10c0/8e04baccbfdd6e255aa51ec5ecca29638387ec14833b33398009015bd220d5742c6cc3fea888f957832b00afd21dff1ef5d76ed5b3b69117e48acd45db8f8f1e
-  languageName: node
-  linkType: hard
-
 "eslint-plugin-import@npm:^2.31.0":
   version: 2.32.0
   resolution: "eslint-plugin-import@npm:2.32.0"
@@ -16819,7 +16807,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"globals@npm:^13.20.0, globals@npm:^13.6.0, globals@npm:^13.9.0":
+"globals@npm:^13.6.0, globals@npm:^13.9.0":
   version: 13.24.0
   resolution: "globals@npm:13.24.0"
   dependencies:
