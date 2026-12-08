@@ -91,7 +91,7 @@ jobs:
           });
 
           const existingComment = comments.find(comment =>
-            comment.user.login === 'ui5-webcomponents-bot' && (
+            comment.user.login === 'sap-ui5-webcomponents-release' && (
             comment.body.includes('Deployed on') || comment.body.includes('Deploy Preview for PR'))
           );
 
