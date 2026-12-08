@@ -14,7 +14,8 @@
 	grid-column: 1 / -2;
 }
 
-:host(:first-of-type) > [ui5-table-cell][aria-colspan] {
+:host(:first-of-type:not([position])) > [ui5-table-cell][aria-colspan],
+:host([position="0"]) > [ui5-table-cell][aria-colspan] {
 	border-bottom: var(--sapList_BorderWidth) solid var(--sapList_BorderColor);
 	border-top: none;
 }
