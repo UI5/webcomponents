@@ -46,7 +46,7 @@
     "test:prepare": "yarn ci:test:prepare && yarn generate",
     "ci:test:prepare": "yarn workspace @ui5/cypress-ct-ui5-webc build && yarn workspace @ui5/cypress-internal build",
     "ci:releasebuild": "npm-run-all --sequential generate ts generateProd generateAPI",
-    "ci:lint": "npm-run-all --sequential generate lint",
+    "ci:lint": "npm-run-all --sequential generate lint lint:scope",
     "ci:testbuild": "npm-run-all --sequential generate ts generateProd bundle ci:test:prepare",
     "ci:deploy": "DEPLOY=true yarn ci:testbuild && yarn generateAPI && yarn workspace @ui5/webcomponents-website ci:build",
     "ci:deploy:nightly": "DEPLOY_NIGHTLY=true yarn ci:testbuild && yarn generateAPI && yarn workspace @ui5/webcomponents-website ci:build:nightly",

@@ -144,7 +144,7 @@ class ListItemGroupHeader extends ListItemBase {
 	}
 
 	get defaultSlotText(): string {
-		return this.textContent!;
+		return this.textContent ?? "";
 	}
 
 	get ariaLabelText() {

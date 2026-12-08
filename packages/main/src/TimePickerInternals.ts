@@ -423,7 +423,9 @@ class TimePickerInternals extends UI5Element {
 
 		if (periodItem) {
 			const period = (periodItem as HTMLElement).textContent;
-			this._calculatePeriodChange(period as string);
+			if (period) {
+				this._calculatePeriodChange(period);
+			}
 		}
 	}
 

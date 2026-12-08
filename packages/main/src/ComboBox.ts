@@ -1843,7 +1843,7 @@ class ComboBox extends UI5Element implements IFormInputElement {
 		if (this.valueStateMessage) {
 			this.valueStateMessage.forEach(element => {
 				if (element.children.length)	{
-					element.querySelectorAll("ui5-link").forEach(link => {
+					element.querySelectorAll("[ui5-link]").forEach(link => {
 						links.push(link as HTMLElement);
 					});
 				}

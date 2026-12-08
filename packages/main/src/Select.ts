@@ -410,7 +410,7 @@ class Select extends UI5Element implements IFormInputElement {
 	_escapePressed = false;
 	_lastSelectedOption: IOption | null = null;;
 	_typedChars = "";
-	_typingTimeoutID?: Timeout | number;
+	_typingTimeoutID?: Timeout;
 	responsivePopover!: ResponsivePopover;
 	valueStatePopover?: Popover;
 
@@ -1232,7 +1232,7 @@ class Select extends UI5Element implements IFormInputElement {
 		const itemPositionText = Select.i18nBundle.getText(LIST_ITEM_POSITION, this._selectedIndex + 1, optionsCount);
 
 		if (this.focused && this._currentlySelectedOption) {
-			text = `${this._currentlySelectedOption.textContent as string} ${this._isPickerOpen ? itemPositionText : ""}`;
+			text = `${this._currentlySelectedOption.textContent} ${this._isPickerOpen ? itemPositionText : ""}`;
 
 			announce(text, InvisibleMessageMode.Polite);
 		}
