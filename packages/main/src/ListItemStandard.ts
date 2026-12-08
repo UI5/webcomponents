@@ -8,6 +8,7 @@ import type { IAccessibleListItem } from "./ListItem.js";
 import type WrappingType from "./types/WrappingType.js";
 import ListItemStandardTemplate from "./ListItemStandardTemplate.js";
 import type { ExpandableTextTemplateParams } from "./types/ExpandableTextTemplateParams.js";
+import type { JSX } from "@ui5/webcomponents-base/dist/jsx-runtime.js";
 import type { DefaultSlot, Slot } from "@ui5/webcomponents-base/dist/UI5Element.js";
 
 /**

@@ -1,12 +1,12 @@
 {
   "compilerOptions": {
     "outDir": "dist",
-    "target": "ES2015",
+    "rootDir": "src",
+    "target": "ES2021",
     "module": "CommonJS",
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "declaration": true,
-    "lib": ["ES6"],
-    "esModuleInterop": true,
+    "lib": ["DOM", "ES2023"],
     "strict": true,
     "types": ["cypress"],
     "skipLibCheck": true

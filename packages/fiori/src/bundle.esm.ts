@@ -6,6 +6,7 @@ import * as defaultFioriTexts from "./generated/i18n/i18n-defaults.js";
 import "./Assets.js";
 
 // FIORI illustrations
+// @ts-ignore - Side-effect import: registers all illustrations so they are available across the bundle.
 import "./illustrations/AllIllustrations.js";
 
 // FIORI components

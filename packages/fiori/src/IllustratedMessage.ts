@@ -15,6 +15,7 @@ import executeTemplate from "@ui5/webcomponents-base/dist/renderer/executeTempla
 import type { IButton } from "@ui5/webcomponents/dist/Button.js";
 import IllustrationMessageDesign from "./types/IllustrationMessageDesign.js";
 import IllustrationMessageType from "./types/IllustrationMessageType.js";
+// @ts-ignore - Side-effect import: registers the BeforeSearch illustration used as default inside this component.
 import "./illustrations/BeforeSearch.js";
 
 // Styles

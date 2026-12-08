@@ -1,8 +1,7 @@
-import type CaledndarUtilsOpenui5T from "sap/ui/core/date/CalendarUtils";
+import type { CalendarUtilsType } from "./types.js";
 // @ts-ignore
 import CalendarUtilsNative from "./sap/ui/core/date/CalendarUtils.js";
 
-const CalendarUtilsWrapped = CalendarUtilsNative as typeof CaledndarUtilsOpenui5T;
-const CalendarUtils = CalendarUtilsWrapped;
+const CalendarUtils = CalendarUtilsNative as CalendarUtilsType;
 
 export default CalendarUtils;

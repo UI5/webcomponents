@@ -1,6 +1,7 @@
 import ExpandableText from "../ExpandableText.js";
 import type ListItemBase from "../ListItemBase.js";
 import type { ExpandableTextTemplateParams } from "../types/ExpandableTextTemplateParams.js";
+import type { JSX } from "@ui5/webcomponents-base/dist/jsx-runtime.js";
 
 /**
  * Provides a template for rendering text with the ExpandableText component

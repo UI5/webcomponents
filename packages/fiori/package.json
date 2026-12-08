@@ -63,11 +63,11 @@
     "@ui5/webcomponents-base": "2.29.0",
     "@ui5/webcomponents-icons": "2.29.0",
     "@ui5/webcomponents-theming": "2.29.0",
-    "@zxing/library": "^0.21.3"
+    "@zxing/library": "^0.23.0"
   },
   "devDependencies": {
     "@ui5/cypress-internal": "0.1.0",
     "@ui5/webcomponents-tools": "2.29.0",
-    "cypress": "^15.21.2"
+    "cypress": "^16.5.0"
   }
 }

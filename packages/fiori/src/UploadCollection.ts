@@ -9,6 +9,7 @@ import jsxRenderer from "@ui5/webcomponents-base/dist/renderer/JsxRenderer.js";
 import type I18nBundle from "@ui5/webcomponents-base/dist/i18nBundle.js";
 import type TitleLevel from "@ui5/webcomponents/dist/types/TitleLevel.js";
 import type { ListSelectionChangeEventDetail } from "@ui5/webcomponents/dist/List.js";
+// @ts-ignore - Side-effect import: registers the Tent illustration used as default inside this component.
 import "./illustrations/Tent.js";
 import type UploadCollectionItem from "./UploadCollectionItem.js";
 import "@ui5/webcomponents-icons/dist/document.js";

@@ -1,5 +1,6 @@
 import type ListItemBase from "./ListItemBase.js";
 import type { AriaRole, JsxTemplate } from "@ui5/webcomponents-base/";
+import type { JSX } from "@ui5/webcomponents-base/dist/jsx-runtime.js";
 
 export default function ListItemBaseTemplate(this: ListItemBase, hooks?: { listItemContent: JsxTemplate }, injectedProps?: {
 	role?: AriaRole,

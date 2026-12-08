@@ -1,5 +1,5 @@
 {
-	"extends": "@ui5/webcomponents-tools/tsconfig.json",
+	"extends": "@ui5/webcomponents-tools/tsconfig.v6.json",
 	"include": [
 		"src/**/*"
 	],
@@ -10,6 +10,7 @@
 		"module": "NodeNext",
 		"moduleResolution": "NodeNext",
 		"tsBuildInfoFile": "dist/.tsbuildinfo",
+		"types": ["openui5"],
 		"paths": {
 			"@ui5/webcomponents-base/dist/*": [
 				"../base/src/*"

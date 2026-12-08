@@ -1,5 +1,5 @@
 {
-	"extends": "@ui5/webcomponents-tools/tsconfig.json",
+	"extends": "@ui5/webcomponents-tools/tsconfig.v6.json",
 	"include": [
 		"src/**/*",
 		"global.d.ts"

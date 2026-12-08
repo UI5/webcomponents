@@ -1,11 +1,7 @@
-// @ts-expect-error
 import { readFileSync, readdirSync, statSync } from "fs";
-// @ts-expect-error
 import * as path from "path";
-// @ts-expect-error
 import { fileURLToPath } from 'node:url';
 
-// @ts-expect-error
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 

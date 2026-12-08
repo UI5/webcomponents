@@ -1,11 +1,9 @@
 {
+	"extends": "@ui5/webcomponents-tools/tsconfig.v6.json",
 	"include": [
 		"./**/*"
 	],
 	"compilerOptions": {
-		"composite": true,
-		"jsx": "react-jsx",
-		"jsxImportSource": "@ui5/webcomponents-base",
 		"module": "NodeNext",
 		"moduleResolution": "nodenext",
 		"types": [

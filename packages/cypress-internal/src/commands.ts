@@ -2,9 +2,10 @@ import { mount } from '@ui5/cypress-ct-ui5-webc';
 import { renderFinished } from '@ui5/webcomponents-base/dist/Render.js';
 import { setAnimationMode } from '@ui5/webcomponents-base/dist/config/AnimationMode.js';
 import "cypress-real-events";
+// @ts-ignore - Side-effect import: registers code coverage support commands; the package ships no .d.ts for this entry point
 import '@cypress/code-coverage/support';
 
-if (Cypress.env("VISUAL")) {
+if (Cypress.expose("VISUAL")) {
 	before(() => {
 		cy.wrap(null).then(() => setAnimationMode("none"));
 	});
@@ -81,7 +82,7 @@ realEventCommandsRest.forEach(cmd => {
 });
 
 Cypress.Commands.overwrite("screenshot", (originalFn, ...args) => {
-	const delay = Number(Cypress.env("SCREENSHOT_DELAY") ?? 0);
+	const delay = Number(Cypress.config('env')["SCREENSHOT_DELAY"] ?? 0);
 
 	if (delay > 0) {
 		return cy.wait(delay).then(() => (originalFn as any)(...args));

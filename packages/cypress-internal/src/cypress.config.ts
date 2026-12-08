@@ -1,14 +1,14 @@
 import { defineConfig } from "cypress";
 // @ts-ignore
 import viteConfig from "../../../vite.config.js";
-import coverageTask from "@cypress/code-coverage/task.js";
+import coverageTask from "@cypress/code-coverage/task";
 import svgTask from "./svg_validation/task.js";
 
 // @ts-ignore
 const isVisual = process.env.CYPRESS_VISUAL === "true";
 
 export default defineConfig({
-	env: {
+	expose: {
 		VISUAL: isVisual,
 	},
 	component: {
@@ -17,6 +17,7 @@ export default defineConfig({
 			: "cypress/specs/**/*.cy.{js,jsx,ts,tsx}",
 		excludeSpecPattern: isVisual ? [] : ["cypress/specs/visuals/**"],
 		setupNodeEvents(on, config) {
+			// @ts-ignore - task.js is a CJS module; NodeNext resolves the default import as the module namespace, not the exported function
 			coverageTask(on, config);
 			svgTask(on, config);
 

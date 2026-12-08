@@ -69,7 +69,7 @@
   "devDependencies": {
     "@ui5/cypress-internal": "0.1.0",
     "@ui5/webcomponents-tools": "2.29.0",
-    "cypress": "^15.21.2",
+    "cypress": "^16.5.0",
     "jsdom": "^26.0.0",
     "vitest": "^3.2.7"
   }

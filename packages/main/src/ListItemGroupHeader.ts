@@ -5,6 +5,7 @@ import type { AriaRole } from "@ui5/webcomponents-base/dist/types.js";
 import toLowercaseEnumValue from "@ui5/webcomponents-base/dist/util/toLowercaseEnumValue.js";
 import ListItemBase from "./ListItemBase.js";
 import type { ExpandableTextTemplateParams } from "./types/ExpandableTextTemplateParams.js";
+import type { JSX } from "@ui5/webcomponents-base/dist/jsx-runtime.js";
 
 import { GROUP_HEADER_TEXT } from "./generated/i18n/i18n-defaults.js";
 
