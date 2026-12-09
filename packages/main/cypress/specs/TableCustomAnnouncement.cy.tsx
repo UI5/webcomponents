@@ -15,6 +15,7 @@ import add from "@ui5/webcomponents-icons/dist/add.js";
 import edit from "@ui5/webcomponents-icons/dist/edit.js";
 import "../../src/TableSelectionSingle.js";
 import * as Translations from "../../src/generated/i18n/i18n-defaults.js";
+import { TABLE_ROW_HIGHLIGHT_NEGATIVE } from "../../src/generated/i18n/TableRowStatus/i18n-defaults.js";
 
 const {
 	ACC_STATE_MULTIPLE_CONTROLS: { defaultText: CONTAINS_CONTROLS },
@@ -36,8 +37,8 @@ const {
 	TABLE_ROW_SELECTED: { defaultText: SELECTED },
 	TABLE_ROW_NAVIGATED: { defaultText: NAVIGATED },
 	TABLE_ROW_ACTIVE: { defaultText: ACTIVE },
-	TABLE_ROW_HIGHLIGHT_NEGATIVE: { defaultText: NEGATIVE },
 } = Translations;
+const { defaultText: NEGATIVE } = TABLE_ROW_HIGHLIGHT_NEGATIVE;
 
 describe("Cell Custom Announcement - More details", () => {
 	beforeEach(() => {
