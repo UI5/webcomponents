@@ -384,14 +384,61 @@ class Tokenizer extends UI5Element implements IFormInputElement {
 	 * @private
 	 */
 	_scrollToEndOnExpand = false;
-
-	// Tracks the previous _nMoreCount to detect render-loop oscillation at the
-	// "Show All" boundary (where the n-more text switches between two variants
-	// with different rendered widths, flipping the overflow count each render).
-	_prevNMoreCount = -1;
+	_resizeTriggered = false;
+	_lastFlipFrom = -1;
+	_lastFlipWidth = -1;
 
 	_handleResize() {
-		this._nMoreCount = this.overflownTokens.length;
+		this._resizeTriggered = true;
+		this._updateNMoreCount();
+		this._resizeTriggered = false;
+	}
+
+	_measureOverflow(): number {
+		const tokens = this._tokens;
+		const fullyCollapsed = tokens.length > 0 && this._nMoreCount === tokens.length;
+
+		if (!fullyCollapsed) {
+			return this.overflownTokens.length;
+		}
+
+		const hidden = tokens.map(token => token.hasAttribute("overflows"));
+		tokens.forEach(token => token.removeAttribute("overflows"));
+
+		const count = this.overflownTokens.length;
+		tokens.forEach((token, index) => token.toggleAttribute("overflows", hidden[index]));
+
+		return count;
+	}
+
+	_updateNMoreCount() {
+		const newCount = this._measureOverflow();
+		const tokenCount = this._tokens.length;
+
+		if (newCount !== this._nMoreCount) {
+			const isLastTokenFlip = (this._nMoreCount === tokenCount - 1 && newCount === tokenCount)
+				|| (this._nMoreCount === tokenCount && newCount === tokenCount - 1);
+
+			const containerWidth = this.parentElement ? this.parentElement.getBoundingClientRect().width : this.offsetWidth;
+			const reverseFlip = newCount === this._lastFlipFrom
+				&& Math.abs(containerWidth - this._lastFlipWidth) < this._nMoreLabelWidthDiff;
+
+			const blockFlip = isLastTokenFlip && (!this._resizeTriggered || reverseFlip);
+
+			if (!blockFlip) {
+				if (isLastTokenFlip && this._resizeTriggered) {
+					this._lastFlipFrom = this._nMoreCount;
+					this._lastFlipWidth = containerWidth;
+				}
+
+				this._nMoreCount = newCount;
+			}
+		}
+
+		const visibleCount = tokenCount - this._nMoreCount;
+		this._tokens.forEach((token, index) => {
+			token.overflows = index >= visibleCount;
+		});
 	}
 
 	get formFormattedValue(): FormData | null {
@@ -448,6 +495,12 @@ class Tokenizer extends UI5Element implements IFormInputElement {
 		}
 
 		const tokensLength = this._tokens.length;
+
+		if (this._tokensCount !== tokensLength) {
+			this._lastFlipFrom = -1;
+			this._lastFlipWidth = -1;
+		}
+
 		this._tokensCount = tokensLength;
 
 		this._tokens.forEach(token => {
@@ -532,21 +585,7 @@ class Tokenizer extends UI5Element implements IFormInputElement {
 		const tokensArray = this._tokens;
 		const firstToken = tokensArray[0];
 
-		const newCount = this.overflownTokens.length;
-		// Guard against render loops at the "Show All" boundary: when all tokens are
-		// hidden the n-more text switches to a narrower "Show All (N)" string, which
-		// makes one token appear to fit, switching back to the wider "N More" string,
-		// which hides it again — oscillating every render.
-		// The oscillation signature: count would return to exactly the value it held
-		// before the last update (i.e. we've already been here and bounced).
-		const isOscillating = this._nMoreCount === tokensArray.length
-			&& newCount === tokensArray.length - 1
-			&& this._prevNMoreCount === newCount;
-
-		if (newCount !== this._nMoreCount && !isOscillating) {
-			this._prevNMoreCount = this._nMoreCount;
-			this._nMoreCount = newCount;
-		}
+		this._updateNMoreCount();
 
 		if (firstToken && !this.disabled && !this.preventInitialFocus && !this._skipTabIndex && !this._isFocusSetInternally) {
 			firstToken.forcedTabIndex = "0";
@@ -1097,7 +1136,7 @@ class Tokenizer extends UI5Element implements IFormInputElement {
  	 * Otherwise, the focus defaults to the first visible token.
  	 */
 	getFocusDomRef(): HTMLElement | undefined {
-		if (this._lastFocusedToken && !this.overflownTokens.includes(this._lastFocusedToken)) {
+		if (this._lastFocusedToken && !this._lastFocusedToken.overflows) {
 			this._itemNav._currentIndex = this.tokens.indexOf(this._lastFocusedToken);
 			this._isFocusSetInternally = true;
 			this.tokens[0].forcedTabIndex = "-1";
@@ -1255,27 +1294,54 @@ class Tokenizer extends UI5Element implements IFormInputElement {
 			return;
 		}
 
-		if (this._getVisibleTokens().length) {
-			return Tokenizer.i18nBundle.getText(MULTIINPUT_SHOW_MORE_TOKENS, this._nMoreCount);
-		}
+		const hasVisibleToken = this._nMoreCount < this._tokens.length;
 
-		return Tokenizer.i18nBundle.getText(TOKENIZER_SHOW_ALL_ITEMS, this._nMoreCount);
+		return Tokenizer.i18nBundle.getText(
+			hasVisibleToken ? MULTIINPUT_SHOW_MORE_TOKENS : TOKENIZER_SHOW_ALL_ITEMS,
+			this._nMoreCount,
+		);
 	}
 
 	get _clearAllText() {
 		return Tokenizer.i18nBundle.getText(TOKENIZER_CLEAR_ALL);
 	}
 
+	// Both "n more" indicator variants, formatted for the fixed total token count so
+	// the reserved width does not depend on the overflow count being computed.
+	get _nMoreTextMoreVariant() {
+		return Tokenizer.i18nBundle.getText(MULTIINPUT_SHOW_MORE_TOKENS, this._tokens.length);
+	}
+
+	get _nMoreTextShowAllVariant() {
+		return Tokenizer.i18nBundle.getText(TOKENIZER_SHOW_ALL_ITEMS, this._tokens.length);
+	}
+
+	get _reservedNMoreWidth() {
+		const measureDom = this.shadowRoot!.querySelector<HTMLElement>(".ui5-tokenizer--measure-nmore");
+		if (!measureDom) {
+			return 0;
+		}
+
+		return Math.max(...Array.from(measureDom.children).map(child => child.getBoundingClientRect().width));
+	}
+
+	// Width difference between the two indicator labels ("+N More" and "Show All (N)").
+	get _nMoreLabelWidthDiff() {
+		const measureDom = this.shadowRoot!.querySelector<HTMLElement>(".ui5-tokenizer--measure-nmore");
+		if (!measureDom) {
+			return 0;
+		}
+
+		const widths = Array.from(measureDom.children).map(child => child.getBoundingClientRect().width);
+		return Math.max(...widths) - Math.min(...widths);
+	}
+
 	get showNMore() {
-		return !this.expanded && !!this.overflownTokens.length;
+		return !this.expanded && this._nMoreCount > 0;
 	}
 
 	get contentDom() {
 		return this.shadowRoot!.querySelector<HTMLElement>(".ui5-tokenizer--content")!;
-	}
-
-	get moreLink() {
-		return this.shadowRoot!.querySelector<HTMLElement>(".ui5-tokenizer-more-text");
 	}
 
 	get tokenizerLabel() {
@@ -1319,21 +1385,27 @@ class Tokenizer extends UI5Element implements IFormInputElement {
 			token.overflows = false;
 		});
 
-		const parentRect = this.contentDom.getBoundingClientRect();
-		const parentEnd = Number(parentRect.right.toFixed(2));
-		const parentStart = Number(parentRect.left.toFixed(2));
-
-		// Measure "n more" width
-		let nMoreWidth = 0;
-		const nMoreElement = this.moreLink;
-		if (nMoreElement) {
-			nMoreWidth = nMoreElement.getBoundingClientRect().width;
+		// When expanded, every token is visible and nothing overflows, so skip the
+		// per-token getBoundingClientRect() measurement (a forced layout read) entirely.
+		if (this.expanded) {
+			return [];
 		}
+
+		const parentRect = this.contentDom.getBoundingClientRect();
+		const nMoreWidth = this._reservedNMoreWidth;
+		const isRTL = this.effectiveDir === "rtl";
 
 		// Calculate overflow sequentially: show tokens only if token + "n more" indicator both fit
 		let firstOverflowIndex = -1;
 
 		tokensArray.forEach((token, index) => {
+			// Once the first overflowing token is found, every later token overflows
+			// too — mark it without measuring to avoid a getBoundingClientRect() reflow.
+			if (firstOverflowIndex !== -1) {
+				token.overflows = true;
+				return;
+			}
+
 			const tokenRect = token.getBoundingClientRect();
 			const tokenEnd = Number(tokenRect.right.toFixed(2));
 			const tokenStart = Number(tokenRect.left.toFixed(2));
@@ -1342,16 +1414,30 @@ class Tokenizer extends UI5Element implements IFormInputElement {
 
 			// For the last token, check if it fits without "n more"
 			// For other tokens, check if token + "n more" fits together
-			const effectiveParentEnd = isLastToken ? parentEnd : Number((parentRect.right - nMoreWidth).toFixed(2));
+			let tokenOverflows: boolean;
 
-			const tokenOverflows = !this.expanded && ((tokenStart < parentStart) || (tokenEnd > effectiveParentEnd));
+			if (isRTL) {
+				// The row starts at the content box's right edge and grows leftward, so
+				// the "n more" indicator is reserved on the left (the logical end).
+				const rowStart = Number(parentRect.right.toFixed(2));
+				const effectiveEnd = isLastToken
+					? Number(parentRect.left.toFixed(2))
+					: Number((parentRect.left + nMoreWidth).toFixed(2));
 
-			if (tokenOverflows && firstOverflowIndex === -1) {
-				firstOverflowIndex = index;
+				tokenOverflows = (tokenEnd > rowStart) || (tokenStart < effectiveEnd);
+			} else {
+				const rowStart = Number(parentRect.left.toFixed(2));
+				const effectiveEnd = isLastToken
+					? Number(parentRect.right.toFixed(2))
+					: Number((parentRect.right - nMoreWidth).toFixed(2));
+
+				tokenOverflows = (tokenStart < rowStart) || (tokenEnd > effectiveEnd);
 			}
 
-			// Mark this and all subsequent tokens as overflow
-			token.overflows = firstOverflowIndex !== -1 && index >= firstOverflowIndex;
+			if (tokenOverflows) {
+				firstOverflowIndex = index;
+				token.overflows = true;
+			}
 		});
 
 		return tokensArray.filter(token => token.overflows);

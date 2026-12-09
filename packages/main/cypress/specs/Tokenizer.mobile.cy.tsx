@@ -77,13 +77,14 @@ describe("Phone mode", () => {
 
         cy.get("@tokenizer")
             .shadow()
-            .find("span")
+            .find(".ui5-tokenizer-more-text")
             .realClick();
 
         cy.get("@tokenizer")
             .shadow()
-            .find("[ui5-responsive-popover]")
-            .as("popover");
+            .find<ResponsivePopover>("[ui5-responsive-popover]")
+            .as("popover")
+            .ui5ResponsivePopoverOpened();
 
         cy.get("@popover")
             .find(".ui5-responsive-popover-footer")
