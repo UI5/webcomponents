@@ -68,3 +68,31 @@ class MyDemoComponent extends UI5Element {
 **Note:** The `onDefine` method of `UI5Element` ensures that i18n resources are fetched before the web component is defined.
 
 **Note:** The namespace used for resource registration (`my-ui5-web-components`) corresponds to the `name` property in your `package.json` file.
+
+## Component Message Bundles
+
+By default, all translatable texts of a package are in one `messagebundle.properties` file. Optionally, a component can keep its texts in its own message bundle. Its texts are then only loaded when the component is used.
+
+To do so, create the message bundle and its translations in a subfolder of `src/i18n` named after the component:
+
+```
+src/i18n/MyDemoComponent/messagebundle.properties
+src/i18n/MyDemoComponent/messagebundle_es.properties
+```
+
+During the build process, the texts are converted into named imports inside `src/generated/i18n/MyDemoComponent/i18n-defaults.js`. To load the bundle, append the subfolder name to the package name:
+
+```ts
+import { COUNT } from "./generated/i18n/MyDemoComponent/i18n-defaults.js";
+
+@customElement("my-demo-component")
+class MyDemoComponent extends UI5Element {
+  static i18nBundle: I18nBundle;
+
+  static async onDefine() {
+    MyDemoComponent.i18nBundle = await getI18nBundle("my-ui5-web-components/MyDemoComponent");
+  }
+}
+```
+
+**Note:** The translations of component message bundles are registered together with the package translations, so no additional asset imports are needed.
