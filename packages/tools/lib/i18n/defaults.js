@@ -2,19 +2,24 @@ const fs = require('fs').promises;
 const path = require('path');
 const PropertiesReader = require('properties-reader');
 const assets = require('../../assets-meta.js');
+const getBundles = require('./bundles.js');
 
 const generate = async (argv) => {
+	await Promise.all(getBundles(argv[2]).map(bundle => generateBundle(bundle.dir, path.join(argv[3], bundle.name))));
+
+	if (process.env.UI5_VERBOSE === "true") {
+		console.log("i18n default file generated.");
+	}
+};
+
+const generateBundle = async (inputDir, outputDir) => {
 	const defaultLanguage = assets.languages.default;
 
-	const messageBundle = path.normalize(`${argv[2]}/messagebundle.properties`);
-	const messageBundleDefaultLanguage = path.normalize(`${argv[2]}/messagebundle_${defaultLanguage}.properties`);
+	const messageBundle = path.normalize(`${inputDir}/messagebundle.properties`);
+	const messageBundleDefaultLanguage = path.normalize(`${inputDir}/messagebundle_${defaultLanguage}.properties`);
 	const tsMode = process.env.UI5_TS === "true"; // In Typescript mode, we output .ts files and set the required types, otherwise - output pure .js files
 
-	const outputFile = path.normalize(`${argv[3]}/i18n-defaults.${tsMode ? "ts" : "js"}`);
-
-	if (!messageBundle || !outputFile) {
-		return;
-	}
+	const outputFile = path.normalize(`${outputDir}/i18n-defaults.${tsMode ? "ts" : "js"}`);
 
 	const properties = PropertiesReader(messageBundle)._properties;
 
@@ -76,11 +81,6 @@ export {${textKeys.join()}};`;
 
 	await fs.mkdir(path.dirname(outputFile), { recursive: true });
 	await fs.writeFile(outputFile, getOutputFileContent(properties, defaultLanguageProperties));
-
-
-	if (process.env.UI5_VERBOSE === "true") {
-		console.log("i18n default file generated.");
-	}
 };
 
 if (require.main === module) {
