@@ -1,0 +1,4 @@
+/* Full width so the number of labels that fit depends on the available space. */
+.responsive-slider {
+    width: 100%;
+}

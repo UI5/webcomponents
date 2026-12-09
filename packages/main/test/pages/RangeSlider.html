@@ -24,6 +24,29 @@
 </head>
 
 	<body class="rangeslider1auto">
+		<div class="control-panel">
+			<div class="control-group">
+				<label>Theme:</label>
+				<div class="theme-buttons">
+					<button data-theme="sap_horizon" class="active">Morning Horizon</button>
+					<button data-theme="sap_horizon_dark">Evening Horizon</button>
+					<button data-theme="sap_horizon_hcb">HCB</button>
+					<button data-theme="sap_horizon_hcw">HCW</button>
+					<button data-theme="sap_fiori_3">Quartz Light</button>
+					<button data-theme="sap_fiori_3_dark">Quartz Dark</button>
+					<button data-theme="sap_fiori_3_hcb">Quartz HCB</button>
+					<button data-theme="sap_fiori_3_hcw">Quartz HCW</button>
+				</div>
+			</div>
+			<div class="control-group">
+				<label>Density:</label>
+				<div class="density-buttons">
+					<button data-density="cozy" class="active">Cozy</button>
+					<button data-density="compact">Compact</button>
+				</div>
+			</div>
+		</div>
+
 		<section class="group">
 			<h2>Basic Range Slider</h2>
 			<ui5-range-slider id="basic-range-slider" accessible-name="Basic Range Slider" end-value="20"></ui5-range-slider>
@@ -60,7 +83,26 @@
 		</section>
 
 		<section class="group">
-			<h2>Event Testing Slider</h2>
+			<h2>Range Slider with only the current value labeled</h2>
+			<ui5-range-slider id="single-value-slider" accessible-name="Volume" min="0" max="100" step="10" start-value="20" end-value="60" show-tickmarks label-interval="1" class="single-value-label-slider"></ui5-range-slider>
+		</section>
+
+		<section class="group">
+			<h2>Range Slider with custom month labels (current, min and max)</h2>
+			<ui5-range-slider id="min-max-current-slider" accessible-name="Month" min="0" max="11" step="1" start-value="2" end-value="5" show-tooltip class="min-max-current-slider"></ui5-range-slider>
+		</section>
+
+		<section class="group">
+			<h2>Responsive labels (all when space, else min, max and current)</h2>
+			<ui5-range-slider id="responsive-labels-slider" accessible-name="Volume" min="0" max="100" step="10" start-value="20" end-value="60" show-tickmarks label-interval="1" show-current-label-on-overflow class="responsive-labels-slider"></ui5-range-slider>
+		</section>
+
+		<section class="group">
+			<h2>Hide even the min/max label when they would collide</h2>
+			<ui5-range-slider id="current-only-slider" accessible-name="Project status" min="0" max="100" start-value="20" end-value="60" show-tooltip show-current-label-on-overflow class="current-only-slider"></ui5-range-slider>
+		</section>
+
+		<section class="group">
 			<ui5-range-slider id="test-slider" min="0" max="10"  start-value="1" end-value="2"></ui5-range-slider>
 			<div>
 				<span>startValue in the change event: </span>
@@ -108,6 +150,30 @@
 				{ value: 42, label: "Marathon" }
 			];
 
+			document.getElementById("min-max-current-slider").tickmarks = [
+				{ value: 0, label: "Jan" },
+				{ value: 1, label: "Feb" },
+				{ value: 2, label: "Mar" },
+				{ value: 3, label: "Apr" },
+				{ value: 4, label: "May" },
+				{ value: 5, label: "Jun" },
+				{ value: 6, label: "Jul" },
+				{ value: 7, label: "Aug" },
+				{ value: 8, label: "Sep" },
+				{ value: 9, label: "Oct" },
+				{ value: 10, label: "Nov" },
+				{ value: 11, label: "Dec" }
+			];
+
+			document.getElementById("current-only-slider").tickmarks = [
+				{ value: 0, label: "Not Started" },
+				{ value: 20, label: "Initial Draft" },
+				{ value: 40, label: "In Development" },
+				{ value: 60, label: "Under Review" },
+				{ value: 80, label: "Finalizing" },
+				{ value: 100, label: "Completed" }
+			];
+
 			const eventTargetSlider = document.getElementById("test-slider");
 			const eventResultSlider = document.getElementById("test-result-slider");
 			const inputTooltipSlider = document.getElementById("range-slider-tickmarks-labels");
@@ -136,6 +202,38 @@
 
 			inputTooltipSlider.addEventListener("ui5-change", () => {
 				eventResultSlider.setAttribute("end-value", parseInt(eventResultSlider.getAttribute("end-value")) + 1);
+			});
+
+			// Theme switcher
+			const themeButtons = document.querySelectorAll('.theme-buttons button');
+			themeButtons.forEach(button => {
+				button.addEventListener('click', async () => {
+					const theme = button.getAttribute('data-theme');
+					await window["sap-ui-webcomponents-bundle"].configuration.setTheme(theme);
+					document.body.setAttribute('sap-ui-theme', theme);
+
+					// Update active state
+					themeButtons.forEach(btn => btn.classList.remove('active'));
+					button.classList.add('active');
+				});
+			});
+
+			// Density mode switcher
+			const densityButtons = document.querySelectorAll('.density-buttons button');
+			densityButtons.forEach(button => {
+				button.addEventListener('click', () => {
+					const density = button.getAttribute('data-density');
+
+					if (density === 'compact') {
+						document.body.classList.add('ui5-content-density-compact');
+					} else {
+						document.body.classList.remove('ui5-content-density-compact');
+					}
+
+					// Update active state
+					densityButtons.forEach(btn => btn.classList.remove('active'));
+					button.classList.add('active');
+				});
 			});
 		</script>
 	</body>
