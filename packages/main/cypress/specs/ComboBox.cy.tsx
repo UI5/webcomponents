@@ -1179,6 +1179,13 @@ describe("Accessibility", () => {
 			.find("div")
 			.should("contain.text", "Warning issued");
 
+		cy.get("@warningCombo")
+			.shadow()
+			.find("ui5-popover.ui5-valuestatemessage-popover")
+			.shadow()
+			.find(".ui5-popup-root")
+			.should("not.have.attr", "role", "dialog");
+
 		cy.get("@warningCombo").realPress("Escape");
 		cy.get("[ui5-combobox]").eq(2).as("infoCombo").realClick();
 
