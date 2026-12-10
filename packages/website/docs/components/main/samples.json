@@ -1383,6 +1383,11 @@
 				"description": "Set the header's `ui5-table-header-row-status` design to `Extended` to show a status bar, colored background, and icon. Semantic `value` settings supply a default icon; `icon` can override it. For industry-specific, non-semantic statuses, choose a `colorScheme` from \"1\" to \"10\" using the indication color palette, supply a custom `icon`, and provide descriptive `text` for assistive technologies and the tooltip. A semantic `value` takes precedence over `colorScheme`."
 			},
 			{
+				"name": "MultiHeader",
+				"title": "Multi-Level Column Headers",
+				"description": "Place additional `ui5-table-header-row` elements in the `groupHeaderRow` slot to label groups of columns. Set `colspan` on a `ui5-table-header-cell` to define how many columns it spans; the spans of each row must add up to the number of cells in the `headerRow`. Use an empty header cell with `aria-hidden=\"true\"` to leave a gap.\n\nColumn widths, sticky behavior and row status are configured in the `headerRow` only. Group header rows are hidden when columns are moved to the popin area; use `popinText` to provide the group context there."
+			},
+			{
 				"name": "StickyHeaderContainer",
 				"title": "Sticky Behavior with scrollable container",
 				"samplesFrom": "Table"
@@ -1755,6 +1760,11 @@
 			{
 				"name": "StickyHeaderContainer",
 				"title": "Sticky Behavior with scrollable container"
+			},
+			{
+				"name": "MultiHeader",
+				"title": "Multi-Level Column Headers",
+				"description": "Place additional `ui5-table-header-row` elements in the table's `groupHeaderRow` slot to label groups of columns. Use `colspan` on the header cells to span columns, and an empty header cell with `aria-hidden=\"true\"` to leave a gap."
 			}
 		]
 	},

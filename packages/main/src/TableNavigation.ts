@@ -9,6 +9,15 @@ import GridWalker from "./GridWalker.js";
 import type TableRowBase from "./TableRowBase.js";
 import type Table from "./Table.js";
 
+type GridWalkerMove = "left" | "right" | "up" | "down" | "home" | "end" | "pageup" | "pagedown";
+
+const fallbackDirections: Partial<Record<GridWalkerMove, GridWalkerMove>> = {
+	home: "right",
+	end: "left",
+	pageup: "down",
+	pagedown: "up",
+};
+
 /**
  * Handles the keyboard navigation for the ui5-table.
  *
@@ -37,21 +46,17 @@ class TableNavigation extends TableExtension {
 	}
 
 	_getNavigationItemsOfRow(row: TableRowBase) {
-		return [row, ...row.shadowRoot!.children].map(element => {
+		const items = [row, ...row.shadowRoot!.children].map(element => {
 			return element.localName === "slot" ? (element as HTMLSlotElement).assignedElements() : element;
 		}).flat().filter(element => {
 			return element.localName.includes("ui5-table-") && !element.hasAttribute("data-excluded-from-navigation");
 		}) as HTMLElement[];
+		return items.flatMap(item => Array(Number(item.ariaColSpan) || 1).fill(item) as HTMLElement[]);
 	}
 
 	_getNavigationItemsOfGrid() {
-		const items = [];
-		if (this._table.headerRow[0] && !isElementHidden(this._table.headerRow[0])) {
-			items.push(this._getNavigationItemsOfRow(this._table.headerRow[0]));
-			this._gridWalker.setFirstRowPos(1);
-		} else {
-			this._gridWalker.setFirstRowPos(0);
-		}
+		const items = this._table._headerRows.filter(row => !isElementHidden(row)).map(row => this._getNavigationItemsOfRow(row));
+		this._gridWalker.setFirstRowPos(items.length);
 
 		this._rowsCount = this._table.rows.length;
 		if (this._rowsCount) {
@@ -74,6 +79,28 @@ class TableNavigation extends TableExtension {
 		if (navigationItem) {
 			this._gridWalker.setCurrent(navigationItem);
 			callback && callback(navigationItem);
+		}
+	}
+
+	_moveInGrid(move: GridWalkerMove) {
+		const walker = this._gridWalker;
+		const { rowPos, colPos } = walker;
+		const start = walker.getCurrent();
+		const step = fallbackDirections[move] || move;
+		const isSkipped = (item: HTMLElement) => item.ariaHidden === "true" || (item === start && step === move);
+
+		walker[move]();
+		while (isSkipped(walker.getCurrent() as HTMLElement)) {
+			const { rowPos: previousRow, colPos: previousColumn } = walker;
+			walker[step]();
+			if (previousRow === walker.rowPos && previousColumn === walker.colPos) {
+				walker.setRowPos(rowPos);
+				walker.setColPos(colPos);
+				break;
+			}
+		}
+		if (walker.getCurrent() === start && (move === "home" || move === "end")) {
+			walker.setColPos(0);
 		}
 	}
 
@@ -158,15 +185,15 @@ class TableNavigation extends TableExtension {
 		}
 	}
 
-	_handleArrowUpDown(e: KeyboardEvent, eventOrigin: HTMLElement, direction: -1 | 1) {
+	_handleArrowUpDown(e: KeyboardEvent, eventOrigin: HTMLElement, direction: "up" | "down") {
 		if (e.shiftKey || e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented || /^(input|textarea)$/i.test(eventOrigin.nodeName)) {
 			return false;
 		}
 
 		const lastRow = this._table.rows.at(-1);
 		const growingButton = this._table._getGrowing()?.getFocusDomRef();
-		const shouldFocusGrowingButton = direction === 1 && eventOrigin === lastRow;
-		const shouldFocusLastRow = direction === -1 && eventOrigin === growingButton;
+		const shouldFocusGrowingButton = direction === "down" && eventOrigin === lastRow;
+		const shouldFocusLastRow = direction === "up" && eventOrigin === growingButton;
 
 		if (lastRow && growingButton && (shouldFocusGrowingButton || shouldFocusLastRow)) {
 			this._focusElement(shouldFocusGrowingButton ? growingButton : lastRow);
@@ -180,7 +207,7 @@ class TableNavigation extends TableExtension {
 
 		this._setCurrentItem(e, currentItem => {
 			this._tabPosition = getTabbableElements(currentItem).indexOf(eventOrigin);
-			this._gridWalker.setRowPos(this._gridWalker.getRowPos() + direction);
+			this._moveInGrid(direction);
 			let elementToFocus = this._gridWalker.getCurrent() as HTMLElement;
 			const tabbables = getTabbableElements(elementToFocus);
 			elementToFocus = tabbables[this._tabPosition] || tabbables.pop() || elementToFocus;
@@ -191,11 +218,11 @@ class TableNavigation extends TableExtension {
 	}
 
 	_handleArrowUp(e: KeyboardEvent, eventOrigin: HTMLElement) {
-		return this._handleArrowUpDown(e, eventOrigin, -1);
+		return this._handleArrowUpDown(e, eventOrigin, "up");
 	}
 
 	_handleArrowDown(e: KeyboardEvent, eventOrigin: HTMLElement) {
-		return this._handleArrowUpDown(e, eventOrigin, 1);
+		return this._handleArrowUpDown(e, eventOrigin, "down");
 	}
 
 	_onkeydown(e: KeyboardEvent, eventOrigin: HTMLElement) {
@@ -227,21 +254,21 @@ class TableNavigation extends TableExtension {
 		}
 
 		if (isLeft(e)) {
-			this._gridWalker[this._table.effectiveDir === "rtl" ? "right" : "left"]();
+			this._moveInGrid(this._table.effectiveDir === "rtl" ? "right" : "left");
 		} else if (isRight(e)) {
-			this._gridWalker[this._table.effectiveDir === "rtl" ? "left" : "right"]();
+			this._moveInGrid(this._table.effectiveDir === "rtl" ? "left" : "right");
 		} else if (isUp(e) || isUpShift(e)) {
-			this._gridWalker.up();
+			this._moveInGrid("up");
 		} else if (isDown(e) || isDownShift(e)) {
-			this._gridWalker.down();
+			this._moveInGrid("down");
 		} else if (isHome(e)) {
-			this._gridWalker.home();
+			this._moveInGrid("home");
 		} else if (isEnd(e)) {
-			this._gridWalker.end();
+			this._moveInGrid("end");
 		} else if (isPageUp(e)) {
-			this._gridWalker.pageup();
+			this._moveInGrid("pageup");
 		} else if (isPageDown(e)) {
-			this._gridWalker.pagedown();
+			this._moveInGrid("pagedown");
 		} else {
 			return;
 		}

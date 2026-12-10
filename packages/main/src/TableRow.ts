@@ -139,7 +139,7 @@ class TableRow extends TableRowBase<TableCell, TableRowStatus> {
 
 	onBeforeRendering() {
 		super.onBeforeRendering();
-		this.ariaRowIndex = (this.role === "row") ? `${this._rowIndex + 2}` : null;
+		this.ariaRowIndex = (this.role === "row") ? `${this._rowIndex + this._headerRowCount + 1}` : null;
 		toggleAttribute(this, "draggable", this.movable, "true");
 		toggleAttribute(this, "_interactive", this._isInteractive);
 		toggleAttribute(this, "_alternate", this._alternate);
