@@ -247,6 +247,7 @@ describe("Table - Row header", () => {
 		});
 		cy.get("[ui5-table-selection-multi]").invoke("prop", "selected", "0");
 		cy.get("#rh-row-0").should("have.attr", "aria-selected", "true");
+		cy.get("#rh-cell-0-0").should("have.css", "clip-path", "inset(0px 0px 1px)");
 		cy.get<Table>("#row-header-table").should($table => {
 			const row = $table[0].rows[0];
 			expect(getComputedStyle(row.cells[0]).backgroundColor).to.equal(getComputedStyle(row).backgroundColor);
