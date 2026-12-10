@@ -1,0 +1,36 @@
+<!-- playground-fold -->
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sample</title>
+    <style>
+        .grid { display: grid; grid-template-columns: repeat(2, auto); gap: 3rem 4rem; padding: 3rem; justify-content: start; }
+    </style>
+</head>
+
+<body style="background-color: var(--sapBackgroundColor)">
+    <!-- playground-fold-end -->
+
+    <div class="grid">
+        <button data-ui5-has-tooltip="t-top" aria-describedby="t-top">Top</button>
+        <ui5-tooltip id="t-top" placement="Top">Placement: Top</ui5-tooltip>
+
+        <button data-ui5-has-tooltip="t-bottom" aria-describedby="t-bottom">Bottom</button>
+        <ui5-tooltip id="t-bottom" placement="Bottom">Placement: Bottom</ui5-tooltip>
+
+        <button data-ui5-has-tooltip="t-start" aria-describedby="t-start">Start</button>
+        <ui5-tooltip id="t-start" placement="Start">Placement: Start</ui5-tooltip>
+
+        <button data-ui5-has-tooltip="t-end" aria-describedby="t-end">End</button>
+        <ui5-tooltip id="t-end" placement="End">Placement: End</ui5-tooltip>
+    </div>
+
+    <!-- playground-fold -->
+    <script type="module" src="main.js"></script>
+</body>
+
+</html>
+<!-- playground-fold-end -->

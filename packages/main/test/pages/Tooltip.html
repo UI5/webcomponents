@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Tooltip test page</title>
+	<!-- Register all theme parameters under @ui5/webcomponents (dist has the JSON bundles the
+	     src json-imports lack) so themes can be switched at runtime. -->
+	<script type="module">
+		import "@ui5/webcomponents/dist/Assets.js";
+		import "@ui5/webcomponents/dist/SegmentedButton.js";
+		import "@ui5/webcomponents/dist/SegmentedButtonItem.js";
+		import { setTheme, getTheme } from "@ui5/webcomponents-base/dist/config/Theme.js";
+		window.addEventListener("DOMContentLoaded", () => {
+			const sb = document.getElementById("theme-switch");
+			sb.querySelectorAll("[data-ui5-theme-name]").forEach(item => {
+				item.selected = item.getAttribute("data-ui5-theme-name") === getTheme();
+			});
+			sb.addEventListener("selection-change", e => {
+				setTheme(e.detail.selectedItems[0].getAttribute("data-ui5-theme-name"));
+			});
+		});
+	</script>
+	<script type="module" src="../../src/Tooltip.ts"></script>
+	<style>
+		/* Page chrome uses SAP theming parameters so switching theme gives a real
+		   light / dark / HC page. The tooltip INVOKERS stay plain (square) HTML. */
+		html, body { background: var(--sapBackgroundColor); }
+		body {
+			padding: 2rem;
+			font-family: var(--sapFontFamily);
+			color: var(--sapTextColor);
+			display: flex;
+			flex-direction: column;
+			gap: 1.25rem;
+			align-items: flex-start;
+			max-width: 60rem;
+		}
+		h1, h2 { color: var(--sapGroup_TitleTextColor); }
+		h2 { margin: 1rem 0 0; }
+		p.hint { margin: 0; color: var(--sapContent_LabelColor); font-size: var(--sapFontSmallSize); max-width: 42rem; }
+		.row { display: flex; gap: 1.5rem; flex-wrap: wrap; align-items: center; }
+
+		/* Invoker button: deliberately SQUARE and plain so it does not look like a
+		   ui5-button, but still themed so it is visible in dark / HC. */
+		.sample-button {
+			font: inherit;
+			height: 2.25rem;
+			padding: 0 0.9rem;
+			cursor: pointer;
+			border: 1px solid var(--sapField_BorderColor);
+			border-radius: 0;
+			background: var(--sapField_Background);
+			color: var(--sapTextColor);
+		}
+		.sample-button:hover { background: var(--sapField_Hover_Background); }
+		.sample-button:focus-visible { outline: 2px solid var(--sapContent_FocusColor); outline-offset: 1px; }
+
+		/* A title looks like plain (bold) heading text, not a control. */
+		.sample-title {
+			font-size: 1.25rem;
+			font-weight: 600;
+			color: var(--sapTextColor);
+			cursor: text;
+		}
+
+		/* A link looks like a link. */
+		.sample-link { color: var(--sapLinkColor); text-decoration: underline; }
+		.sample-link:hover { color: var(--sapLink_Hover_Color); }
+
+		/* Activation / long-press toast, distinct from the tooltip bubble. */
+		#toast {
+			position: fixed;
+			left: 50%;
+			bottom: 2rem;
+			transform: translateX(-50%);
+			background: var(--sapInformationBackground);
+			color: var(--sapTextColor);
+			border: 1px solid var(--sapInformationBorderColor);
+			border-radius: 0.5rem;
+			padding: 0.5rem 1rem;
+			font-size: var(--sapFontSmallSize);
+			opacity: 0;
+			transition: opacity 0.15s;
+			pointer-events: none;
+			z-index: 99999;
+		}
+		#toast.show { opacity: 1; }
+
+		.placements { display: grid; grid-template-columns: repeat(2, auto); gap: 3rem 4rem; padding: 3rem; justify-content: start; }
+	</style>
+</head>
+<body>
+	<h1>ui5-tooltip — standalone demo</h1>
+	<p class="hint">
+		<ui5-segmented-button id="theme-switch">
+			<ui5-segmented-button-item data-ui5-theme-name="sap_horizon" selected>Morning</ui5-segmented-button-item>
+			<ui5-segmented-button-item data-ui5-theme-name="sap_horizon_dark">Evening</ui5-segmented-button-item>
+			<ui5-segmented-button-item data-ui5-theme-name="sap_horizon_hcb">HCB</ui5-segmented-button-item>
+			<ui5-segmented-button-item data-ui5-theme-name="sap_horizon_hcw">HCW</ui5-segmented-button-item>
+		</ui5-segmented-button>
+	</p>
+	<p class="hint">
+		The theme switcher above uses ui5 web components; the tooltip openers below are
+		deliberately plain HTML, to prove the tooltip works without any component migrated.
+		Each opener is wired with <code>data-ui5-has-tooltip</code> + <code>aria-describedby</code>
+		and a sibling <code>&lt;ui5-tooltip&gt;</code>. Activating a button or link shows a toast
+		so you can tell activation from the tooltip.
+	</p>
+
+	<h2>Buttons</h2>
+	<div class="row">
+		<button class="sample-button" data-ui5-has-tooltip="t-btn" aria-describedby="t-btn" data-activate="Default button">Default</button>
+		<ui5-tooltip id="t-btn">Default tooltip</ui5-tooltip>
+
+		<button class="sample-button" data-ui5-has-tooltip="t-btn-short" aria-describedby="t-btn-short" data-activate="Short-text button">Short text</button>
+		<ui5-tooltip id="t-btn-short">Short</ui5-tooltip>
+
+		<button class="sample-button" data-ui5-has-tooltip="t-btn-long" aria-describedby="t-btn-long" data-activate="Long-text button">Long text</button>
+		<ui5-tooltip id="t-btn-long">This is a noticeably longer tooltip text used to verify wrapping behavior.</ui5-tooltip>
+	</div>
+
+	<h2>Title / heading</h2>
+	<p class="hint">
+		Selectable text: select the title, and select the bubble text once it appears.
+	</p>
+	<div class="row">
+		<span class="sample-title" tabindex="0" data-ui5-has-tooltip="t-title" aria-describedby="t-title">
+			Report 2026 — Q4 summary
+		</span>
+		<ui5-tooltip id="t-title" horizontal-align="Start">Annual Report 2026 — fourth-quarter financial summary, including regional breakdowns and the year-over-year comparison for every business unit</ui5-tooltip>
+	</div>
+
+	<h2>Links</h2>
+	<p class="hint">
+		The link's tooltip has <code>prevent-on-touch</code>: on touch, long-press shows the
+		native link menu instead of the tooltip. Activation shows a toast rather than navigating.
+	</p>
+	<div class="row">
+		<a class="sample-link" href="https://sap.com" data-ui5-has-tooltip="t-link" aria-describedby="t-link" data-activate="Link (SAP)">sap.com</a>
+		<ui5-tooltip id="t-link" prevent-on-touch>Opens SAP's website in the browser</ui5-tooltip>
+	</div>
+
+	<h2>Selectable text — right-click must keep the selection</h2>
+	<p class="hint">
+		Select the text, then right-click: the native menu appears and the selection stays —
+		the tooltip must not open while a selection exists.
+	</p>
+	<div class="row">
+		<span class="sample-title" tabindex="0" data-ui5-has-tooltip="t-select" aria-describedby="t-select" style="font-weight:400;font-size:1rem">
+			Selectable text with a tooltip
+		</span>
+		<ui5-tooltip id="t-select" horizontal-align="Start">This is a longer tooltip on selectable text — it should not open while a selection exists, and when it does open its left edge aligns to the start of the opener</ui5-tooltip>
+	</div>
+
+	<h2>Long text — truncation when space runs out</h2>
+	<p class="hint">
+		The bubble never exceeds the viewport. Text wraps; when it still does not fit it is
+		<strong>truncated</strong> (it does not scroll). When there is enough room the full text shows.
+	</p>
+	<div class="row">
+		<button class="sample-button" data-ui5-has-tooltip="t-long" aria-describedby="t-long" data-activate="Long tooltip button">Long tooltip</button>
+		<ui5-tooltip id="t-long">
+			This is an intentionally very long tooltip text used to verify that the bubble
+			stays within the available space on screen. On a small viewport it must wrap to
+			multiple lines and, if it is still too tall, truncate with an ellipsis rather than
+			scroll or overflow the page.
+		</ui5-tooltip>
+
+		<button class="sample-button" data-ui5-has-tooltip="t-huge" aria-describedby="t-huge" data-activate="Huge tooltip button">Huge tooltip</button>
+		<ui5-tooltip id="t-huge">
+			Paragraph one of a very long tooltip. Paragraph two keeps going well beyond what
+			fits. Paragraph three continues. Paragraph four. Paragraph five. Paragraph six.
+			Paragraph seven. Paragraph eight. Paragraph nine. Paragraph ten. Paragraph eleven.
+			Paragraph twelve. Paragraph thirteen. Paragraph fourteen. Paragraph fifteen.
+			Paragraph sixteen. Paragraph seventeen. Paragraph eighteen. Paragraph nineteen.
+			Paragraph twenty. Paragraph twenty-one. Paragraph twenty-two. Paragraph twenty-three.
+			Paragraph twenty-four. Paragraph twenty-five. Paragraph twenty-six. Paragraph
+			twenty-seven. Paragraph twenty-eight. Paragraph twenty-nine. Paragraph thirty.
+			The last visible line should end with an ellipsis; the rest is clipped, not scrolled.
+		</ui5-tooltip>
+
+		<button class="sample-button" data-ui5-has-tooltip="t-word" aria-describedby="t-word" data-activate="Unbreakable-word button">Unbreakable word</button>
+		<ui5-tooltip id="t-word">
+			Averyveryverylongsinglewordwithnospacesthatmustbreakandwrapwithintheboundsofthebubbleinsteadofforcingittogrowwiderthanthescreenonasmallviewport
+		</ui5-tooltip>
+	</div>
+
+	<h2>Placements</h2>
+	<!--
+		KNOWN LIMITATION — popover alignment does not yet match the Horizon design. The
+		horizontal-align / vertical-align below position the bubble but the result differs from
+		the spec; this is tracked with the other popover-positioning work (see the todo file):
+		  - position the tooltip outside the opener's focus outline (openui5 dd021f3f518)
+		  - arrow shape/size (flat 0.75x0.375rem triangle vs. the popover's rotated square)
+		  - horizontal/vertical align fidelity to the design
+		Use long text in the align examples so the alignment is actually visible.
+	-->
+	<div class="placements">
+		<button class="sample-button" data-ui5-has-tooltip="t-top" aria-describedby="t-top">Top</button>
+		<ui5-tooltip id="t-top" placement="Top">Placement: Top</ui5-tooltip>
+
+		<button class="sample-button" data-ui5-has-tooltip="t-bottom" aria-describedby="t-bottom">Bottom</button>
+		<ui5-tooltip id="t-bottom" placement="Bottom">Placement: Bottom</ui5-tooltip>
+
+		<button class="sample-button" data-ui5-has-tooltip="t-start" aria-describedby="t-start">Start</button>
+		<ui5-tooltip id="t-start" placement="Start">Placement: Start</ui5-tooltip>
+
+		<button class="sample-button" data-ui5-has-tooltip="t-end" aria-describedby="t-end">End</button>
+		<ui5-tooltip id="t-end" placement="End">Placement: End</ui5-tooltip>
+
+		<button class="sample-button" data-ui5-has-tooltip="t-halign-start" aria-describedby="t-halign-start">H-align Start</button>
+		<ui5-tooltip id="t-halign-start" placement="Bottom" horizontal-align="Start">Horizontal align Start — a long tooltip so the start-edge alignment under the opener is clearly visible</ui5-tooltip>
+
+		<button class="sample-button" data-ui5-has-tooltip="t-halign-center" aria-describedby="t-halign-center">H-align Center</button>
+		<ui5-tooltip id="t-halign-center" placement="Bottom" horizontal-align="Center">Horizontal align Center — a long tooltip so the centred alignment under the opener is clearly visible</ui5-tooltip>
+
+		<button class="sample-button" data-ui5-has-tooltip="t-halign-end" aria-describedby="t-halign-end">H-align End</button>
+		<ui5-tooltip id="t-halign-end" placement="Bottom" horizontal-align="End">Horizontal align End — a long tooltip so the end-edge alignment under the opener is clearly visible</ui5-tooltip>
+
+		<button class="sample-button" data-ui5-has-tooltip="t-valign-top" aria-describedby="t-valign-top">V-align Top</button>
+		<ui5-tooltip id="t-valign-top" placement="End" vertical-align="Top">Vertical align Top — a long tooltip beside the opener so the top-edge alignment is clearly visible</ui5-tooltip>
+
+		<button class="sample-button" data-ui5-has-tooltip="t-valign-center" aria-describedby="t-valign-center">V-align Center</button>
+		<ui5-tooltip id="t-valign-center" placement="End" vertical-align="Center">Vertical align Center — a long tooltip beside the opener so the centred alignment is clearly visible</ui5-tooltip>
+
+		<button class="sample-button" data-ui5-has-tooltip="t-valign-bottom" aria-describedby="t-valign-bottom">V-align Bottom</button>
+		<ui5-tooltip id="t-valign-bottom" placement="End" vertical-align="Bottom">Vertical align Bottom — a long tooltip beside the opener so the bottom-edge alignment is clearly visible</ui5-tooltip>
+	</div>
+
+	<h2>Mobile testing notes</h2>
+	<p class="hint">
+		Open on a phone on the same network. Long-press an opener to show its tooltip;
+		on a title, the long-press suppresses native selection so the tooltip wins. The link
+		keeps its native menu (prevent-on-touch). Text stays selectable before the long-press
+		fires, and the bubble text is selectable once shown.
+	</p>
+
+	<div id="toast" role="status" aria-live="polite"></div>
+
+	<script>
+		// Lightweight activation feedback (no components): any opener carrying
+		// data-activate shows a toast on click / Enter / Space.
+		const toast = document.getElementById("toast");
+		let toastTimer;
+		function showToast(message) {
+			toast.textContent = message;
+			toast.classList.add("show");
+			clearTimeout(toastTimer);
+			toastTimer = setTimeout(() => toast.classList.remove("show"), 1500);
+		}
+		function activate(el) {
+			const label = el.getAttribute("data-activate");
+			if (label) {
+				showToast("Activated: " + label);
+			}
+		}
+		document.addEventListener("click", e => {
+			const el = e.target.closest("[data-activate]");
+			if (el) {
+				// Keep the link's toast visible instead of navigating away.
+				if (el.tagName === "A") {
+					e.preventDefault();
+				}
+				activate(el);
+			}
+		});
+		document.addEventListener("keydown", e => {
+			if (e.key !== "Enter" && e.key !== " ") {
+				return;
+			}
+			const el = e.target.closest && e.target.closest("[data-activate]");
+			if (el) {
+				activate(el);
+			}
+		});
+	</script>
+</body>
+</html>
