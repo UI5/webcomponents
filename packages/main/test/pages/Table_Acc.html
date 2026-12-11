@@ -10,6 +10,10 @@
     <script src="%VITE_BUNDLE_PATH%" type="module"></script>
 
     <style>
+        #productsTable[overflow-mode="Scroll"] {
+            height: 100%;
+        }
+
         #productsTable [ui5-table-cell]:first-child [ui5-link],
         #productsTable [ui5-table-cell]:first-child [ui5-rating-indicator],
         #productsTable [ui5-table-cell]:first-child [ui5-tag] {
@@ -98,7 +102,7 @@
             <ui5-table-growing id="growing" mode="Scroll" slot="features"></ui5-table-growing>
 
             <ui5-table-header-row slot="headerRow" style="border-top: 0" sticky>
-                <ui5-table-header-cell id="productCol" min-width="200px" sort-indicator="None">
+                <ui5-table-header-cell id="productCol" min-width="200px" sort-indicator="None" row-header>
                     <ui5-label required>Product</ui5-label>
                 </ui5-table-header-cell>
                 <ui5-table-header-cell id="supplierCol" min-width="200px">
@@ -115,7 +119,7 @@
             </ui5-table-header-row>
 
             <ui5-table-row row-key="row1" interactive>
-                <ui5-table-cell><div><ui5-text>Wireless Charger Pad</ui5-text><ui5-link href="#">Product ID WC-4409</ui5-link></div></ui5-table-cell>
+                <ui5-table-cell row-header><div><ui5-text>Wireless Charger Pad</ui5-text><ui5-link href="#">Product ID WC-4409</ui5-link></div></ui5-table-cell>
                 <ui5-table-cell><ui5-text>ChargeIt</ui5-text></ui5-table-cell>
                 <ui5-table-cell><ui5-text>Accessories</ui5-text></ui5-table-cell>
                 <ui5-table-cell><ui5-tag design="Positive">In Stock</ui5-tag></ui5-table-cell>
@@ -127,7 +131,7 @@
             </ui5-table-row>
 
             <ui5-table-row row-key="row2" navigated interactive>
-                <ui5-table-cell><div><ui5-text>USB-C Hub Adapter</ui5-text><ui5-link href="#">Product ID HB-5012</ui5-link><ui5-rating-indicator readonly value="4" max="5" accessible-name="Rating" size="S"></ui5-rating-indicator><ui5-tag design="Negative">Discontinued Product</ui5-tag></div></ui5-table-cell>
+                <ui5-table-cell row-header><div><ui5-text>USB-C Hub Adapter</ui5-text><ui5-link href="#">Product ID HB-5012</ui5-link><ui5-rating-indicator readonly value="4" max="5" accessible-name="Rating" size="S"></ui5-rating-indicator><ui5-tag design="Negative">Discontinued Product</ui5-tag></div></ui5-table-cell>
                 <ui5-table-cell><ui5-text>ChargeIt</ui5-text></ui5-table-cell>
                 <ui5-table-cell><ui5-text>Connectivity</ui5-text></ui5-table-cell>
                 <ui5-table-cell><ui5-tag design="Critical">Low Stock</ui5-tag></ui5-table-cell>
@@ -139,7 +143,7 @@
             </ui5-table-row>
 
             <ui5-table-row row-key="row3">
-                <ui5-table-cell><div><ui5-text>Bluetooth Speaker Mini</ui5-text><ui5-link href="#">Product ID BS-2203</ui5-link></div></ui5-table-cell>
+                <ui5-table-cell row-header><div><ui5-text>Bluetooth Speaker Mini</ui5-text><ui5-link href="#">Product ID BS-2203</ui5-link></div></ui5-table-cell>
                 <ui5-table-cell><ui5-text>ChargeIt</ui5-text></ui5-table-cell>
                 <ui5-table-cell><ui5-text>Audio</ui5-text></ui5-table-cell>
                 <ui5-table-cell><ui5-tag design="Positive">In Stock</ui5-tag></ui5-table-cell>
@@ -149,7 +153,7 @@
             </ui5-table-row>
 
             <ui5-table-row row-key="row4" interactive>
-                <ui5-table-cell><div><b><ui5-text>Wireless Mouse Pro</ui5-text></b><ui5-link href="#">Product ID MT-2001</ui5-link></div></ui5-table-cell>
+                <ui5-table-cell row-header><div><b><ui5-text>Wireless Mouse Pro</ui5-text></b><ui5-link href="#">Product ID MT-2001</ui5-link></div></ui5-table-cell>
                 <ui5-table-cell><ui5-text>ChargeIt</ui5-text></ui5-table-cell>
                 <ui5-table-cell><ui5-text>Accessories</ui5-text></ui5-table-cell>
                 <ui5-table-cell><ui5-tag design="Positive">In Stock</ui5-tag></ui5-table-cell>
@@ -166,7 +170,7 @@
             </ui5-table-row>
 
             <ui5-table-row row-key="row5">
-                <ui5-table-cell><div><b><ui5-text>4K Webcam HD</ui5-text></b><ui5-link href="#">Product ID WC-4001</ui5-link></div></ui5-table-cell>
+                <ui5-table-cell row-header><div><b><ui5-text>4K Webcam HD</ui5-text></b><ui5-link href="#">Product ID WC-4001</ui5-link></div></ui5-table-cell>
                 <ui5-table-cell><ui5-text>ChargeIt</ui5-text></ui5-table-cell>
                 <ui5-table-cell><ui5-text>Video Devices</ui5-text></ui5-table-cell>
                 <ui5-table-cell><ui5-tag design="Positive">In Stock</ui5-tag></ui5-table-cell>
@@ -176,7 +180,7 @@
             </ui5-table-row>
 
             <ui5-table-row row-key="row6" interactive>
-                <ui5-table-cell merged><div><b><ui5-text>4K Webcam HD</ui5-text></b><ui5-link href="#">Product ID WC-4001</ui5-link></div></ui5-table-cell>
+                <ui5-table-cell merged row-header><div><b><ui5-text>4K Webcam HD</ui5-text></b><ui5-link href="#">Product ID WC-4001</ui5-link></div></ui5-table-cell>
                 <ui5-table-cell><ui5-text>SoundWave</ui5-text></ui5-table-cell>
                 <ui5-table-cell><ui5-text>Audio</ui5-text></ui5-table-cell>
                 <ui5-table-cell><ui5-tag design="Critical">Low Stock</ui5-tag></ui5-table-cell>
@@ -195,7 +199,7 @@
             </ui5-table-row>
 
             <ui5-table-row row-key="row7" interactive>
-                <ui5-table-cell><div><b><ui5-text>Portable Monitor 15.6"</ui5-text></b><ui5-link href="#">Product ID PM-1560</ui5-link></div></ui5-table-cell>
+                <ui5-table-cell row-header><div><b><ui5-text>Portable Monitor 15.6"</ui5-text></b><ui5-link href="#">Product ID PM-1560</ui5-link></div></ui5-table-cell>
                 <ui5-table-cell><ui5-text>ViewPlus</ui5-text></ui5-table-cell>
                 <ui5-table-cell><ui5-text>Monitors</ui5-text></ui5-table-cell>
                 <ui5-table-cell><ui5-tag design="Positive">In Stock</ui5-tag></ui5-table-cell>
@@ -212,7 +216,7 @@
             </ui5-table-row>
 
             <ui5-table-row row-key="row8" interactive>
-                <ui5-table-cell><div><b><ui5-text>Bluetooth Headset Pro</ui5-text></b><ui5-link href="#">Product ID BH-7200</ui5-link></div></ui5-table-cell>
+                <ui5-table-cell row-header><div><b><ui5-text>Bluetooth Headset Pro</ui5-text></b><ui5-link href="#">Product ID BH-7200</ui5-link></div></ui5-table-cell>
                 <ui5-table-cell><ui5-text>SoundWave Audio</ui5-text></ui5-table-cell>
                 <ui5-table-cell><ui5-text>Audio Equipment</ui5-text></ui5-table-cell>
                 <ui5-table-cell><ui5-tag design="Negative">Out of Stock</ui5-tag></ui5-table-cell>
@@ -224,7 +228,7 @@
             </ui5-table-row>
 
             <ui5-table-row row-key="row9" interactive>
-                <ui5-table-cell><div><b><ui5-text>External DVD Writer</ui5-text></b><ui5-link href="#">Product ID DW-2100</ui5-link></div></ui5-table-cell>
+                <ui5-table-cell row-header><div><b><ui5-text>External DVD Writer</ui5-text></b><ui5-link href="#">Product ID DW-2100</ui5-link></div></ui5-table-cell>
                 <ui5-table-cell><ui5-text>StoreFast</ui5-text></ui5-table-cell>
                 <ui5-table-cell><ui5-text>Storage</ui5-text></ui5-table-cell>
                 <ui5-table-cell><ui5-tag design="Positive">In Stock</ui5-tag></ui5-table-cell>
@@ -237,7 +241,7 @@
             </ui5-table-row>
 
             <ui5-table-row row-key="row10" interactive>
-                <ui5-table-cell><div><b><ui5-text>Ergonomic Chair</ui5-text></b><ui5-link href="#">Product ID EC-900</ui5-link></div></ui5-table-cell>
+                <ui5-table-cell row-header><div><b><ui5-text>Ergonomic Chair</ui5-text></b><ui5-link href="#">Product ID EC-900</ui5-link></div></ui5-table-cell>
                 <ui5-table-cell><ui5-text>ComfortSeat</ui5-text></ui5-table-cell>
                 <ui5-table-cell><ui5-text>Office</ui5-text></ui5-table-cell>
                 <ui5-table-cell><ui5-tag design="Critical">Low Stock</ui5-tag></ui5-table-cell>
@@ -357,7 +361,7 @@
                 newRow.setAttribute("row-key", `row${startIndex + i + 1}`);
                 newRow.setAttribute("interactive", "");
                 newRow.innerHTML = `
-                    <ui5-table-cell>
+                    <ui5-table-cell row-header>
                         <ui5-text><div><b><ui5-text>${p.name}</ui5-text></b><ui5-link href="#">Product ID ${p.id}</ui5-link></div></ui5-text>
                     </ui5-table-cell>
                     <ui5-table-cell><ui5-text>${p.supplier}</ui5-text></ui5-table-cell>

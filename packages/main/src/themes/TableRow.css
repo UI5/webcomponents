@@ -26,7 +26,8 @@
 	#actions-cell,
 	#navigated-cell,
 	#status-cell,
-	#selection-cell {
+	#selection-cell,
+	::slotted([ui5-table-cell-base][row-header]:first-of-type) {
 		clip-path: inset(0px 0px 1px 0px); /* selection bottom border should not overlap with sticky cells */
 	}
 }
