@@ -12,7 +12,7 @@ import {
 	TABLE_ROW_HIGHLIGHT_CRITICAL,
 	TABLE_ROW_HIGHLIGHT_POSITIVE,
 	TABLE_ROW_HIGHLIGHT_INFORMATION,
-} from "./generated/i18n/i18n-defaults.js";
+} from "./generated/i18n/TableRowStatus/i18n-defaults.js";
 
 const STATUS_TEXTS: Record<`${TableRowStatusValue}`, I18nText> = {
 	Negative: TABLE_ROW_HIGHLIGHT_NEGATIVE,
@@ -109,7 +109,7 @@ class TableRowStatus extends UI5Element {
 	@property()
 	_design: `${RowStatusDesign}` = "Simple";
 
-	@i18n("@ui5/webcomponents")
+	@i18n("@ui5/webcomponents/TableRowStatus")
 	static i18nBundle: I18nBundle;
 
 	get _accessibleText() {
