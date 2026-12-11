@@ -11,6 +11,8 @@
 		.table-container { width: 100%; max-width: 65rem; }
 		[ui5-table][overflow-mode="Scroll"] { height: 24rem; }
 		#announcement { white-space: pre-wrap; }
+		#native-table { border-collapse: collapse; }
+		#native-table th, #native-table td { border: 1px solid currentColor; padding: 0.5rem; }
 	</style>
 </head>
 <body>
@@ -72,5 +74,46 @@
 	<h2>Focused element and custom announcement</h2>
 	<pre id="announcement" aria-live="polite">Focus a table cell to inspect its announcement.</pre>
 	<p id="action" role="status"></p>
+	<h2>Native HTML table comparison</h2>
+	<p>This table uses native table semantics, without a grid role or custom announcements. It has the same three header levels and gaps (no row spans). Tab into the table, use Up/Down to move between rows or cells, Right to enter a row, and Left to return from its first cell. Click a cell to focus it.</p>
+	<button id="native-before" type="button">Before native table</button>
+	<div>
+		<table id="native-table">
+			<caption>Contacts</caption>
+			<thead>
+				<tr>
+					<td colspan="2"></td>
+					<th id="native-info" colspan="3" scope="col">Info</th>
+				</tr>
+				<tr>
+					<th id="native-name" colspan="2" scope="col">Name</th>
+					<td></td>
+					<th id="native-more" colspan="2" scope="col" headers="native-info">More Info</th>
+				</tr>
+				<tr>
+					<th id="native-first" scope="col" headers="native-name">First Name</th>
+					<th id="native-last" scope="col" headers="native-name">Last Name</th>
+					<th id="native-age" scope="col" headers="native-info">Age</th>
+					<th id="native-visits" scope="col" headers="native-info native-more">Visits</th>
+					<th id="native-status" scope="col" headers="native-info native-more">Status</th>
+				</tr>
+			</thead>
+			<tbody>
+				<tr>
+					<td headers="native-name native-first">John</td><td headers="native-name native-last">Doe</td>
+					<td headers="native-info native-age">13</td>
+					<td headers="native-info native-more native-visits">124</td>
+					<td headers="native-info native-more native-status">Single</td>
+				</tr>
+				<tr>
+					<td headers="native-name native-first">Jane</td><td headers="native-name native-last">Smith</td>
+					<td headers="native-info native-age">35</td>
+					<td headers="native-info native-more native-visits">48</td>
+					<td headers="native-info native-more native-status">Married</td>
+				</tr>
+			</tbody>
+		</table>
+	</div>
+	<button id="native-after" type="button">After native table</button>
 </body>
 </html>

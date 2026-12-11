@@ -49,3 +49,53 @@ document.getElementById("toggle").addEventListener("click", event => {
 	}
 });
 document.getElementById("status").addEventListener("header-click", () => { document.getElementById("action").textContent = "Status header activated"; });
+
+const nativeTable = document.getElementById("native-table");
+for (let index = 0; index < 6; index++) {
+	const row = nativeTable.tBodies[0].rows[0].cloneNode(true);
+	row.cells[0].textContent = `Contact ${index + 1}`;
+	nativeTable.tBodies[0].append(row);
+}
+const nativeRows = [...nativeTable.rows];
+const isNativeGap = cell => !cell.textContent.trim();
+const nativeGrid = nativeRows.map(row => [...row.cells].flatMap(cell => Array(cell.colSpan).fill(cell)));
+nativeRows.forEach(row => {
+	row.tabIndex = -1;
+	[...row.cells].filter(cell => !isNativeGap(cell)).forEach(cell => { cell.tabIndex = -1; });
+});
+nativeTable.tBodies[0].rows[0].tabIndex = 0;
+nativeTable.addEventListener("click", event => {
+	const cell = event.target.closest("th, td");
+	if (cell && !isNativeGap(cell)) {
+		cell.focus();
+	}
+});
+let nativeColumn = 0;
+nativeTable.addEventListener("keydown", event => {
+	if (!event.key.startsWith("Arrow") || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+		return;
+	}
+	const row = event.target.closest("tr");
+	const cell = event.target.closest("th, td");
+	let rowIndex = nativeRows.indexOf(row);
+	let column = cell ? (nativeGrid[rowIndex][nativeColumn] === cell ? nativeColumn : nativeGrid[rowIndex].indexOf(cell)) : -1;
+	const vertical = event.key === "ArrowUp" || event.key === "ArrowDown";
+	const step = event.key === "ArrowUp" || event.key === "ArrowLeft" ? -1 : 1;
+	while (row) {
+		if (vertical) {
+			rowIndex += step;
+		} else {
+			column += step;
+		}
+		if (rowIndex < 0 || rowIndex >= nativeRows.length || column < -1 || column >= nativeGrid[rowIndex].length) {
+			break;
+		}
+		const target = column === -1 ? nativeRows[rowIndex] : nativeGrid[rowIndex][column];
+		if ((target.tagName === "TR" || !isNativeGap(target)) && target !== cell) {
+			nativeColumn = Math.max(0, column);
+			target.focus();
+			break;
+		}
+	}
+	event.preventDefault();
+});
