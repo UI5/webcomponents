@@ -11,6 +11,7 @@
 }
 
 #group-content {
+	display: inline-flex;
 	position: var(--_ui5_table_group_header_sticky, sticky);
 	inset-inline-start: var(--_ui5_table_group_header_sticky, var(--_ui5_first_table_cell_horizontal_padding));
 }

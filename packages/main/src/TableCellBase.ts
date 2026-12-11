@@ -64,7 +64,9 @@ abstract class TableCellBase extends UI5Element {
 	@property({ type: Boolean })
 	rowHeader = false;
 
-	ariaRole: string = "gridcell";
+	get ariaRole(): string {
+		return "gridcell";
+	}
 
 	@i18n("@ui5/webcomponents")
 	static i18nBundle: I18nBundle;

@@ -49,6 +49,9 @@ describe("Table - Group Rows", () => {
 		cy.get("[ui5-table-row]:not([ui5-table-group-row])").should("have.length", 3);
 		cy.get("#group1").should("contain.text", "Country: Germany");
 		cy.get("#group2").should("contain.text", "Country: France");
+		cy.get("#group1").shadow().find("#group-content")
+			.should("have.prop", "tagName", "SLOT")
+			.and("have.css", "display", "flex");
 	});
 
 	for (const dir of ["ltr", "rtl"] as const) {

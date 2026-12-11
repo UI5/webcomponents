@@ -27,15 +27,15 @@ export default function TableRowTemplate(this: TableRow, ariaColIndex: number = 
 				</TableCell>
 			}
 
-			{ this.cells.flatMap((cell, index) => {
+			{ this.cells.flatMap(cell => {
 				if (cell._popin) {
 					cell.role = null;
 					cell.ariaColIndex = null;
 					return [];
 				}
 
-				const role = index === 0 && cell.rowHeader ? "rowheader" : cell.ariaRole;
-				if (!cell.role || cell.role === cell.ariaRole || cell.role === "rowheader") {
+				const role = cell.ariaRole;
+				if (!cell.role || cell.role === "gridcell" || cell.role === "rowheader") {
 					cell.role = role;
 				}
 				cell.ariaColIndex = (cell.role === role) ? `${ariaColIndex++}` : null;

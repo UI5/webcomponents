@@ -82,8 +82,9 @@ describe("Table - Row header", () => {
 		cy.get("#rh-cell-0-0").should("have.attr", "role", "rowheader").and("have.css", "position", "static")
 			.and("have.css", "border-inline-end-width", "0px").and("have.css", "z-index", "auto");
 		cy.get("#row-header-table").invoke("prop", "overflowMode", "Scroll");
+		const borderWidth = CSS.supports("container-type", "scroll-state") ? "0px" : "1px";
 		cy.get("#rh-cell-0-0").should("have.attr", "aria-colindex", "1").and("have.css", "position", "sticky")
-			.and("have.css", "border-inline-end-width", "0px").and("have.css", "z-index", "1");
+			.and("have.css", "border-inline-end-width", borderWidth).and("have.css", "z-index", "1");
 	});
 
 	it("supports explicitly marked row headers in newly added rows", () => {
@@ -180,10 +181,11 @@ describe("Table - Row header", () => {
 	});
 
 	for (const dir of ["ltr", "rtl"] as const) {
-		it(`shows the row header divider only after horizontal scrolling in ${dir}`, () => {
+		it(`shows the row header divider based on scroll-state support in ${dir}`, () => {
 			mountTable({ dir, selection: "Multiple", status: true });
+			const unscrolledBorderWidth = CSS.supports("container-type", "scroll-state") ? "0px" : "1px";
 			cy.get("#rh-header-0, #rh-cell-0-0").each($cell => {
-				cy.wrap($cell).should("have.css", "border-inline-end-width", "0px");
+				cy.wrap($cell).should("have.css", "border-inline-end-width", unscrolledBorderWidth);
 			});
 			cy.get("#row-header-table").shadow().find("#table").scrollTo(dir === "rtl" ? -100 : 100, 0);
 			cy.get("#rh-header-0, #rh-cell-0-0").each($cell => {
@@ -191,11 +193,11 @@ describe("Table - Row header", () => {
 			});
 			cy.get("#row-header-table").shadow().find("#table").scrollTo(0, 0);
 			cy.get("#rh-header-0, #rh-cell-0-0").each($cell => {
-				cy.wrap($cell).should("have.css", "border-inline-end-width", "0px");
+				cy.wrap($cell).should("have.css", "border-inline-end-width", unscrolledBorderWidth);
 			});
 			cy.get("#row-header-table").invoke("css", "width", "1200px");
 			cy.get("#rh-header-0, #rh-cell-0-0").each($cell => {
-				cy.wrap($cell).should("have.css", "border-inline-end-width", "0px");
+				cy.wrap($cell).should("have.css", "border-inline-end-width", unscrolledBorderWidth);
 			});
 		});
 

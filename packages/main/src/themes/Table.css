@@ -26,6 +26,7 @@
 @media (min-width: 600px) {
 	:host([overflow-mode="Scroll"]) #table {
 		--_ui5_table_row_header_sticky: initial;
+		--_ui5_table_row_header_fallback_border: 1px solid var(--sapList_TableFixedBorderColor);
 	}
 }
 

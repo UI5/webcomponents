@@ -9,7 +9,7 @@ export default function TableGroupRowTemplate(this: TableGroupRow) {
 				aria-colspan={this._ariaColSpan}
 				data-excluded-from-navigation={true}
 			>
-				<span id="group-content"><slot></slot></span>
+				<slot id="group-content"></slot>
 			</TableCell>
 
 			{ this._renderDummyCell &&
