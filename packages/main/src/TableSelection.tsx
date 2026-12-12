@@ -128,7 +128,7 @@ class TableSelection extends UI5Element implements ITableFeature {
 	onTableBeforeRendering() {
 		if (this.isMultiSelectable() && this._table && this._table.headerRow[0] && this._rowsLength !== this._table.rows.length) {
 			this._rowsLength = this._table.rows.length;
-			this._table.headerRow[0]._invalidate++;
+			this._table._headerRows.forEach(row => row._invalidate++);
 		}
 
 		this._table?.removeEventListener("click", this.onClickCaptureBound);
@@ -289,7 +289,7 @@ class TableSelection extends UI5Element implements ITableFeature {
 		}
 
 		this._table._invalidate++;
-		this._table.headerRow[0]._invalidate++;
+		this._table._headerRows.forEach(row => row._invalidate++);
 		this._table.rows.forEach(row => row._invalidate++);
 	}
 

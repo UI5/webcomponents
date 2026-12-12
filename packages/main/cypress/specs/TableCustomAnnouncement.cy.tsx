@@ -470,3 +470,51 @@ describe("Row Custom Announcement - Less details", () => {
 		});
 	});
 });
+
+describe("Custom Announcement - Multi-level headers", () => {
+	it("should announce group headers of header cells, cells and rows", () => {
+		cy.mount(
+			<Table id="multi-table" style={{ width: "600px" }}>
+				<TableSelectionMulti slot="features"></TableSelectionMulti>
+				<TableHeaderRow slot="groupHeaderRow">
+					<TableHeaderCell aria-hidden="true"></TableHeaderCell>
+					<TableHeaderCell colspan={2}>Group</TableHeaderCell>
+				</TableHeaderRow>
+				<TableHeaderRow slot="headerRow">
+					<TableHeaderCell width="150px">H1</TableHeaderCell>
+					<TableHeaderCell width="150px">H2</TableHeaderCell>
+					<TableHeaderCell id="popin-column" width="150px">H3</TableHeaderCell>
+				</TableHeaderRow>
+				<TableRow id="row1" rowKey="Row1">
+					<TableCell>C1</TableCell>
+					<TableCell>C2</TableCell>
+					<TableCell>C3</TableCell>
+				</TableRow>
+			</Table>
+		);
+
+		cy.get("#row1").realClick();
+		cy.get("#ui5-invisible-text").should("have.text", "Row . 3 of 3 . H1 . C1 . Group . H2 . C2 . Group . H3 . C3");
+
+		[
+			["ArrowRight", ""],
+			["ArrowRight", "C1"],
+			["ArrowRight", "Group . H2 . C2"],
+			["ArrowUp", "Group . H2"],
+			["ArrowUp", "Group"],
+			["ArrowLeft", `${COLUMN_HEADER_ROW} . Group`],
+		].forEach(([key, text]) => {
+			cy.realPress(key as "ArrowUp");
+			cy.get("#ui5-invisible-text").should("have.text", text);
+		});
+		cy.get("#multi-table").invoke("attr", "overflow-mode", "Popin").invoke("css", "width", "350px");
+		cy.get("#popin-column").should("have.attr", "_popin");
+		cy.get("#row1").realClick();
+		cy.realPress("ArrowRight");
+		cy.realPress("ArrowRight");
+		cy.realPress("ArrowRight");
+		cy.get("#ui5-invisible-text").should("have.text", "C2");
+		cy.realPress("ArrowUp");
+		cy.get("#ui5-invisible-text").should("have.text", "H2");
+	});
+});

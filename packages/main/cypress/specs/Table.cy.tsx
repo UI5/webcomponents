@@ -291,7 +291,10 @@ class TableSlotForwarder extends HTMLElement {
 		headerRowSlot.name = "headerRow";
 		headerRowSlot.slot = "headerRow";
 
-		table.append(headerRowSlot, this.ownerDocument.createElement("slot"));
+		const groupHeaderSlot = this.ownerDocument.createElement("slot");
+		groupHeaderSlot.name = "groupHeaderRow";
+		groupHeaderSlot.slot = "groupHeaderRow";
+		table.append(groupHeaderSlot, headerRowSlot, this.ownerDocument.createElement("slot"));
 		this.attachShadow({ mode: "open" }).append(table);
 	}
 
@@ -879,6 +882,9 @@ describe("Table - Slot forwarding", () => {
 		cy.on("uncaught:exception", () => false);
 		cy.mount(
 			<table-slot-forwarder id="wrapper">
+				<TableHeaderRow slot="groupHeaderRow">
+					<TableHeaderCell colspan={2}>Columns</TableHeaderCell>
+				</TableHeaderRow>
 				<TableHeaderRow slot="headerRow">
 					<TableHeaderCell><span>ColumnA</span></TableHeaderCell>
 					<TableHeaderCell><span>ColumnB</span></TableHeaderCell>
@@ -903,6 +909,8 @@ describe("Table - Slot forwarding", () => {
 
 			expect($el[0].table.rows[0]).to.equal(authoredRow);
 			expect(authoredRow.parentElement).to.equal($el[0]);
+			expect($el[0].table.groupHeaderRow[0]).to.equal($el[0].querySelector('[slot="groupHeaderRow"]'));
+			expect(authoredRow.getAttribute("aria-rowindex")).to.equal("3");
 		});
 	});
 

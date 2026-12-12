@@ -17,7 +17,10 @@ export default function TableTemplate(this: Table) {
 				aria-colcount={this._ariaColCount}
 				aria-multiselectable={this._ariaMultiSelectable}
 			>
-				<slot name="headerRow"></slot>
+				<div id="header" role="rowgroup" class={{ "sticky": this.headerRow[0]?.sticky, "popin": this._hasPopin }}>
+					<slot name="groupHeaderRow"></slot>
+					<slot name="headerRow"></slot>
+				</div>
 
 				<div id="rows">
 					<div id="spacer" style={this.styles.spacer}>

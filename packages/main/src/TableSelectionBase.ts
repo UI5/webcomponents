@@ -86,7 +86,7 @@ abstract class TableSelectionBase extends UI5Element implements ITableFeature {
 	onTableBeforeRendering() {
 		if (this._table && this._table.headerRow[0] && this._rowsLength !== this._table.rows.length) {
 			this._rowsLength = this._table.rows.length;
-			this._table.headerRow[0]._invalidate++;
+			this._table._headerRows.forEach(row => row._invalidate++);
 		}
 	}
 
@@ -183,7 +183,7 @@ abstract class TableSelectionBase extends UI5Element implements ITableFeature {
 		if (this._table) {
 			this._table._invalidate++;
 			this._table.rows.forEach(row => row._invalidate++);
-			this._table.headerRow.forEach(row => row._invalidate++);
+			this._table._headerRows.forEach(row => row._invalidate++);
 		}
 	}
 

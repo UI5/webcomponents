@@ -9,12 +9,6 @@
 	display: none;
 }
 
-:host([sticky]) {
-	position: sticky;
-	top: var(--ui5_grid_sticky_top, 0);
-	z-index: 3;
-}
-
 #popin-cell {
 	padding: 0;
 	width: 0;
@@ -30,4 +24,26 @@
 #actions-cell-content {
 	position: absolute;
 	clip: rect(0, 0, 0, 0);
+}
+
+:host([_is-group-header-row]) {
+	border-bottom: none;
+}
+
+:host(:not([aria-rowindex="1"], [_has-popin])) {
+	border-top: none;
+}
+
+:host([_is-group-header-row]) ::slotted(:not([aria-hidden="true"])) {
+	--_ui5_table_header_separator_bottom: linear-gradient(0deg, var(--sapList_HeaderBorderColor) var(--sapList_BorderWidth), transparent var(--sapList_BorderWidth));
+	background-image: var(--_ui5_table_header_separator_bottom);
+}
+
+:host([_is-group-header-row]) ::slotted(:not(:first-of-type)),
+:host(:not([aria-rowindex="1"], [_has-popin])) ::slotted(:not(:first-of-type)) {
+	background-image: linear-gradient(var(--_ui5_table_header_separator_direction, 90deg), var(--sapList_HeaderBorderColor) var(--sapList_BorderWidth), transparent var(--sapList_BorderWidth)), var(--_ui5_table_header_separator_bottom, none);
+}
+
+:host(:dir(rtl)) {
+	--_ui5_table_header_separator_direction: 270deg;
 }
