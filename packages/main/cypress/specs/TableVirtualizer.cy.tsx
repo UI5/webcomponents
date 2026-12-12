@@ -13,24 +13,23 @@ import type { RangeChangeEventDetail } from "../../src/TableVirtualizer.js";
 type MountOptions = {
 	rowCount?: number,
 	tableHeight?: number,
-	overscan?: number,
+	extraRows?: number,
 	rowHeight?: (index: number) => number,
 	renderDelay?: number,
-	configuration?: Pick<TableVirtualizer, "estimatedRowHeight" | "overscan" | "rowHeight" | "extraRows">,
 };
 
 const fixedHeight = () => 50;
 
 describe("TableVirtualizer", () => {
 	function mountTable({
-		rowCount = 100, tableHeight = 250, overscan = 0, rowHeight = fixedHeight, renderDelay = -1, configuration,
+		rowCount = 100, tableHeight = 250, extraRows = 0, rowHeight = fixedHeight, renderDelay = -1,
 	}: MountOptions = {}) {
 		cy.mount(
 			<Table style={{ height: `${tableHeight}px` }}>
 				<TableHeaderRow slot="headerRow" hidden>
 					<TableHeaderCell>Column</TableHeaderCell>
 				</TableHeaderRow>
-				<TableVirtualizer slot="features" estimatedRowHeight={50} rowCount={rowCount} overscan={overscan} {...configuration}></TableVirtualizer>
+				<TableVirtualizer slot="features" rowHeight={50} rowCount={rowCount} extraRows={extraRows}></TableVirtualizer>
 			</Table>
 		);
 
@@ -158,8 +157,8 @@ describe("TableVirtualizer", () => {
 			testRows(0, 5);
 		});
 
-		it("should render the overscan in the scroll direction", () => {
-			mountTable({ overscan: 100 });
+		it("should render the extra rows in the scroll direction", () => {
+			mountTable({ extraRows: 2 });
 
 			cy.get("@virtualizer").should("have.prop", "_last", 7);
 			cy.get("@innerTable").scrollTo(0, 1000);
@@ -235,55 +234,27 @@ describe("TableVirtualizer", () => {
 		});
 	});
 
-	describe("Deprecated properties", () => {
-		it("should convert rowHeight and extraRows into an estimate and a pixel overscan", () => {
-			mountTable({ configuration: { estimatedRowHeight: undefined, overscan: undefined, rowHeight: undefined, extraRows: undefined } });
-			cy.get("@virtualizer").invoke("attr", "row-height", "50").invoke("attr", "extra-rows", "4");
-			cy.get("@virtualizer").should($virtualizer => {
-				const virtualizer = $virtualizer[0];
-				expect(virtualizer._rowHeights._initialEstimate).to.equal(50);
-				expect(virtualizer._effectiveOverscan).to.equal(200);
-				expect(virtualizer.estimatedRowHeight).to.be.undefined;
-				expect(virtualizer.overscan).to.be.undefined;
-			});
+	describe("Properties", () => {
+		it("should use rowHeight as initial estimate and render extraRows in pixels of the estimate", () => {
+			mountTable({ extraRows: 4 });
+			cy.get("@virtualizer").should($virtualizer => expect($virtualizer[0]._overscan).to.equal(200));
 			cy.get("[ui5-table-row]").should("have.length", 9);
 
-			// without rowHeight, extraRows uses the former default row height of 45px
-			cy.get("@virtualizer").invoke("removeAttr", "row-height");
-			cy.get("@virtualizer").should($virtualizer => expect($virtualizer[0]._effectiveOverscan).to.equal(180));
 			cy.get("@virtualizer").invoke("attr", "extra-rows", "0");
 			cy.get("[ui5-table-row]").should("have.length", 5);
-			cy.get("@virtualizer").invoke("removeAttr", "extra-rows");
-			cy.get("[ui5-table-row]").should("have.length", 13);
-		});
-
-		it("should prefer estimatedRowHeight and overscan, even with their default values", () => {
-			mountTable({ configuration: { estimatedRowHeight: undefined, overscan: undefined, rowHeight: 80, extraRows: 4 } });
-			cy.get("@virtualizer").should($virtualizer => expect($virtualizer[0]._effectiveOverscan).to.equal(320));
-			cy.get("@virtualizer").then($virtualizer => {
-				$virtualizer[0].estimatedRowHeight = 44;
-				$virtualizer[0].overscan = 400;
-			});
-			cy.get("@virtualizer").should($virtualizer => {
-				expect($virtualizer[0]._rowHeights._initialEstimate).to.equal(44);
-				expect($virtualizer[0]._effectiveOverscan).to.equal(400);
-			});
-			cy.get("[ui5-table-row]").should("have.length", 13);
-			cy.get("@virtualizer").invoke("attr", "overscan", "0");
-			cy.get("[ui5-table-row]").should("have.length", 5);
-			cy.get("@virtualizer").invoke("attr", "overscan", "invalid");
-			cy.get("@virtualizer").should($virtualizer => expect($virtualizer[0]._effectiveOverscan).to.equal(0));
+			cy.get("@virtualizer").invoke("attr", "extra-rows", "invalid");
+			cy.get("@virtualizer").should($virtualizer => expect($virtualizer[0]._overscan).to.equal(0));
 			cy.get("[ui5-table-row]").should("have.length", 5);
 
 			// the properties apply immediately, also when reset() is called in the same task
 			cy.get("@virtualizer").then($virtualizer => {
 				const virtualizer = $virtualizer[0];
-				virtualizer.estimatedRowHeight = undefined;
+				virtualizer.rowHeight = 80;
 				virtualizer.reset();
 				expect(virtualizer._rowHeights.estimate).to.equal(80);
-				virtualizer.estimatedRowHeight = 44;
+				virtualizer.rowHeight = -1;
 				virtualizer.reset();
-				expect(virtualizer._rowHeights.estimate).to.equal(44);
+				expect(virtualizer._rowHeights.estimate).to.equal(45);
 			});
 		});
 	});
@@ -334,7 +305,7 @@ describe("TableVirtualizer", () => {
 		});
 
 		it("should keep the visible rows in place when a row above the viewport changes its height", () => {
-			mountTable({ rowHeight: variableHeight, overscan: 200 });
+			mountTable({ rowHeight: variableHeight, extraRows: 4 });
 
 			cy.get("@innerTable").scrollTo(0, 1500);
 			cy.get("[ui5-table-row]").first().should($row => {
@@ -401,7 +372,7 @@ describe("TableVirtualizer", () => {
 						<TableHeaderCell width="180px" popinText="Description">Description</TableHeaderCell>
 						<TableHeaderCell width="150px" popinText="Price">Price</TableHeaderCell>
 					</TableHeaderRow>
-					<TableVirtualizer slot="features" rowCount={60} estimatedRowHeight={60} overscan={180}></TableVirtualizer>
+					<TableVirtualizer slot="features" rowCount={60} rowHeight={60} extraRows={3}></TableVirtualizer>
 				</Table>
 			);
 			cy.get<TableVirtualizer>("[ui5-table-virtualizer]").as("virtualizer").then($virtualizer => {
@@ -468,7 +439,7 @@ describe("TableVirtualizer", () => {
 			cy.get("[ui5-table-group-row][position='0']").should("have.attr", "aria-rowindex", "2");
 			cy.get("@virtualizer").then($virtualizer => {
 				const virtualizer = $virtualizer[0];
-				virtualizer.overscan = 1000;
+				virtualizer.extraRows = 20;
 				virtualizer.scrollToIndex(6);
 			});
 			cy.get("[ui5-table-group-row][position='6']").should("have.attr", "aria-rowindex", "8").then($row => {
@@ -484,7 +455,7 @@ describe("TableVirtualizer", () => {
 					expect($virtualizer[0]._rowHeights.height(6)).to.be.closeTo(height, 0.1);
 				});
 				cy.get("@virtualizer").then($virtualizer => {
-					$virtualizer[0].overscan = 0;
+					$virtualizer[0].extraRows = 0;
 					$virtualizer[0].scrollToIndex(6);
 				});
 				cy.get("[ui5-table-row]").first().should("have.attr", "position", "6").should($first => {
@@ -501,7 +472,7 @@ describe("TableVirtualizer", () => {
 			mountResponsiveTable(true, 50);
 			cy.get("[ui5-table]").invoke("css", "width", "700px");
 			cy.get("@virtualizer").then($virtualizer => {
-				$virtualizer[0].overscan = 0;
+				$virtualizer[0].extraRows = 0;
 				$virtualizer[0].scrollToIndex(7);
 			});
 			cy.get("[ui5-table-row][position='7']").should("not.have.attr", "_has-popin");

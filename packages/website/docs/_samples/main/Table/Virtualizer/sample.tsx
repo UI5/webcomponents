@@ -43,7 +43,7 @@ function App() {
         ref={virtualizerRef}
         slot="features"
         rowCount={1000}
-        estimatedRowHeight={44}
+        rowHeight={45}
         onRangeChange={(e: CustomEvent) => setRange(e.detail)}
       />
       {/* playground-fold */}

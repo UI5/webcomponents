@@ -595,8 +595,8 @@ class Table extends UI5Element {
 	}
 
 	_onfocusin(e: FocusEvent) {
-		// the virtualizer positions the rows itself when it moves the focus to rows that are not laid out yet
-		if (e.target === this || this._getVirtualizer()?._focusing) {
+		// the element that moves the focus without scrolling (e.g. the virtualizer) scrolls it into view itself
+		if (e.target === this || this._tableNavigation?._preventScrollIntoView) {
 			return;
 		}
 

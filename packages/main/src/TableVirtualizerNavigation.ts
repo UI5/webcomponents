@@ -46,6 +46,7 @@ class TableVirtualizerNavigation {
 	_focusing = false;
 	_focusCheckQueued = false;
 	_onTableInvalidateBound = this._onTableInvalidate.bind(this);
+	_onKeyDownBound = this._onKeyDown.bind(this);
 	private _virtualizer: TableVirtualizer;
 
 	constructor(virtualizer: TableVirtualizer) {
@@ -64,12 +65,15 @@ class TableVirtualizerNavigation {
 		return this._virtualizer._rowHeights.count;
 	}
 
+	// The keys are handled in the capturing phase, before the table navigation moves the focus within the rendered rows.
 	connect(table: Table) {
 		table.attachInvalidate(this._onTableInvalidateBound);
+		table.addEventListener("keydown", this._onKeyDownBound, { capture: true });
 	}
 
 	disconnect(table: Table) {
 		table.detachInvalidate(this._onTableInvalidateBound);
+		table.removeEventListener("keydown", this._onKeyDownBound, { capture: true });
 		this.reset();
 		this._hasFocus = false;
 	}
@@ -258,14 +262,15 @@ class TableVirtualizerNavigation {
 		});
 	}
 
-	onKeyDown(e: KeyboardEvent, eventOrigin: HTMLElement) {
+	_onKeyDown(e: KeyboardEvent) {
+		const eventOrigin = e.composedPath()[0] as HTMLElement;
 		const table = this._table;
 		const navigation = table?._tableNavigation;
 		if (!table || !navigation || !this._rowCount || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) {
 			return;
 		}
 
-		this._virtualizer._onInput();
+		this._virtualizer._onUserInput();
 		let index: number;
 		let col: number;
 		const row = this._getEventRow(e);
@@ -285,8 +290,8 @@ class TableVirtualizerNavigation {
 				return;
 			}
 			index = row.position;
-			// GridWalker keeps the requested column while a row with fewer cells (e.g. a group row) has the focus
-			col = this._focus?.index === index ? this._focus.col : navigation._gridWalker.colPos;
+			// like the GridWalker, the requested column is kept while a row with fewer cells (e.g. a group row) has the focus
+			col = this._focus?.index === index ? this._focus.col : items.indexOf(eventOrigin);
 		} else {
 			this._handleHeaderKey(e, eventOrigin);
 			return;

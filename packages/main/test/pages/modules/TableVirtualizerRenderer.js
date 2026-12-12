@@ -1,6 +1,6 @@
 export function getPositionalRange(table, virtualizer, first, last, previousCount, reserveRowHeight = 32, groupSize = 1) {
 	// Keep the high-water mark connected; the requested range always takes precedence over the reserve.
-	const capacity = Math.ceil((table._tableElement.clientHeight + 4 * Math.max(0, virtualizer._effectiveOverscan)) / reserveRowHeight) + 2;
+	const capacity = Math.ceil((table._tableElement.clientHeight + 4 * Math.max(0, virtualizer._overscan)) / reserveRowHeight) + 2;
 	first = Math.floor(first / groupSize) * groupSize;
 	// Match the final partial group's length, so end alignment cannot grow the pool on every visit.
 	const remainder = virtualizer.rowCount % groupSize;

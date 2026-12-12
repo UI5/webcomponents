@@ -299,7 +299,7 @@
 				<span title="How often a parked row element was reused for another row (pool) or rebound (positional)"><b>reused</b><i id="hud-reused">-</i></span>
 				<span title="Parked row elements, ready to be reused"><b>pool</b><i id="hud-pool">-</i></span>
 				<span title="Rows that are visible on the screen"><b>visible</b><i id="hud-visible">-</i></span>
-				<span title="Rows the virtualizer asked the application to render (visible rows plus overscan)"><b>requested</b><i id="hud-requested">-</i></span>
+				<span title="Rows the virtualizer asked the application to render (visible rows plus extra rows)"><b>requested</b><i id="hud-requested">-</i></span>
 				<span title="Rows the application has actually rendered. Differs from 'requested' while the application is behind."><b>rendered</b><i id="hud-rendered">-</i></span>
 				<span title="Height corrections that are not yet reflected in the scroll position. They are applied when scrolling stops, so that the scrolling is never interrupted."><b>drift</b><i id="hud-drift">-</i></span>
 				<span title="How often a height change was compensated, so that the content you look at did not jump"><b>anchor fixes</b><i id="hud-anchor">-</i></span>
@@ -339,12 +339,12 @@
 						<ui5-option value="positional">Positional (patch in place)</ui5-option>
 					</ui5-select>
 				</div>
-				<div class="field" title="Extra area rendered beyond the visible area (the overscan property): fully in the scroll direction, half in the other direction.">
-					<ui5-label for="overscan">Extra rendering</ui5-label>
-					<ui5-select id="overscan">
-						<ui5-option value="100">100 px</ui5-option>
-						<ui5-option value="400">400 px</ui5-option>
-						<ui5-option value="1000" selected>1000 px</ui5-option>
+				<div class="field" title="Rows rendered beyond the visible rows (the extraRows property): all in the scroll direction, half in the other direction.">
+					<ui5-label for="extra-rows">Extra rows</ui5-label>
+					<ui5-select id="extra-rows">
+						<ui5-option value="2">2</ui5-option>
+						<ui5-option value="5">5</ui5-option>
+						<ui5-option value="12" selected>12</ui5-option>
 					</ui5-select>
 				</div>
 				<div class="field" title="When this application renders the rows after the virtualizer asked for them. Immediately is best, the other options simulate slower applications or frameworks.">
@@ -355,7 +355,7 @@
 						<ui5-option value="50">50 ms later</ui5-option>
 					</ui5-select>
 				</div>
-				<ui5-button id="best" design="Emphasized" tooltip="Local data, Pool where state-preserving moves are supported (Positional otherwise), 1000 px extra rendering, immediate rendering and no late content.">Test defaults</ui5-button>
+				<ui5-button id="best" design="Emphasized" tooltip="Local data, Pool where state-preserving moves are supported (Positional otherwise), 12 extra rows, immediate rendering and no late content.">Test defaults</ui5-button>
 			</div>
 			<div class="group">
 				<ui5-button id="top">Top</ui5-button>
@@ -406,8 +406,8 @@
 					<dl>
 						<dt>Rows</dt>
 						<dd>The size of the data set. Only the rows on the screen exist as elements, so 100,000 rows cost about as much as 1,000.</dd>
-						<dt>Extra rendering (overscan)</dt>
-						<dd>Rows are prepared beyond the screen to reduce gaps during fast scrolling. This rich-content demo starts with 1000 px; the virtualizer's default remains 400 px.</dd>
+						<dt>Extra rows</dt>
+						<dd>Rows are prepared beyond the screen to reduce gaps during fast scrolling. This rich-content demo starts with 12 rows; the virtualizer's default is 10.</dd>
 						<dt>Loading skeletons</dt>
 						<dd>Rows without data are rendered with <code>loading</code>. Keep their cells; their content can be empty. The row uses the estimated height and is excluded from height estimation.</dd>
 					</dl>
@@ -454,7 +454,7 @@
 
 	<main class="table-host">
 		<ui5-table id="table" accessible-name="Sales orders" overflow-mode="Scroll">
-			<ui5-table-virtualizer id="virtualizer" slot="features" row-count="10000" estimated-row-height="80" overscan="1000"></ui5-table-virtualizer>
+			<ui5-table-virtualizer id="virtualizer" slot="features" row-count="10000" row-height="80" extra-rows="12"></ui5-table-virtualizer>
 			<ui5-table-header-row slot="headerRow" sticky>
 				<ui5-table-header-cell width="8rem" importance="3" popin-text="Order">Order</ui5-table-header-cell>
 				<ui5-table-header-cell width="11rem" importance="1" popin-text="Customer">Customer</ui5-table-header-cell>
@@ -952,8 +952,8 @@
 			}
 		});
 
-		$("overscan").addEventListener("change", e => {
-			virtualizer.overscan = Number(e.detail.selectedOption.value);
+		$("extra-rows").addEventListener("change", e => {
+			virtualizer.extraRows = Number(e.detail.selectedOption.value);
 		});
 
 		$("timing").addEventListener("change", e => {
@@ -973,7 +973,7 @@
 			const mode = typeof table.moveBefore === "function" ? "pool" : "positional";
 			selectValue("delay", "0");
 			selectValue("mode", mode);
-			selectValue("overscan", "1000");
+			selectValue("extra-rows", "12");
 			selectValue("timing", "sync");
 			renderTiming = "sync";
 			source.setDelay(0);
@@ -984,11 +984,11 @@
 			$("grouping").checked = false;
 			const wasGrouped = grouping;
 			grouping = false;
-			virtualizer.overscan = 1000;
+			virtualizer.extraRows = 12;
 			recycler.setMode(mode);
 			recycler.resetCounters();
 			wasGrouped ? resetAll() : renderRange();
-			log(`Test defaults: local data, ${mode} rows, 1000 px extra rendering, immediate rendering and no late content.${mode === "positional" ? " State-preserving moves are unavailable in this browser." : ""}`);
+			log(`Test defaults: local data, ${mode} rows, 12 extra rows, immediate rendering and no late content.${mode === "positional" ? " State-preserving moves are unavailable in this browser." : ""}`);
 		});
 
 		$("top").addEventListener("click", () => virtualizer.scrollToIndex(0, "Start"));

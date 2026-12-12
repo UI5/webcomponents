@@ -5,6 +5,10 @@
 	color: var(--sapList_TextColor);
 	font: var(--sapFontSize) var(--sapFontFamily);
 	--_ui5_table_row_header_sticky: ; /* disables row-header sticky styles outside Scroll mode. */
+	/* two text lines of a row skeleton, used by loading rows and by the area of rows that are not rendered yet */
+	--_ui5_table_placeholder_lines:
+		linear-gradient(transparent calc(50% - 0.75rem), var(--sapContent_Placeholderloading_Background) 0 calc(50% - 0.125rem), transparent 0),
+		linear-gradient(transparent calc(50% + 0.125rem), var(--sapContent_Placeholderloading_Background) 0 calc(50% + 0.75rem), transparent 0);
 }
 
 :host([hidden]) {
@@ -88,12 +92,9 @@
 		align-self: start;
 		pointer-events: none;
 		background-color: var(--sapList_Background);
-		background-image:
-			linear-gradient(var(--sapList_BorderColor) var(--sapList_BorderWidth), transparent 0),
-			linear-gradient(transparent calc(50% - 0.75rem), var(--sapContent_Placeholderloading_Background) 0 calc(50% - 0.125rem), transparent 0),
-			linear-gradient(transparent calc(50% + 0.125rem), var(--sapContent_Placeholderloading_Background) 0 calc(50% + 0.75rem), transparent 0);
-		background-size: 100% var(--_ui5_table_row_loading_height), 50% var(--_ui5_table_row_loading_height), 20% var(--_ui5_table_row_loading_height);
-		background-position: 0 0, var(--_ui5_first_table_cell_horizontal_padding) 0, var(--_ui5_first_table_cell_horizontal_padding) 0;
+		background-image: var(--_ui5_table_placeholder_lines), linear-gradient(var(--sapList_BorderColor) var(--sapList_BorderWidth), transparent 0);
+		background-size: 50% var(--_ui5_table_row_loading_height), 20% var(--_ui5_table_row_loading_height), 100% var(--_ui5_table_row_loading_height);
+		background-position: var(--_ui5_first_table_cell_horizontal_padding) 0, var(--_ui5_first_table_cell_horizontal_padding) 0, 0 0;
 		background-repeat: repeat-y;
 	}
 
