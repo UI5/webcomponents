@@ -6,7 +6,7 @@
 	background: var(--_ui5_table_row_alternating_background);
 }
 
-/* Recycled rows keep their height independent of DOM order. */
+/* Positioned rows (with the virtualizer) are styled by their position, so that a reused row keeps its height regardless of its DOM order. */
 :host(:first-of-type:not([position])) > [ui5-table-cell],
 :host(:first-of-type:not([position])) > ::slotted([ui5-table-cell]),
 :host([position="0"]) > [ui5-table-cell],
@@ -14,7 +14,8 @@
 	border-top: none;
 }
 
-:host(:last-of-type) {
+/* Positioned rows get the footer border from the table, as any of them can be the last rendered row. */
+:host(:last-of-type:not([position])) {
 	border-bottom: var(--sapList_BorderWidth) solid var(--sapList_TableFooterBorder);
 }
 
@@ -123,8 +124,10 @@
 	padding-inline-start: var(--_ui5_table_cell_horizontal_padding);
 }
 
+/* Loading rows are skeletons with exactly the estimated row height, so the virtualizer does not need to measure them. */
 :host([loading]) {
 	position: relative;
+	min-height: var(--_ui5_table_row_loading_height, var(--_ui5_list_item_base_height));
 
 	&::before {
 		content: "";
@@ -143,11 +146,11 @@
 	> [ui5-table-cell],
 	> ::slotted([ui5-table-cell]) {
 		content-visibility: hidden;
+		min-height: var(--_ui5_table_row_loading_height, var(--_ui5_list_item_base_height));
 	}
 
-	> [ui5-table-cell]:not(#popin-cell),
-	> ::slotted([ui5-table-cell]) {
-		min-height: var(--_ui5_table_row_loading_height, var(--_ui5_list_item_base_height));
+	> #popin-cell {
+		display: none;
 	}
 }
 

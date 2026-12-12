@@ -823,7 +823,7 @@
 			}
 
 			_renderPositional(first, last) {
-				const reserveRowHeight = Math.max(32, virtualizer._model.estimate);
+				const reserveRowHeight = Math.max(32, virtualizer._rowHeights.estimate);
 				({ first, last } = getPositionalRange(this.host, virtualizer, first, last, this.slots.length, reserveRowHeight, grouping ? GROUP_SIZE : 1));
 				ensureRange(first, last);
 				const count = Math.max(0, last - first);
@@ -1034,7 +1034,7 @@
 
 		$("expand-above").addEventListener("click", () => measureAnchor("Toggle rows above viewport", () => {
 			let count = 0;
-			for (let index = Math.max(virtualizer._renderedFirst, 0); index < virtualizer._visibleFirst; index++) {
+			for (let index = Math.max(virtualizer._renderedFirst, 0); index < visibleRange().first; index++) {
 				const row = recycler.rowAt(index);
 				if (row && itemAt(index)) {
 					expanded.has(index) ? expanded.delete(index) : expanded.add(index);
@@ -1047,7 +1047,7 @@
 
 		$("expand-visible").addEventListener("click", () => measureAnchor("Toggle visible rows", () => {
 			let count = 0;
-			for (let index = virtualizer._visibleFirst; index < virtualizer._visibleLast; index++) {
+			for (let index = visibleRange().first; index < visibleRange().last; index++) {
 				const row = recycler.rowAt(index);
 				if (row && itemAt(index)) {
 					expanded.has(index) ? expanded.delete(index) : expanded.add(index);
@@ -1086,13 +1086,13 @@
 
 		function anchorIndex() {
 			const top = viewportTop();
-			let index = virtualizer._visibleFirst;
+			let index = visibleRange().first;
 			const row = recycler.rowAt(index);
 			if (row && row.getBoundingClientRect().top < top - 1 && index + 1 < virtualizer.rowCount) {
 				index++;
 			}
 			// placeholders are not used as anchor while rows with content are visible
-			for (let candidate = index; candidate < virtualizer._visibleLast; candidate++) {
+			for (let candidate = index; candidate < visibleRange().last; candidate++) {
 				const candidateRow = recycler.rowAt(candidate);
 				if (candidateRow && !candidateRow.loading) {
 					return candidate;
@@ -1138,7 +1138,7 @@
 			const element = scrollContainer();
 			const created = recycler.created;
 			const reused = recycler.reused;
-			const rangeChanges = virtualizer._stats.rangeChanges;
+			const rangeChanges = diagnostics.rangeChanges;
 			let gapFrames = 0;
 			let maxGap = 0;
 			const jumps = [];
@@ -1193,7 +1193,7 @@
 			const run = stats.endRun();
 			const jumpFrames = jumps.length;
 			const maxJump = Math.max(0, ...jumps);
-			log(`Auto-scroll ${direction > 0 ? "down" : "up"} @ ${speed}px/s: ${run.frames} frames, avg ${run.fps.toFixed(1)} FPS, p50 ${run.p50.toFixed(2)}ms, max ${run.max.toFixed(1)}ms, blank frames ${gapFrames} (max ${maxGap.toFixed(0)}px), content jumps ${jumpFrames} (max ${maxJump.toFixed(1)}px), range changes ${virtualizer._stats.rangeChanges - rangeChanges}, created ${recycler.created - created}, reused ${recycler.reused - reused}`);
+			log(`Auto-scroll ${direction > 0 ? "down" : "up"} @ ${speed}px/s: ${run.frames} frames, avg ${run.fps.toFixed(1)} FPS, p50 ${run.p50.toFixed(2)}ms, max ${run.max.toFixed(1)}ms, blank frames ${gapFrames} (max ${maxGap.toFixed(0)}px), content jumps ${jumpFrames} (max ${maxJump.toFixed(1)}px), range changes ${diagnostics.rangeChanges - rangeChanges}, created ${recycler.created - created}, reused ${recycler.reused - reused}`);
 			return { ...run, gapFrames, maxGap, jumpFrames, maxJump };
 		}
 
@@ -1222,14 +1222,14 @@
 		 */
 		async function holdKey(key, presses = 40, interval = 33) {
 			if (!rowOf(deepActiveElement()) && deepActiveElement() !== scrollContainer()) {
-				const row = recycler.rowAt(virtualizer._visibleFirst);
+				const row = recycler.rowAt(visibleRange().first);
 				row && row.focus();
 				await nextFrames(2);
 			}
 
 			let lost = 0;
 			stats.startRun();
-			const startIndex = virtualizer._focus?.index;
+			const startIndex = virtualizer._navigation._focus?.index;
 			for (let i = 0; i < presses; i++) {
 				const target = deepActiveElement();
 				if (!target || target === document.body) {
@@ -1246,7 +1246,7 @@
 
 			const active = deepActiveElement();
 			const row = rowOf(active);
-			const logical = virtualizer._focus?.index;
+			const logical = virtualizer._navigation._focus?.index;
 			const viewport = scrollContainer().getBoundingClientRect();
 			const rect = row && row.getBoundingClientRect();
 			const visible = !!rect && rect.bottom > viewport.top && rect.top < viewport.bottom;
@@ -1382,17 +1382,17 @@
 			setText("hud-hz", `${Math.round(1000 / interval)} Hz`);
 			setText("hud-rows", virtualizer.rowCount.toLocaleString("en-US"));
 			setText("hud-dom", String(table.rows.length));
-			setText("hud-measured", `${virtualizer._model.measuredCount.toLocaleString("en-US")}${virtualizer._model.provisionalCount ? ` +${virtualizer._model.provisionalCount} loading` : ""}`);
-			setText("hud-estimate", `${Math.round(virtualizer._model.estimate)}px`);
+			setText("hud-measured", `${measuredCount().toLocaleString("en-US")}${table.rows.some(row => row.loading) ? ` +${table.rows.filter(row => row.loading).length} loading` : ""}`);
+			setText("hud-estimate", `${Math.round(virtualizer._rowHeights.estimate)}px`);
 			setText("hud-created", String(recycler.created));
 			setText("hud-reused", String(recycler.reused));
 			setText("hud-pool", String(recycler.pool.length));
-			setText("hud-visible", `${virtualizer._visibleFirst}–${virtualizer._visibleLast - 1}`);
+			setText("hud-visible", `${visibleRange().first}–${visibleRange().last - 1}`);
 			setText("hud-requested", `${virtualizer._first}–${virtualizer._last - 1}`);
 			setText("hud-rendered", `${virtualizer._renderedFirst}–${virtualizer._renderedLast - 1}`);
 			setText("hud-drift", `${virtualizer._drift.toFixed(0)}px`);
-			setText("hud-anchor", String(virtualizer._stats.anchorCorrections));
-			setText("hud-reconcile", `${virtualizer._stats.reconciliations} (${virtualizer._stats.reconciliationsWhileScrolling} in scroll)`);
+			setText("hud-anchor", String(diagnostics.anchorCorrections));
+			setText("hud-reconcile", `${diagnostics.reconciliations} (${diagnostics.reconciliationsWhileScrolling} in scroll)`);
 		}, 250);
 
 		const mobileHud = window.matchMedia("(max-width: 600px)");
@@ -1406,12 +1406,52 @@
 			$("controls").open = false;
 		}
 
+		// Diagnostics read the virtualizer internals. They are only meant for this test page.
+		const diagnostics = { rangeChanges: 0, anchorCorrections: 0, reconciliations: 0, reconciliationsWhileScrolling: 0 };
+		function instrumentVirtualizer() {
+			const restoreAnchor = virtualizer._restoreAnchor;
+			virtualizer._restoreAnchor = function (anchor) {
+				const drift = this._drift;
+				restoreAnchor.call(this, anchor);
+				if (Math.abs(this._drift - drift) >= 0.5) {
+					diagnostics.anchorCorrections++;
+				}
+			};
+			const reconcileDrift = virtualizer._reconcileDrift;
+			virtualizer._reconcileDrift = function (drift) {
+				if (Math.abs(drift - this._drift) >= 0.5) {
+					diagnostics.reconciliations++;
+					if (this._scrolling || this._touching) {
+						diagnostics.reconciliationsWhileScrolling++;
+					}
+				}
+				return reconcileDrift.call(this, drift);
+			};
+			virtualizer.addEventListener("range-change", () => diagnostics.rangeChanges++);
+		}
+		function visibleRange() {
+			if (!virtualizer._table || !virtualizer._rowHeights.count) {
+				return { first: 0, last: 0 };
+			}
+			const viewport = virtualizer._getViewport();
+			return virtualizer._rangeForViewport(viewport, 0, 0);
+		}
+		function measuredCount() {
+			const tree = virtualizer._rowHeights._measuredCountTree;
+			let count = 0;
+			for (let i = virtualizer._rowHeights.count; i > 0; i -= i & -i) {
+				count += tree[i];
+			}
+			return count;
+		}
+
 		async function initialize() {
 			// the table may have rendered (and requested its first range) before this listener was attached
 			await Promise.all(["ui5-table-virtualizer", "ui5-table-group-row"].map(tag => customElements.whenDefined(tag)));
 			while (!virtualizer._table) {
 				await new Promise(requestAnimationFrame);
 			}
+			instrumentVirtualizer();
 			virtualizer.reset();
 
 			window.demo = { table, virtualizer, recycler, source, stats, holdKey, autoScroll, measureAnchor, coverageGap, setRenderTiming: timing => { renderTiming = timing; } };

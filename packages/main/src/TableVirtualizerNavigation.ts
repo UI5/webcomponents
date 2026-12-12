@@ -12,13 +12,14 @@ import {
 } from "@ui5/webcomponents-base/dist/Keys.js";
 import getActiveElement from "@ui5/webcomponents-base/dist/util/getActiveElement.js";
 import getParentElement from "@ui5/webcomponents-base/dist/util/getParentElement.js";
+import { isRenderScheduled, renderFinished } from "@ui5/webcomponents-base/dist/Render.js";
 import { getTabbableElements } from "@ui5/webcomponents-base/dist/util/TabbableElements.js";
 import { findRowInPath } from "./TableUtils.js";
 import type TableVirtualizer from "./TableVirtualizer.js";
 import type TableRow from "./TableRow.js";
 import type Table from "./Table.js";
 
-type FocusPosition = {
+type LogicalFocus = {
 	index: number,
 	col: number,
 };
@@ -28,13 +29,19 @@ type PendingFocus = {
 };
 
 /**
- * Keeps keyboard focus on a logical row while the application renders or recycles its DOM.
+ * Keyboard navigation of the `ui5-table-virtualizer`.
+ *
+ * The keys move the focus like in a non-virtualized table (see `GridWalker`), but between logical row indices,
+ * as the target row might not be rendered yet. In that case, the table element keeps the focus until the
+ * application renders the row. The same happens when the application removes or reuses the focused row while scrolling.
+ *
+ * @class
  * @private
  */
 class TableVirtualizerNavigation {
-	_focus?: FocusPosition;
-	_focusPending?: PendingFocus;
-	_domFocusIndex = -1;
+	_focus?: LogicalFocus; // the cell that has, or should get, the focus
+	_pendingFocus?: PendingFocus; // the focus waits for the row to be rendered
+	_focusedRowPosition = -1; // the position of the row element that has the focus
 	_hasFocus = false;
 	_focusing = false;
 	_focusCheckQueued = false;
@@ -53,17 +60,23 @@ class TableVirtualizerNavigation {
 		return this._virtualizer._scrollContainer;
 	}
 
+	get _rowCount() {
+		return this._virtualizer._rowHeights.count;
+	}
+
 	connect(table: Table) {
 		table.attachInvalidate(this._onTableInvalidateBound);
 	}
 
 	disconnect(table: Table) {
 		table.detachInvalidate(this._onTableInvalidateBound);
+		this.reset();
+		this._hasFocus = false;
 	}
 
 	reset() {
 		this._focus = undefined;
-		this._focusPending = undefined;
+		this._pendingFocus = undefined;
 	}
 
 	_getRowOf(element?: Element | null): TableRow | undefined {
@@ -75,8 +88,11 @@ class TableVirtualizerNavigation {
 		}
 	}
 
-	_isSink(element?: Element | null) {
-		return !!this._table && element === this._scrollContainer;
+	_isInTable(element?: Element | null) {
+		while (element && element !== this._table) {
+			element = element.parentNode ? getParentElement(element) : null;
+		}
+		return !!element;
 	}
 
 	_getEventRow(event: Event) {
@@ -84,17 +100,20 @@ class TableVirtualizerNavigation {
 		return findRowInPath(path.slice(0, path.indexOf(this._table!)));
 	}
 
-	_isInTable(element?: Element | null) {
-		while (element) {
-			if (element === this._table) {
-				return true;
-			}
-			element = element.parentNode ? getParentElement(element) : null;
-		}
-		return false;
+	// the table element keeps the focus while the focused row is not rendered
+	_isTableFocus(element?: Element | null) {
+		return !!this._table && element === this._scrollContainer;
 	}
 
-	_withPreventedScroll(focus: () => void) {
+	_focusTable() {
+		const scrollContainer = this._scrollContainer;
+		if (getActiveElement() !== scrollContainer) {
+			scrollContainer.setAttribute("tabindex", "-1");
+			this._focusWithoutScrolling(() => scrollContainer.focus({ preventScroll: true }));
+		}
+	}
+
+	_focusWithoutScrolling(focus: () => void) {
 		this._focusing = true;
 		try {
 			focus();
@@ -103,14 +122,7 @@ class TableVirtualizerNavigation {
 		}
 	}
 
-	_focusSink() {
-		const scrollContainer = this._scrollContainer;
-		if (getActiveElement() !== scrollContainer) {
-			scrollContainer.setAttribute("tabindex", "-1");
-			this._withPreventedScroll(() => scrollContainer.focus({ preventScroll: true }));
-		}
-	}
-
+	// the application may reuse the focused row element for another position
 	_onTableInvalidate() {
 		if (this._hasFocus && this._focus && !this._focusCheckQueued) {
 			this._focusCheckQueued = true;
@@ -126,14 +138,14 @@ class TableVirtualizerNavigation {
 
 		const activeElement = getActiveElement();
 		if (!activeElement || activeElement === document.body) {
-			this._focusSink();
-		} else if (!this._isSink(activeElement)) {
+			this._focusTable();
+		} else if (!this._isTableFocus(activeElement)) {
 			const row = this._getRowOf(activeElement);
-			if (row && row.position !== this._domFocusIndex) {
+			if (row && row.position !== this._focusedRowPosition) {
 				if (row.position === this._focus.index) {
-					this._domFocusIndex = row.position;
+					this._focusedRowPosition = row.position;
 				} else {
-					this._focusSink();
+					this._focusTable();
 				}
 			}
 		}
@@ -141,26 +153,34 @@ class TableVirtualizerNavigation {
 		this.resolveFocus();
 	}
 
+	// moves the focus from the table element to the focused row, once the row is rendered
 	resolveFocus() {
 		if (!this._table || !this._focus || !this._hasFocus) {
 			return;
 		}
 
-		const activeElement = getActiveElement();
-		if (!this._focusPending && !this._isSink(activeElement)) {
+		if (!this._pendingFocus && !this._isTableFocus(getActiveElement())) {
 			return;
 		}
 
 		const row = this._virtualizer._findRow(this._focus.index);
-		if (row) {
-			this._focusRow(row, this._focus.col, this._focusPending?.tab);
+		if (!row) {
+			return;
 		}
+
+		// a reused row is focused only after its pending render, so wait for it to keep the focus order
+		if (!row._rendered || isRenderScheduled(row)) {
+			renderFinished().then(() => this.resolveFocus());
+			return;
+		}
+
+		this._focusRow(row, this._focus.col, this._pendingFocus?.tab);
 	}
 
 	_focusRow(row: TableRow, col: number, tab?: "first" | "last") {
 		const navigation = this._table!._tableNavigation;
-		if (!navigation || !row._rendered) {
-			return false;
+		if (!navigation) {
+			return;
 		}
 
 		const grid = navigation._getNavigationItemsOfGrid();
@@ -172,46 +192,43 @@ class TableVirtualizerNavigation {
 			element = (tab === "first" ? tabbables[0] : tabbables[tabbables.length - 1]) || row;
 			walker.setCurrent(element);
 		} else {
+			// like in a non-virtualized table, the column is kept, e.g. when moving through a group row
 			walker.setRowPos(grid.findIndex(items => items[0] === row));
 			walker.setColPos(col);
 			element = walker.getCurrent() as HTMLElement;
 		}
 
-		this._focusPending = undefined;
-		this._withPreventedScroll(() => navigation._focusElement(element, true, true));
-
-		this._domFocusIndex = row.position!;
+		this._pendingFocus = undefined;
+		this._focusWithoutScrolling(() => navigation._focusElement(element, true, true));
+		this._focusedRowPosition = row.position!;
 		this._focus = { index: row.position!, col: tab ? this._focus?.col ?? col : col };
 		this._scrollContainer.removeAttribute("tabindex");
-		return true;
 	}
 
-	_navigateTo(index: number, col: number, align: "start" | "end" | "nearest", tab?: "first" | "last") {
+	_navigateTo(index: number, col: number, tab?: "first" | "last") {
 		this._focus = { index, col };
-		this._focusPending = { tab };
-		this._virtualizer._ensureVisible(index, align);
+		this._pendingFocus = { tab };
+		this._virtualizer._ensureVisible(index, "nearest");
 		this.resolveFocus();
 	}
 
 	onFocusIn(e: FocusEvent, eventOrigin: HTMLElement) {
 		this._hasFocus = true;
-		if (this._isSink(eventOrigin) || this._focusing || !this._table) {
+		if (this._isTableFocus(eventOrigin) || this._focusing || !this._table) {
 			return;
 		}
 
 		const row = this._getEventRow(e);
 		if (!row || row.position === undefined) {
-			this._focus = undefined;
-			this._focusPending = undefined;
+			this.reset();
 			return;
 		}
 
-		const navigation = this._table._tableNavigation;
-		const items = navigation ? navigation._getNavigationItemsOfRow(row) : [];
+		const items = this._table._tableNavigation?._getNavigationItemsOfRow(row) ?? [];
 		const item = e.composedPath().find(target => items.includes(target as HTMLElement)) as HTMLElement | undefined;
 		this._focus = { index: row.position, col: Math.max(0, item ? items.indexOf(item) : 0) };
-		this._focusPending = undefined;
-		this._domFocusIndex = row.position;
+		this._pendingFocus = undefined;
+		this._focusedRowPosition = row.position;
 	}
 
 	onFocusOut(e: FocusEvent) {
@@ -229,10 +246,10 @@ class TableVirtualizerNavigation {
 				return;
 			}
 
-			// the focused row was removed or recycled for another index by the application
-			const recycled = !!row && (row.parentElement !== table || row.position !== position || position !== this._domFocusIndex);
-			if (recycled && (!activeElement || activeElement === document.body)) {
-				this._focusSink();
+			// the focused row was removed or reused for another position by the application
+			const removed = !!row && (row.parentElement !== table || row.position !== position || position !== this._focusedRowPosition);
+			if (removed && (!activeElement || activeElement === document.body)) {
+				this._focusTable();
 				this.resolveFocus();
 			} else {
 				this._hasFocus = false;
@@ -244,8 +261,7 @@ class TableVirtualizerNavigation {
 	onKeyDown(e: KeyboardEvent, eventOrigin: HTMLElement) {
 		const table = this._table;
 		const navigation = table?._tableNavigation;
-		const count = this._virtualizer._model.count;
-		if (!table || !navigation || !count || e.defaultPrevented) {
+		if (!table || !navigation || !this._rowCount || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) {
 			return;
 		}
 
@@ -253,68 +269,70 @@ class TableVirtualizerNavigation {
 		let index: number;
 		let col: number;
 		const row = this._getEventRow(e);
-		if (this._isSink(eventOrigin) || (this._focusPending && this._focus)) {
+		if (this._isTableFocus(eventOrigin) || (this._pendingFocus && this._focus)) {
 			if (!this._focus) {
 				return;
 			}
-			if (this._isSink(eventOrigin) && (isTabNext(e) || isTabPrevious(e))) {
+			if (this._isTableFocus(eventOrigin) && (isTabNext(e) || isTabPrevious(e))) {
 				navigation._focusElement(e.shiftKey ? table._beforeElement : table._afterElement);
 				return;
 			}
 			({ index, col } = this._focus);
 		} else if (row && row.position !== undefined) {
 			const items = navigation._getNavigationItemsOfRow(row);
-			col = items.indexOf(eventOrigin);
-			index = row.position;
-			if (col === -1) {
+			if (!items.includes(eventOrigin)) {
 				this._handleTabInContent(e, eventOrigin);
 				return;
 			}
-			// GridWalker keeps the requested column while a shorter row receives focus.
+			index = row.position;
+			// GridWalker keeps the requested column while a row with fewer cells (e.g. a group row) has the focus
 			col = this._focus?.index === index ? this._focus.col : navigation._gridWalker.colPos;
 		} else {
 			this._handleHeaderKey(e, eventOrigin);
 			return;
 		}
 
-		const last = count - 1;
-		let target: number | undefined;
-		if (e.altKey || e.ctrlKey || e.metaKey) {
-			return;
-		}
-
-		if (isDown(e) || isDownShift(e)) {
-			target = index < last ? index + 1 : undefined;
-		} else if (isUp(e) || isUpShift(e)) {
-			target = index > 0 ? index - 1 : undefined;
-		} else if (isPageDown(e)) {
-			target = index < last ? this._getPageDownIndex(index) : undefined;
-		} else if (isPageUp(e)) {
-			target = index > 0 ? this._getPageUpIndex(index) : undefined;
-		} else if (isHome(e) && col === 0) {
-			target = index > 0 ? 0 : undefined;
-		} else if (isEnd(e) && col === 0) {
-			target = index < last ? last : undefined;
-		} else {
-			return;
-		}
-
+		const target = this._getTargetIndex(e, index, col);
 		if (target === undefined) {
-			if (this._focusPending || this._isSink(eventOrigin)) {
-				target = index; // the boundary is reached while the focused row is not rendered
-			} else {
-				return; // let the TableNavigation handle the boundaries, e.g. moving to the header row
-			}
+			return;
+		}
+
+		if (target === index && !this._pendingFocus && !this._isTableFocus(eventOrigin)) {
+			return; // TableNavigation handles the ends, e.g. moving to the header row
 		}
 
 		e.preventDefault();
-		this._navigateTo(target, col, "nearest");
+		this._navigateTo(target, col);
+	}
+
+	// The same steps as the GridWalker of a non-virtualized table, on logical row indices.
+	_getTargetIndex(e: KeyboardEvent, index: number, col: number) {
+		const last = this._rowCount - 1;
+		const pageSize = this._table!._tableNavigation!._gridWalker.pageSize;
+		if (isDown(e) || isDownShift(e)) {
+			return Math.min(last, index + 1);
+		}
+		if (isUp(e) || isUpShift(e)) {
+			return Math.max(0, index - 1);
+		}
+		if (isPageDown(e)) {
+			return Math.min(last, index + pageSize);
+		}
+		if (isPageUp(e)) {
+			return Math.max(0, index - pageSize);
+		}
+		if (isHome(e) && col === 0) {
+			return 0;
+		}
+		if (isEnd(e) && col === 0) {
+			return last;
+		}
 	}
 
 	_handleHeaderKey(e: KeyboardEvent, eventOrigin: HTMLElement) {
 		const headerRow = this._virtualizer._headerRow;
 		const navigation = this._table!._tableNavigation!;
-		if (!headerRow || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) {
+		if (!headerRow || e.shiftKey) {
 			return;
 		}
 
@@ -323,21 +341,23 @@ class TableVirtualizerNavigation {
 			return;
 		}
 
+		const last = this._rowCount - 1;
 		let target: number | undefined;
 		if (isDown(e)) {
-			target = this._getFirstFullyVisibleIndex();
+			target = 0;
 		} else if (isPageDown(e)) {
-			target = this._getLastFullyVisibleIndex();
+			target = Math.min(last, navigation._gridWalker.pageSize - 1);
 		} else if (isEnd(e) && col === 0) {
-			target = this._virtualizer._model.count - 1;
+			target = last;
 		}
 
 		if (target !== undefined) {
 			e.preventDefault();
-			this._navigateTo(target, col, "nearest");
+			this._navigateTo(target, col);
 		}
 	}
 
+	// Tab from the last focusable element of the last rendered row continues in the next row, which is not rendered yet
 	_handleTabInContent(e: KeyboardEvent, eventOrigin: HTMLElement) {
 		const next = isTabNext(e);
 		if (!next && !isTabPrevious(e)) {
@@ -351,61 +371,15 @@ class TableVirtualizerNavigation {
 		}
 
 		const target = edgeRow.position! + (next ? 1 : -1);
-		if (target < 0 || target >= this._virtualizer._model.count) {
+		if (target < 0 || target >= this._rowCount) {
 			return;
 		}
 
 		const tabbables = getTabbableElements(edgeRow);
 		if ((next ? tabbables[tabbables.length - 1] : tabbables[0]) === eventOrigin) {
 			e.preventDefault();
-			this._navigateTo(target, this._focus?.col ?? 0, "nearest", next ? "first" : "last");
+			this._navigateTo(target, this._focus?.col ?? 0, next ? "first" : "last");
 		}
-	}
-
-	_getFirstFullyVisibleIndex() {
-		const virtualizer = this._virtualizer;
-		const viewport = virtualizer._getViewport();
-		const index = virtualizer._indexAt(Math.max(0, viewport.top));
-		return virtualizer._pos(index) < viewport.top - 0.5 && index < virtualizer._model.count - 1 ? index + 1 : index;
-	}
-
-	_getLastFullyVisibleIndex() {
-		const virtualizer = this._virtualizer;
-		const viewport = virtualizer._getViewport();
-		const index = virtualizer._indexAt(viewport.bottom - 1);
-		return virtualizer._pos(index) + virtualizer._model.height(index) > viewport.bottom + 0.5 && index > 0 ? index - 1 : index;
-	}
-
-	_getPageDownIndex(index: number) {
-		const lastVisible = this._getLastFullyVisibleIndex();
-		if (index < lastVisible && !this._focusPending) {
-			return lastVisible;
-		}
-
-		const virtualizer = this._virtualizer;
-		const viewport = virtualizer._getViewport();
-		const bottom = virtualizer._pos(index) + (viewport.bottom - viewport.top);
-		let target = virtualizer._indexAt(bottom - 1);
-		if (virtualizer._pos(target) + virtualizer._model.height(target) > bottom + 0.5) {
-			target--;
-		}
-		return Math.min(virtualizer._model.count - 1, Math.max(target, index + 1));
-	}
-
-	_getPageUpIndex(index: number) {
-		const firstVisible = this._getFirstFullyVisibleIndex();
-		if (index > firstVisible && !this._focusPending) {
-			return firstVisible;
-		}
-
-		const virtualizer = this._virtualizer;
-		const viewport = virtualizer._getViewport();
-		const top = virtualizer._pos(index) + virtualizer._model.height(index) - (viewport.bottom - viewport.top);
-		let target = virtualizer._indexAt(Math.max(0, top));
-		if (virtualizer._pos(target) < top - 0.5) {
-			target++;
-		}
-		return Math.max(0, Math.min(target, index - 1));
 	}
 }
 

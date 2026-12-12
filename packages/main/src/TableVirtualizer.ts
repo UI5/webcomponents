@@ -2,7 +2,7 @@ import UI5Element from "@ui5/webcomponents-base/dist/UI5Element.js";
 import customElement from "@ui5/webcomponents-base/dist/decorators/customElement.js";
 import property from "@ui5/webcomponents-base/dist/decorators/property.js";
 import event from "@ui5/webcomponents-base/dist/decorators/event-strict.js";
-import TableVirtualizerHeightModel from "./TableVirtualizerHeightModel.js";
+import TableVirtualizerRowHeights from "./TableVirtualizerRowHeights.js";
 import TableVirtualizerNavigation from "./TableVirtualizerNavigation.js";
 import type { ITableFeature } from "./Table.js";
 import type Table from "./Table.js";
@@ -25,9 +25,11 @@ type RangeChangeEventDetail = {
  */
 type TableVirtualizerScrollAlignment = "Start" | "Center" | "End" | "Nearest";
 
+type ScrollAlignment = "start" | "center" | "end";
+
 type Anchor = {
 	index: number,
-	pos: number,
+	top: number,
 };
 
 type Viewport = {
@@ -35,44 +37,55 @@ type Viewport = {
 	bottom: number,
 };
 
-type ScrollAlignment = "start" | "center" | "end";
-
 type ScrollTarget = {
 	index: number,
 	align: ScrollAlignment,
 	until: number,
 };
 
-// Larger virtual heights are mapped into the browser's physical scroll range.
+// Browsers limit the height of elements, larger row heights are mapped into this physical scroll range.
 const MAX_SCROLL_HEIGHT = 16_000_000;
 
-// Recent wheel, touch or keyboard input scrolls 1:1; scrollbar dragging maps proportionally.
+// Scrolling within this time after wheel, touch or keyboard input moves the rows 1:1, otherwise (scrollbar dragging) proportionally.
 const INPUT_SCROLL_WINDOW = 300;
+
+// Fallback for browsers without the `scrollend` event.
+const SCROLL_END_DELAY = 150;
 
 /**
  * @class
  *
  * ### Overview
  *
- * The `ui5-table-virtualizer` component is used inside a table with a defined height to virtualize its rows.
- * Both `Scroll` and `Popin` overflow modes use the table's internal scroll container when virtualization is enabled.
- * It is responsible for rendering only the rows that are visible in the viewport and updating them on scroll.
- * This allows large numbers of rows to exist, but maintain high performance by only paying the cost for those that are currently visible.
+ * The `ui5-table-virtualizer` renders large tables efficiently. Instead of rendering all rows,
+ * the application only renders the rows that are visible in the table, plus a small area above and below.
+ * When the user scrolls, the virtualizer tells the application which rows to render next.
  *
- * ### Rendering Contract
+ * Rows can have different heights. The virtualizer measures every rendered row and estimates the height
+ * of the rows that were not rendered yet. The scroll position stays stable when the estimates turn into
+ * measured heights, also while the user is scrolling with momentum on touch devices.
  *
- * The virtualizer does not create or own any rows. Whenever the range of rows that should be rendered changes,
- * the `range-change` event is fired, and the application renders the rows from `first` (inclusive) to `last` (exclusive):
+ * ### Usage
  *
- * - The rows must be rendered in ascending order as a contiguous block, and the `position` property of every row must be set to its 0-based logical index.
- * - Rows can have different heights. The heights are measured once the rows are rendered. Rows that have not yet been rendered are estimated with the average measured row height, or `estimatedRowHeight` before any row is measured.
- * - Row elements may be reused freely (e.g. by rebinding an existing row to a new `position`, or by keeping a pool of detached rows). The virtualizer tracks the rows by their `position` only, never by their DOM identity.
- * In frameworks like React, render the rows with `key={position}`, so that the framework reuses the row elements of the rows that stay in the range.
- * - Rows whose data is not available yet can be rendered as placeholders by setting their `loading` property. Keep the cells of loading rows, their content can be empty. Loading rows have the estimated row height, and their height does not affect the row height estimation.
+ * 1. Give the table a defined height, for example with `style="height: 400px"`. The rows scroll inside the table.
+ * 2. Set `rowCount` to the total number of rows, and optionally `estimatedRowHeight` to the typical row height.
+ * 3. Listen to the `range-change` event and render the rows from `first` (inclusive) to `last` (exclusive).
  *
- * **Note:** Group headers (`ui5-table-group-row`) have their own `position` and count towards `rowCount`, just like data rows.
- * The application renders the group headers; the virtualizer does not add offscreen or sticky group headers.
- * **Note:** The measured heights are cached per row index. If rows are inserted, removed or reordered, call `reset()`.
+ * The rendered rows must follow these rules:
+ *
+ * - Render the requested rows as a contiguous block in ascending order, and set the `position` property
+ * of every row to its 0-based index within all rows.
+ * - Row elements may be reused for other rows: the virtualizer identifies rows by their `position` only.
+ * For smooth scrolling on touch devices, keep the row elements in the DOM and update their `position` and content,
+ * instead of removing and recreating them. In React, for example, use the index within the rendered rows as `key`.
+ * - Rows whose data is not available yet can be rendered with the `loading` property of the `ui5-table-row`.
+ * Keep the cells of loading rows, their content can be empty. Loading rows have the estimated row height.
+ * - Group rows (`ui5-table-group-row`) are rows like the others: they have their own `position` and count towards `rowCount`.
+ *
+ * If rows are inserted, removed or reordered, call `reset()`, because the measured heights belong to row positions.
+ *
+ * **Note:** The `range-change` event is also fired during keyboard navigation, e.g. when the focus moves
+ * to a row that is not rendered yet. The focus moves to the row as soon as it is rendered.
  *
  * ### ES6 Module Import
  * `import "@ui5/webcomponents/dist/TableVirtualizer.js";`
@@ -86,9 +99,10 @@ const INPUT_SCROLL_WINDOW = 300;
 @customElement({ tag: "ui5-table-virtualizer" })
 
 /**
- * Fired when the range of rows that should be rendered changes, e.g. on scrolling, on resizing, or on keyboard navigation.
+ * Fired when the rows that should be rendered change, e.g. on scrolling, on resizing, or on keyboard navigation.
  *
- * The rows from `first` (inclusive) to `last` (exclusive) must be rendered in ascending order with their `position` property set.
+ * Render the rows from `first` (inclusive) to `last` (exclusive) in ascending order, and set their `position` property.
+ * The range contains the visible rows and an additional area above and below, as defined by `overscan`.
  *
  * @param {number} first The 0-based index of the first row that should be rendered
  * @param {number} last The 0-based index after the last row that should be rendered (exclusive)
@@ -102,9 +116,7 @@ class TableVirtualizer extends UI5Element implements ITableFeature {
 	}
 
 	/**
-	 * Defines the total count of rows in the table.
-	 *
-	 * **Note:** For virtualization to work properly, this property is mandatory.
+	 * Defines the total number of rows, including group rows.
 	 *
 	 * @default 100
 	 * @public
@@ -113,12 +125,16 @@ class TableVirtualizer extends UI5Element implements ITableFeature {
 	rowCount = 100;
 
 	/**
-	 * Defines the estimated height of the rows in pixels.
+	 * Defines the expected height of a row in pixels.
 	 *
-	 * The estimate is used for rows that have not yet been rendered, until the first rows are measured.
-	 * Afterwards, the average height of the measured rows is used.
-	 * The closer the estimate is to the actual row heights, the more accurate the scrollbar is initially.
-	 * When omitted, `rowHeight` is used if supplied; otherwise the initial estimate is 44 pixels.
+	 * Rows that were not rendered yet have no known height. Until the first rows are measured, this value is used
+	 * to size them, e.g. for the length of the scrollbar. Afterwards, the average height of the measured rows is used.
+	 * Rows with a `loading` state are rendered with the estimated height.
+	 *
+	 * A value close to the typical row height makes the scrollbar accurate from the start, e.g. 44 for
+	 * single-line rows in the Cozy density, or 80 for rows with a two-line description.
+	 *
+	 * When this property is not set, the deprecated `rowHeight` property is used if set, otherwise 44.
 	 *
 	 * @default undefined
 	 * @since 2.30.0
@@ -128,11 +144,14 @@ class TableVirtualizer extends UI5Element implements ITableFeature {
 	estimatedRowHeight?: number;
 
 	/**
-	 * Defines the extent in pixels that is rendered in addition to the visible area.
+	 * Defines the height in pixels that is rendered beyond the visible rows.
 	 *
-	 * The full extent is rendered in the scrolling direction, half of it in the opposite direction.
-	 * A larger value reduces the risk of blank areas during fast scrolling, a smaller value reduces the rendering costs.
-	 * When omitted, `extraRows` is converted to pixels if supplied; otherwise 400 pixels are used.
+	 * The full height is rendered in the scrolling direction, and half of it in the opposite direction.
+	 * A larger value prevents empty areas during fast scrolling, a smaller value renders fewer rows.
+	 * For example, with an `overscan` of 400 and rows of 40 pixels, about 10 additional rows are rendered
+	 * in the scrolling direction.
+	 *
+	 * When this property is not set, the deprecated `extraRows` property is used if set, otherwise 400.
 	 *
 	 * @default undefined
 	 * @since 2.30.0
@@ -142,23 +161,25 @@ class TableVirtualizer extends UI5Element implements ITableFeature {
 	overscan?: number;
 
 	/**
-	 * Defines a legacy initial row-height hint in pixels. It no longer enforces a fixed row height.
-	 * An explicitly supplied `estimatedRowHeight` takes precedence.
+	 * Defines the initial height estimate of the rows in pixels.
+	 *
+	 * Rows are no longer required to have this height. If `estimatedRowHeight` is set, it takes precedence.
 	 *
 	 * @default undefined
-	 * @deprecated Instead use `estimatedRowHeight`. This experimental alias will be removed in an upcoming release.
+	 * @deprecated Use `estimatedRowHeight` instead. This experimental property will be removed in an upcoming release.
 	 * @public
 	 */
 	@property({ type: Number })
 	rowHeight?: number;
 
 	/**
-	 * Defines a legacy rendering buffer in rows, converted to pixel-based, directional overscan.
-	 * The multiplier is the configured `estimatedRowHeight`, otherwise `rowHeight`, otherwise 45 pixels.
-	 * An explicitly supplied `overscan` takes precedence, including zero.
+	 * Defines the number of rows rendered beyond the visible rows.
+	 *
+	 * The value is converted into pixels for `overscan`, by multiplying it with `estimatedRowHeight`,
+	 * `rowHeight`, or 45. If `overscan` is set, it takes precedence.
 	 *
 	 * @default undefined
-	 * @deprecated Instead use `overscan` in pixels. This experimental alias will be removed in an upcoming release.
+	 * @deprecated Use `overscan` in pixels instead. This experimental property will be removed in an upcoming release.
 	 * @public
 	 */
 	@property({ type: Number })
@@ -167,46 +188,41 @@ class TableVirtualizer extends UI5Element implements ITableFeature {
 	readonly identifier = "TableVirtualizer";
 
 	_table?: Table;
-	_model = new TableVirtualizerHeightModel(44);
+	_rowHeights = new TableVirtualizerRowHeights(44);
+	_navigation = new TableVirtualizerNavigation(this);
 	_resizeObserver?: ResizeObserver;
-	_observedRows = new Map<TableRow, number>();
+	_observedRows = new Map<TableRow, number>(); // row element -> observed position
 
-	// Physical row position = measured prefix + drift. Absorb height changes here, reconcile on scrollend.
+	// Rows are laid out at `offsetOf(index) + _drift`. Height changes above the viewport are absorbed in the drift
+	// instead of in the scroll position, so that a running scroll is not interrupted. When scrolling ends, the drift
+	// is moved into the scroll position. Beyond MAX_SCROLL_HEIGHT, the drift also maps the rows into the scroll range.
 	_drift = 0;
+
+	// range requested with the last `range-change` event, and the range the application has rendered
 	_first = 0;
 	_last = 0;
 	_renderedFirst = -1;
 	_renderedLast = -1;
-	_visibleFirst = 0;
-	_visibleLast = 0;
+
+	// values last written to the DOM
 	_appliedOffset = NaN;
 	_appliedHeight = NaN;
 	_appliedEstimate = NaN;
-	_appliedViewportHeight = NaN;
 
+	_scrollportHeight = 0;
+	_headerHeight = 0;
 	_lastScrollTop = 0;
 	_expectedScrollTop = NaN;
 	_direction: 1 | -1 = 1;
-	_clientHeight = 0;
-	_headerHeight = 0;
 	_scrolling = false;
 	_touching = false;
 	_lastInputTime = 0;
-	_updateTimer?: ReturnType<typeof setTimeout>;
 	_scrollTarget?: ScrollTarget;
-	_stickyAnchor?: number;
+	_anchorIndex?: number; // kept until the user scrolls, so that consecutive corrections keep the same row in place
 	_updating = false;
 	_updatePending = false;
-
-	_navigation = new TableVirtualizerNavigation(this);
-
-	_stats = {
-		rangeChanges: 0,
-		measurements: 0,
-		anchorCorrections: 0,
-		reconciliations: 0,
-		reconciliationsWhileScrolling: 0,
-	};
+	_updateTimer?: ReturnType<typeof setTimeout>;
+	_scrollEndTimer?: ReturnType<typeof setTimeout>;
 
 	_scrollListeners: Record<string, EventListener> = {
 		scroll: this._onScroll.bind(this),
@@ -216,25 +232,24 @@ class TableVirtualizer extends UI5Element implements ITableFeature {
 		touchend: this._onTouchEnd.bind(this),
 		touchcancel: this._onTouchEnd.bind(this),
 	};
-	_onResizeBound = this._onResize.bind(this);
 
 	get _effectiveEstimatedRowHeight() {
-		const height = this.estimatedRowHeight ?? this.rowHeight ?? 44;
+		const height = Math.round(this.estimatedRowHeight ?? this.rowHeight ?? 44);
 		return height > 0 ? height : 44;
 	}
 
 	get _effectiveOverscan() {
-		if (this.overscan !== undefined) {
-			return this.overscan;
-		}
-		return this.extraRows !== undefined ? this.extraRows * (this.estimatedRowHeight ?? this.rowHeight ?? 45) : 400;
+		const legacyOverscan = this.extraRows !== undefined ? this.extraRows * (this.estimatedRowHeight ?? this.rowHeight ?? 45) : 400;
+		const overscan = this.overscan ?? legacyOverscan;
+		return overscan > 0 ? overscan : 0;
 	}
 
 	onAfterRendering(): void {
-		this._model.setBaseEstimate(this._effectiveEstimatedRowHeight);
-		if (this._model.count !== this.rowCount) {
-			this._mutateModel(() => this._model.setCount(this.rowCount));
-		}
+		// the visible rows stay in place when the row count or the initial estimate changes
+		const anchor = this._computeAnchor();
+		this._rowHeights.setInitialEstimate(this._effectiveEstimatedRowHeight);
+		this._rowHeights.setCount(this.rowCount);
+		this._restoreAnchor(anchor);
 
 		if (this._table) {
 			this._table._invalidate++;
@@ -244,11 +259,16 @@ class TableVirtualizer extends UI5Element implements ITableFeature {
 	}
 
 	onTableAfterRendering(table: Table): void {
-		if (!this._table) {
-			this._init(table);
+		// a removed table might still render, e.g. when the application renders rows into it
+		if (!this.isConnected) {
+			return;
 		}
 
-		this._syncRows();
+		if (!this._table) {
+			this._connect(table);
+		}
+
+		this._syncRenderedRows();
 		this._navigation.resolveFocus();
 	}
 
@@ -261,35 +281,32 @@ class TableVirtualizer extends UI5Element implements ITableFeature {
 		Object.entries(this._scrollListeners).forEach(([type, listener]) => scrollContainer.removeEventListener(type, listener));
 		scrollContainer.removeAttribute("tabindex");
 		this._spacer.style.transform = "";
-		this._spacer.style.willChange = "";
 		this._rowsContainer.style.height = "";
 		this._rowsContainer.style.removeProperty("--_ui5_table_row_loading_height");
-		this._rowsContainer.style.removeProperty("--_ui5_table_virtualizer_viewport_height");
-		this._rowsContainer.removeAttribute("data-virtualized");
-		this._appliedHeight = NaN;
 		this._appliedOffset = NaN;
+		this._appliedHeight = NaN;
 		this._appliedEstimate = NaN;
-		this._appliedViewportHeight = NaN;
 		this._resizeObserver?.disconnect();
 		this._resizeObserver = undefined;
 		this._observedRows.clear();
+		this._drift = 0; // the scroll position of a reconnected table starts from scratch
 		this._navigation.disconnect(this._table);
 		clearTimeout(this._updateTimer);
+		clearTimeout(this._scrollEndTimer);
 		this._updateTimer = undefined;
 		this._table = undefined;
 	}
 
 	/**
-	 * Resets the virtualizer to its initial state, discards all measured row heights, scrolls to the top,
-	 * and fires the `range-change` event.
+	 * Discards all measured row heights, scrolls to the top, and fires the `range-change` event.
 	 *
-	 * Call this method if the rows are inserted, removed or reordered.
+	 * Call this method when rows are inserted, removed or reordered.
 	 * @public
 	 */
 	reset(): void {
-		this._model.setCount(this.rowCount);
-		this._model.clear();
-		this._model.setBaseEstimate(this._effectiveEstimatedRowHeight);
+		this._rowHeights.setCount(this.rowCount);
+		this._rowHeights.clear();
+		this._rowHeights.setInitialEstimate(this._effectiveEstimatedRowHeight);
 		// rendered rows must be measured again, even if they keep their position and size
 		this._observedRows.forEach((_, row) => this._resizeObserver?.unobserve(row));
 		this._observedRows.clear();
@@ -297,7 +314,7 @@ class TableVirtualizer extends UI5Element implements ITableFeature {
 		this._first = -1;
 		this._last = -1;
 		this._scrollTarget = undefined;
-		this._stickyAnchor = undefined;
+		this._anchorIndex = undefined;
 		this._navigation.reset();
 
 		if (this._table) {
@@ -308,9 +325,9 @@ class TableVirtualizer extends UI5Element implements ITableFeature {
 	}
 
 	/**
-	 * Scrolls the row with the given index into the viewport.
+	 * Scrolls the row with the given index into the view.
 	 *
-	 * The row is kept aligned while the rows around it are rendered and measured, until the user scrolls.
+	 * The row stays aligned while the rows around it are rendered and measured, until the user scrolls.
 	 *
 	 * @param index The 0-based index of the row
 	 * @param alignment The alignment of the row within the viewport
@@ -318,32 +335,30 @@ class TableVirtualizer extends UI5Element implements ITableFeature {
 	 * @public
 	 */
 	scrollToIndex(index: number, alignment: TableVirtualizerScrollAlignment = "Start"): void {
-		if (!this._table || !this._model.count) {
+		if (!this._table || !this._rowHeights.count) {
 			return;
 		}
 
 		const align = alignment.toLowerCase() as ScrollAlignment | "nearest";
-		this._ensureVisible(Math.max(0, Math.min(Math.floor(index), this._model.count - 1)), align);
+		this._ensureVisible(Math.max(0, Math.min(Math.floor(index), this._rowHeights.count - 1)), align);
 	}
 
-	_init(table: Table) {
+	_connect(table: Table) {
 		this._table = table;
 		const scrollContainer = this._scrollContainer;
 		Object.entries(this._scrollListeners).forEach(([type, listener]) => scrollContainer.addEventListener(type, listener, { passive: true }));
 		this._navigation.connect(table);
 
-		this._spacer.style.willChange = "transform";
-		this._rowsContainer.toggleAttribute("data-virtualized", true);
-		this._clientHeight = scrollContainer.clientHeight;
+		this._scrollportHeight = scrollContainer.clientHeight;
 		this._headerHeight = this._headerRow?.offsetHeight || 0;
 		this._lastScrollTop = scrollContainer.scrollTop;
 
-		this._resizeObserver = new ResizeObserver(this._onResizeBound);
+		this._resizeObserver = new ResizeObserver(entries => this._onResize(entries));
 		this._resizeObserver.observe(scrollContainer);
 		this._headerRow && this._resizeObserver.observe(this._headerRow, { box: "border-box" });
 
-		this._model.setBaseEstimate(this._effectiveEstimatedRowHeight);
-		this._model.setCount(this.rowCount);
+		this._rowHeights.setInitialEstimate(this._effectiveEstimatedRowHeight);
+		this._rowHeights.setCount(this.rowCount);
 		this._applyLayout();
 		this._update(true);
 	}
@@ -364,23 +379,20 @@ class TableVirtualizer extends UI5Element implements ITableFeature {
 		return this._table?.headerRow[0];
 	}
 
-	get _isScaled() {
-		return this._model.total() > MAX_SCROLL_HEIGHT;
+	/* Geometry: row offsets and the viewport share the same origin, the top of the first row. */
+
+	_rowTop(index: number) {
+		return this._rowHeights.offsetOf(index) + this._drift;
 	}
 
-	_pos(index: number) {
-		return this._model.prefix(index) + this._drift;
+	_rowAt(top: number) {
+		return this._rowHeights.indexAt(top - this._drift);
 	}
 
-	_indexAt(y: number) {
-		return this._model.indexAt(y - this._drift);
-	}
-
-	// Viewport coordinates exclude the header and share the row model's origin.
 	_getViewport(scrollTop = this._scrollContainer.scrollTop): Viewport {
 		const sticky = !!this._headerRow?.sticky;
 		const top = scrollTop - (sticky ? 0 : this._headerHeight);
-		const bottom = scrollTop + this._clientHeight - this._headerHeight;
+		const bottom = scrollTop + this._scrollportHeight - this._headerHeight;
 		return { top, bottom: Math.max(top, bottom) };
 	}
 
@@ -388,18 +400,25 @@ class TableVirtualizer extends UI5Element implements ITableFeature {
 		return rowsTop + (this._headerRow?.sticky ? 0 : this._headerHeight);
 	}
 
-	_getPhysicalHeight() {
-		const total = this._model.total();
-		return total > MAX_SCROLL_HEIGHT ? MAX_SCROLL_HEIGHT : Math.max(0, total + this._drift);
+	_isVisible(index: number, viewport = this._getViewport()) {
+		const top = this._rowTop(index);
+		return top < viewport.bottom && top + this._rowHeights.height(index) > viewport.top;
+	}
+
+	/* Large tables: rows beyond MAX_SCROLL_HEIGHT are mapped into the scroll range by the drift. */
+
+	get _isScaled() {
+		return this._rowHeights.totalHeight() > MAX_SCROLL_HEIGHT;
 	}
 
 	_scaleRatio() {
 		const viewport = this._getViewport();
 		const viewportHeight = viewport.bottom - viewport.top;
-		return (MAX_SCROLL_HEIGHT - viewportHeight) / Math.max(1, this._model.total() - viewportHeight);
+		return (MAX_SCROLL_HEIGHT - viewportHeight) / Math.max(1, this._rowHeights.totalHeight() - viewportHeight);
 	}
 
-	_targetDrift() {
+	// the drift that maps the rows in the viewport proportionally to the scroll position
+	_scaledDrift() {
 		if (!this._isScaled) {
 			return 0;
 		}
@@ -408,17 +427,24 @@ class TableVirtualizer extends UI5Element implements ITableFeature {
 		return virtualTop * (this._scaleRatio() - 1);
 	}
 
-	_remap() {
+	// scrollbar dragging: show the rows at the proportional position of the scrollbar
+	_mapScrollbarPosition() {
 		const top = Math.max(0, this._getViewport().top);
 		this._drift = top - top / this._scaleRatio();
 	}
 
-	// Shift content and scrollTop together without moving the visible rows.
-	_reconcile(targetDrift: number) {
-		const delta = targetDrift - this._drift;
-		this._drift = targetDrift;
+	_rowsHeight() {
+		const total = this._rowHeights.totalHeight();
+		return total > MAX_SCROLL_HEIGHT ? MAX_SCROLL_HEIGHT : Math.max(0, total + this._drift);
+	}
+
+	/* Drift: moved into the scroll position when scrolling ends, without moving the visible rows. */
+
+	_reconcileDrift(drift: number) {
+		const delta = drift - this._drift;
+		this._drift = drift;
 		if (Math.abs(delta) < 0.5) {
-			return false;
+			return;
 		}
 
 		// read before the layout changes, as shrinking the scroll height may clamp the scroll position
@@ -428,89 +454,74 @@ class TableVirtualizer extends UI5Element implements ITableFeature {
 		scrollContainer.scrollTop = scrollTop;
 		this._lastScrollTop = scrollContainer.scrollTop;
 		this._expectedScrollTop = this._lastScrollTop;
-		this._stats.reconciliations++;
-		this._scrolling && this._stats.reconciliationsWhileScrolling++;
-		return true;
 	}
 
-	// Reconcile at the physical boundaries even during scrolling, to avoid gaps or unreachable rows.
-	_checkBoundaries() {
-		const count = this._model.count;
+	// Reconcile at the ends even while scrolling, otherwise the first or last rows could not be reached.
+	_reconcileDriftAtEdges() {
+		const count = this._rowHeights.count;
 		if (!count) {
 			return;
 		}
 
 		const viewport = this._getViewport();
-		const first = this._indexAt(viewport.top - this._effectiveOverscan);
-		if (this._drift && (first === 0 || this._pos(first) < 0)) {
-			this._reconcile(0);
+		const overscan = this._effectiveOverscan;
+		const first = this._rowAt(viewport.top - overscan);
+		if (this._drift && (first === 0 || this._rowTop(first) < 0)) {
+			this._reconcileDrift(0);
 		} else if (this._isScaled) {
-			const endDrift = MAX_SCROLL_HEIGHT - this._model.total();
-			const last = this._indexAt(viewport.bottom + this._effectiveOverscan);
-			if (Math.abs(this._drift - endDrift) >= 0.5 && (last === count - 1 || this._pos(last + 1) > MAX_SCROLL_HEIGHT)) {
-				this._reconcile(endDrift);
+			const endDrift = MAX_SCROLL_HEIGHT - this._rowHeights.totalHeight();
+			const last = this._rowAt(viewport.bottom + overscan);
+			if (Math.abs(this._drift - endDrift) >= 0.5 && (last === count - 1 || this._rowTop(last + 1) > MAX_SCROLL_HEIGHT)) {
+				this._reconcileDrift(endDrift);
 			}
 		}
 	}
 
+	/* Scroll anchoring: the anchor row keeps its position when the heights of other rows change. */
+
 	_computeAnchor(): Anchor | undefined {
-		const count = this._model.count;
+		const count = this._rowHeights.count;
 		if (!count || !this._table) {
 			return;
 		}
 
 		let index: number | undefined;
 		const viewport = this._getViewport();
+		const focus = this._navigation._focus;
 		if (this._scrollTarget && this._scrollTarget.index < count) {
 			index = this._scrollTarget.index;
-		} else if (this._focus && this._navigation._hasFocus && this._focus.index < count && this._isVisible(this._focus.index, viewport)) {
-			index = this._focus.index;
-		} else if (this._stickyAnchor !== undefined && this._stickyAnchor < count && this._isVisible(this._stickyAnchor, viewport)) {
-			// Keep the anchor until user input, even if it becomes a placeholder.
-			index = this._stickyAnchor;
-		}
-
-		if (index === undefined) {
-			// A partially visible row grows upwards; anchor the next readable row.
-			index = this._indexAt(Math.max(0, viewport.top));
-			if (this._pos(index) < viewport.top - 0.5 && index + 1 < count && this._pos(index + 1) < viewport.bottom) {
+		} else if (focus && this._navigation._hasFocus && focus.index < count && this._isVisible(focus.index, viewport)) {
+			index = focus.index;
+		} else if (this._anchorIndex !== undefined && this._anchorIndex < count && this._isVisible(this._anchorIndex, viewport)) {
+			index = this._anchorIndex;
+		} else {
+			// a partially visible row grows upwards, so the next row is the one the user reads
+			index = this._rowAt(Math.max(0, viewport.top));
+			if (this._rowTop(index) < viewport.top - 0.5 && index + 1 < count && this._rowTop(index + 1) < viewport.bottom) {
 				index++;
 			}
 
-			// placeholders are not readable content, prefer the first visible row with real content
+			// prefer a row with a known height, as an unmeasured row (e.g. a loading row) changes its height when it is measured
 			let candidate = index;
-			while (this._model.isProvisional(candidate) && candidate + 1 < count && this._pos(candidate + 1) < viewport.bottom) {
+			while (!this._rowHeights.isMeasured(candidate) && candidate + 1 < count && this._rowTop(candidate + 1) < viewport.bottom) {
 				candidate++;
 			}
-			if (!this._model.isProvisional(candidate)) {
+			if (this._rowHeights.isMeasured(candidate)) {
 				index = candidate;
 			}
-			this._stickyAnchor = index;
+			this._anchorIndex = index;
 		}
 
-		return { index, pos: this._pos(index) };
-	}
-
-	_isVisible(index: number, viewport = this._getViewport()) {
-		const pos = this._pos(index);
-		return pos < viewport.bottom && pos + this._model.height(index) > viewport.top;
+		return { index, top: this._rowTop(index) };
 	}
 
 	_restoreAnchor(anchor?: Anchor) {
-		if (anchor) {
-			const drift = anchor.pos - this._model.prefix(anchor.index);
-			if (drift !== this._drift) {
-				this._drift = drift;
-				this._stats.anchorCorrections++;
-			}
+		if (anchor && anchor.index < this._rowHeights.count) {
+			this._drift = anchor.top - this._rowHeights.offsetOf(anchor.index);
 		}
 	}
 
-	_mutateModel(mutation: () => void) {
-		const anchor = this._table ? this._computeAnchor() : undefined;
-		mutation();
-		this._restoreAnchor(anchor);
-	}
+	/* Rendered rows */
 
 	_getRows() {
 		return Array.from(this._table!.children).filter(element => {
@@ -524,7 +535,7 @@ class TableVirtualizer extends UI5Element implements ITableFeature {
 		return candidate?.position === index ? candidate : rows.find(row => row.position === index);
 	}
 
-	_syncRows() {
+	_syncRenderedRows() {
 		if (!this._table || !this._resizeObserver) {
 			return;
 		}
@@ -532,10 +543,10 @@ class TableVirtualizer extends UI5Element implements ITableFeature {
 		const rows = this._getRows();
 		const resizeObserver = this._resizeObserver;
 		rows.forEach(row => {
-			const known = this._observedRows.get(row);
-			if (known !== row.position) {
-				// re-observe rebound rows, so that their size gets reported even if it did not change
-				known !== undefined && resizeObserver.unobserve(row);
+			const observedPosition = this._observedRows.get(row);
+			if (observedPosition !== row.position) {
+				// observe reused rows again, so that their size is reported for the new position even if it did not change
+				observedPosition !== undefined && resizeObserver.unobserve(row);
 				resizeObserver.observe(row, { box: "border-box" });
 				this._observedRows.set(row, row.position!);
 			}
@@ -553,46 +564,32 @@ class TableVirtualizer extends UI5Element implements ITableFeature {
 
 		this._renderedFirst = rows.length ? rows[0].position! : -1;
 		this._renderedLast = rows.length ? rows[rows.length - 1].position! + 1 : -1;
-
-		if (this._model.provisionalCount) {
-			let anchor: Anchor | undefined;
-			this._model.discardProvisionalOutside(this._renderedFirst, this._renderedLast, () => {
-				anchor = this._computeAnchor();
-			});
-			this._restoreAnchor(anchor);
-		}
-
 		this._applyLayout();
 	}
 
-	// Move one rendered block; defer scroll-height changes during scrolling unless near the end.
+	// Moves the rendered rows as one block. Scroll height changes are deferred while scrolling, unless near the end.
 	_applyLayout(force = false) {
 		if (!this._table) {
 			return;
 		}
 
-		if (this._clientHeight !== this._appliedViewportHeight) {
-			this._appliedViewportHeight = this._clientHeight;
-			this._rowsContainer.style.setProperty("--_ui5_table_virtualizer_viewport_height", `${this._clientHeight}px`);
-		}
-
-		const offset = this._renderedFirst >= 0 ? Math.round(this._pos(this._renderedFirst)) : 0;
+		const offset = this._renderedFirst >= 0 ? Math.round(this._rowTop(this._renderedFirst)) : 0;
 		if (offset !== this._appliedOffset) {
 			this._appliedOffset = offset;
 			this._spacer.style.transform = offset ? `translateY(${offset}px)` : "";
 		}
 
-		// loading rows and the placeholder pattern of unrendered areas use the estimated row height
-		const estimate = Math.round(this._model.estimate);
+		// loading rows and the skeleton pattern of rows that are not rendered yet have the estimated height
+		const estimate = this._rowHeights.estimate;
 		if (estimate !== this._appliedEstimate) {
 			this._appliedEstimate = estimate;
 			this._rowsContainer.style.setProperty("--_ui5_table_row_loading_height", `${estimate}px`);
 		}
 
-		const height = Math.round(this._getPhysicalHeight());
+		const height = Math.round(this._rowsHeight());
 		if (height !== this._appliedHeight) {
-			const windowEnd = this._renderedLast > 0 ? this._pos(this._renderedLast) : 0;
-			const nearEnd = this._last >= this._model.count || this._renderedLast >= this._model.count || windowEnd + 2 * this._effectiveOverscan > Math.min(height, this._appliedHeight);
+			const renderedBottom = this._renderedLast > 0 ? this._rowTop(this._renderedLast) : 0;
+			const nearEnd = this._last >= this._rowHeights.count || this._renderedLast >= this._rowHeights.count || renderedBottom + 2 * this._effectiveOverscan > Math.min(height, this._appliedHeight);
 			if (force || !this._scrolling || nearEnd || Number.isNaN(this._appliedHeight)) {
 				this._appliedHeight = height;
 				this._rowsContainer.style.height = `${height}px`;
@@ -600,11 +597,14 @@ class TableVirtualizer extends UI5Element implements ITableFeature {
 		}
 	}
 
+	/* Range */
+
 	_update(force = false) {
 		if (!this._table) {
 			return;
 		}
 
+		// the application may scroll or measure while it renders a range, which requests another update
 		if (this._updating) {
 			this._updatePending = true;
 			return;
@@ -623,25 +623,22 @@ class TableVirtualizer extends UI5Element implements ITableFeature {
 	}
 
 	_updateRange(force: boolean) {
-		const count = this._model.count;
-		this._checkBoundaries();
+		const count = this._rowHeights.count;
+		this._reconcileDriftAtEdges();
 
 		let first = 0;
 		let last = 0;
 		if (count) {
 			const viewport = this._getViewport();
-			this._visibleFirst = this._indexAt(Math.max(0, viewport.top));
-			this._visibleLast = Math.min(count, this._indexAt(viewport.bottom - 1) + 1);
-
-			const ahead = Math.max(0, this._effectiveOverscan);
+			const ahead = this._effectiveOverscan;
 			const behind = ahead / 2;
 			const before = this._direction > 0 ? behind : ahead;
 			const after = this._direction > 0 ? ahead : behind;
 
-			// Keep the range while it covers half the overscan without exceeding twice the overscan.
+			// keep the range while it covers at least half and at most twice the overscan, to render less often
 			const required = this._rangeForViewport(viewport, before / 2, after / 2);
-			const retained = this._rangeForViewport(viewport, before * 2, after * 2);
-			if (!force && this._first <= required.first && this._last >= required.last && this._first >= retained.first && this._last <= retained.last) {
+			const allowed = this._rangeForViewport(viewport, before * 2, after * 2);
+			if (!force && this._first <= required.first && this._last >= required.last && this._first >= allowed.first && this._last <= allowed.last) {
 				return;
 			}
 
@@ -654,18 +651,19 @@ class TableVirtualizer extends UI5Element implements ITableFeature {
 
 		this._first = first;
 		this._last = last;
-		this._stats.rangeChanges++;
 		this.fireDecoratorEvent("range-change", { first, last });
-		this._syncRows();
+		this._syncRenderedRows();
 	}
 
 	_rangeForViewport(viewport: Viewport, before: number, after: number): RangeChangeEventDetail {
 		return {
-			first: this._indexAt(viewport.top - before),
-			// A row starting exactly at the bottom edge is outside the range.
-			last: Math.min(this._model.count, this._indexAt(viewport.bottom + after - 1) + 1),
+			first: this._rowAt(viewport.top - before),
+			// a row starting exactly at the bottom edge is outside the range
+			last: Math.min(this._rowHeights.count, this._rowAt(viewport.bottom + after - 1) + 1),
 		};
 	}
+
+	/* Events */
 
 	_onScroll() {
 		const scrollTop = this._scrollContainer.scrollTop;
@@ -682,10 +680,15 @@ class TableVirtualizer extends UI5Element implements ITableFeature {
 
 		if (!programmatic) {
 			this._scrollTarget = undefined;
-			this._stickyAnchor = undefined;
+			this._anchorIndex = undefined;
 			if (this._isScaled && performance.now() - this._lastInputTime > INPUT_SCROLL_WINDOW) {
-				this._remap();
+				this._mapScrollbarPosition();
 			}
+		}
+
+		if (!("onscrollend" in this._scrollContainer)) {
+			clearTimeout(this._scrollEndTimer);
+			this._scrollEndTimer = setTimeout(() => this._onScrollEnd(), SCROLL_END_DELAY);
 		}
 
 		this._update();
@@ -715,29 +718,20 @@ class TableVirtualizer extends UI5Element implements ITableFeature {
 		}
 	}
 
+	// Applies the deferred changes once the scrolling has stopped: the new estimate and the drift.
 	_settle(update = true) {
 		if (!this._table) {
 			return;
 		}
 
 		const anchor = this._computeAnchor();
-		if (this._model.updateEstimate()) {
+		if (this._rowHeights.updateEstimate()) {
 			this._restoreAnchor(anchor);
 		}
 
-		this._reconcile(this._targetDrift());
+		this._reconcileDrift(this._scaledDrift());
 		this._applyLayout();
 		update && this._update();
-	}
-
-	// Render outside ResizeObserver delivery to avoid resize-observer loops.
-	_scheduleUpdate() {
-		if (this._updateTimer === undefined) {
-			this._updateTimer = setTimeout(() => {
-				this._updateTimer = undefined;
-				this._update();
-			});
-		}
 	}
 
 	_onResize(entries: ResizeObserverEntry[]) {
@@ -751,7 +745,7 @@ class TableVirtualizer extends UI5Element implements ITableFeature {
 		entries.forEach(entry => {
 			const target = entry.target as HTMLElement;
 			if (target === this._scrollContainer) {
-				this._clientHeight = target.clientHeight;
+				this._scrollportHeight = target.clientHeight;
 				viewportChanged = true;
 				return;
 			}
@@ -764,50 +758,50 @@ class TableVirtualizer extends UI5Element implements ITableFeature {
 
 			const row = target as TableRow;
 			const index = row.position;
-			if (row.parentElement !== this._table || index === undefined || index < 0 || index >= this._model.count) {
-				return;
-			}
-
 			const height = entry.borderBoxSize?.[0]?.blockSize ?? row.offsetHeight;
-			if (!height) {
+			if (row.parentElement !== this._table || index === undefined || index < 0 || index >= this._rowHeights.count || !height) {
 				return;
 			}
 
-			const provisional = row.loading;
 			anchor ??= this._computeAnchor();
-			if (this._model.set(index, height, provisional)) {
-				rowsChanged = true;
-			}
+			// loading rows have the estimated height, they are measured once their data is rendered
+			const changed = row.loading ? this._rowHeights.clearHeight(index) : this._rowHeights.setHeight(index, height);
+			rowsChanged ||= changed;
 		});
 
 		if (rowsChanged) {
-			this._stats.measurements++;
-			if (!this._scrolling) {
-				this._model.updateEstimate();
-			}
 			this._restoreAnchor(anchor);
 		}
 
 		if (rowsChanged || viewportChanged) {
-			this._applyLayout();
-			this._alignScrollTarget();
+			// while scrolling, the new estimate and the drift are applied when the scrolling stops
 			if (!this._scrolling && !this._touching) {
 				this._settle(false);
+			} else {
+				this._applyLayout();
 			}
-			this._checkBoundaries();
-			this._scheduleUpdate();
+			this._alignScrollTarget();
+			this._reconcileDriftAtEdges();
 			this._navigation.resolveFocus();
+			// render in a new task, as rendering within the ResizeObserver callback could cause resize loops
+			if (this._updateTimer === undefined) {
+				this._updateTimer = setTimeout(() => {
+					this._updateTimer = undefined;
+					this._update();
+				});
+			}
 		}
 	}
 
+	/* Scrolling to a row */
+
 	_ensureVisible(index: number, align: ScrollAlignment | "nearest") {
 		if (this._isScaled) {
-			const pos = this._pos(index);
+			const top = this._rowTop(index);
 			const viewport = this._getViewport();
-			if (pos < 0 || pos > MAX_SCROLL_HEIGHT - (viewport.bottom - viewport.top)) {
-				// the target is outside of the physical range: map it proportionally
-				const virtualTop = this._model.prefix(index);
-				this._drift = virtualTop * (this._scaleRatio() - 1);
+			if (top < 0 || top > MAX_SCROLL_HEIGHT - (viewport.bottom - viewport.top)) {
+				// the row is outside of the scroll range: map it to its proportional position
+				this._drift = this._rowHeights.offsetOf(index) * (this._scaleRatio() - 1);
 				this._applyLayout();
 			}
 		}
@@ -828,11 +822,11 @@ class TableVirtualizer extends UI5Element implements ITableFeature {
 		}
 
 		const viewport = this._getViewport();
-		const pos = this._pos(index);
-		if (pos < viewport.top) {
+		const top = this._rowTop(index);
+		if (top < viewport.top) {
 			return "start";
 		}
-		if (pos + this._model.height(index) > viewport.bottom) {
+		if (top + this._rowHeights.height(index) > viewport.bottom) {
 			return "end";
 		}
 	}
@@ -840,17 +834,18 @@ class TableVirtualizer extends UI5Element implements ITableFeature {
 	_getAlignedTop(index: number, align: ScrollAlignment) {
 		const viewport = this._getViewport();
 		const viewportHeight = viewport.bottom - viewport.top;
-		const pos = this._pos(index);
-		const height = this._model.height(index);
+		const top = this._rowTop(index);
+		const height = this._rowHeights.height(index);
 		if (align === "center") {
-			return pos + height / 2 - viewportHeight / 2;
+			return top + height / 2 - viewportHeight / 2;
 		}
 		if (align === "end" && height < viewportHeight) {
-			return pos + height - viewportHeight;
+			return top + height - viewportHeight;
 		}
-		return pos;
+		return top;
 	}
 
+	// keeps the scroll target aligned while the rows around it are measured
 	_alignScrollTarget() {
 		const target = this._scrollTarget;
 		if (!target) {
@@ -880,13 +875,7 @@ class TableVirtualizer extends UI5Element implements ITableFeature {
 		this._expectedScrollTop = scrollTop;
 	}
 
-	get _focus() {
-		return this._navigation._focus;
-	}
-
-	get _focusPending() {
-		return this._navigation._focusPending;
-	}
+	/* Focus */
 
 	get _focusing() {
 		return this._navigation._focusing;

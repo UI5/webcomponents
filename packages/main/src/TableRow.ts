@@ -137,12 +137,12 @@ class TableRow extends TableRowBase<TableCell, TableRowStatus> {
 	/**
 	 * Defines whether the row is a placeholder for data that is not available yet.
 	 *
-	 * The cell content is hidden and row activation is disabled while loading.
+	 * The cell content is hidden, a skeleton is shown instead, and the row cannot be activated.
 	 * Keep the cells of the row while it is loading, their content can be empty.
 	 * Once the data is available, remove the property.
 	 *
-	 * **Note:** When used with the `ui5-table-virtualizer`, the height of loading rows matches the estimated row height,
-	 * and their height is not taken into account for the row height estimation.
+	 * **Note:** With the `ui5-table-virtualizer`, loading rows have the estimated row height,
+	 * and they do not influence the estimation.
 	 *
 	 * **Note:** The `loading` property is in an experimental state and is a subject to change.
 	 *

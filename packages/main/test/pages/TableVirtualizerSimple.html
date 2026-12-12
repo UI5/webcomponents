@@ -107,7 +107,7 @@
 		const priceFormatter = new Intl.NumberFormat("en-US", { style: "currency", currency: "EUR" });
 
 		function renderRange(event) {
-			const reserveRowHeight = Math.max(32, virtualizer._model.estimate);
+			const reserveRowHeight = Math.max(32, virtualizer._rowHeights.estimate);
 			const { first, last } = getPositionalRange(table, virtualizer, event.detail.first, event.detail.last, rows.length, reserveRowHeight);
 			const count = last - first;
 			while (rows.length < count) {

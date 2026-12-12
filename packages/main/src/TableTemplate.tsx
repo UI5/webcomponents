@@ -11,6 +11,7 @@ export default function TableTemplate(this: Table) {
 
 			<div id="table" role="grid"
 				style={this.styles.table}
+				data-virtualized={this._getVirtualizer() ? true : undefined}
 				aria-label={this._ariaLabel}
 				aria-description={this._ariaDescription}
 				aria-rowcount={this._ariaRowCount}

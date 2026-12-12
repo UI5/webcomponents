@@ -1809,6 +1809,11 @@
 			{
 				"name": "Virtualizer",
 				"title": "Basic Sample"
+			},
+			{
+				"name": "VariableRowHeights",
+				"title": "Variable Row Heights",
+				"description": "Rows with different heights, loaded from a server, with loading placeholders."
 			}
 		]
 	}

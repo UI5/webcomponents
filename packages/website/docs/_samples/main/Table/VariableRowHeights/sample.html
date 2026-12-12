@@ -1,0 +1,36 @@
+<!-- playground-fold -->
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sample</title>
+</head>
+
+<body style="background-color: var(--sapBackgroundColor)">
+<!-- playground-fold-end -->
+	<ui5-table id="table" style="height: 400px" accessible-name="Sales orders">
+		<ui5-table-virtualizer id="virtualizer" slot="features" row-count="10000" estimated-row-height="72"></ui5-table-virtualizer>
+		<ui5-table-header-row slot="headerRow" sticky>
+			<ui5-table-header-cell width="7rem">Order</ui5-table-header-cell>
+			<ui5-table-header-cell min-width="12rem">Description</ui5-table-header-cell>
+			<ui5-table-header-cell width="7rem">Status</ui5-table-header-cell>
+			<ui5-table-header-cell width="8rem" horizontal-align="End">Amount</ui5-table-header-cell>
+		</ui5-table-header-row>
+	</ui5-table>
+
+	<template id="row-template">
+		<ui5-table-row>
+			<ui5-table-cell data-field="id"></ui5-table-cell>
+			<ui5-table-cell data-field="description"></ui5-table-cell>
+			<ui5-table-cell><ui5-tag data-field="status" hide-state-icon></ui5-tag></ui5-table-cell>
+			<ui5-table-cell data-field="amount"></ui5-table-cell>
+		</ui5-table-row>
+	</template>
+<!-- playground-fold -->
+    <script type="module" src="main.js"></script>
+</body>
+
+</html>
+<!-- playground-fold-end -->
