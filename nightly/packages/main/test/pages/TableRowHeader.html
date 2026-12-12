@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Table with a sticky row header column</title>
+  <script type="module" crossorigin src="/webcomponents/nightly/assets/bundle.esm-7uky0Frd.js"></script>
+</head>
+<body style="background-color: var(--sapBackgroundColor)">
+	<h1>Table with a sticky row header column</h1>
+	<ui5-table id="rowHeaderTable" overflow-mode="Scroll" alternate-row-colors accessible-name="Products" style="width: 100%;">
+		<ui5-table-selection-multi slot="features"></ui5-table-selection-multi>
+		<ui5-table-header-row slot="headerRow">
+			<ui5-table-header-row-status slot="status"></ui5-table-header-row-status>
+			<ui5-table-header-cell row-header width="200px">Product</ui5-table-header-cell>
+			<ui5-table-header-cell width="240px">Supplier</ui5-table-header-cell>
+			<ui5-table-header-cell width="220px">Dimensions</ui5-table-header-cell>
+			<ui5-table-header-cell width="180px">Price</ui5-table-header-cell>
+			<ui5-table-header-cell width="160px">Weight</ui5-table-header-cell>
+			<ui5-table-header-cell width="200px">Country of Origin</ui5-table-header-cell>
+		</ui5-table-header-row>
+		<ui5-table-group-row>Country: Germany</ui5-table-group-row>
+		<ui5-table-row row-key="HT-1000" interactive>
+			<ui5-table-row-status slot="status" value="Positive"></ui5-table-row-status>
+			<ui5-table-cell row-header>Notebook Basic 15</ui5-table-cell>
+			<ui5-table-cell>Very Best Screens</ui5-table-cell>
+			<ui5-table-cell>30 x 18 x 3 cm</ui5-table-cell>
+			<ui5-table-cell>956 EUR</ui5-table-cell>
+			<ui5-table-cell>4.2 kg</ui5-table-cell>
+			<ui5-table-cell>Germany</ui5-table-cell>
+		</ui5-table-row>
+		<ui5-table-group-row>Country: France</ui5-table-group-row>
+		<ui5-table-row row-key="HT-1001" interactive>
+			<ui5-table-row-status slot="status" value="Critical"></ui5-table-row-status>
+			<ui5-table-cell row-header>Notebook Basic 17</ui5-table-cell>
+			<ui5-table-cell>Smartcards</ui5-table-cell>
+			<ui5-table-cell>29 x 17 x 3.1 cm</ui5-table-cell>
+			<ui5-table-cell>1249 EUR</ui5-table-cell>
+			<ui5-table-cell>4.5 kg</ui5-table-cell>
+			<ui5-table-cell>France</ui5-table-cell>
+		</ui5-table-row>
+		<ui5-table-group-row>Country: Italy</ui5-table-group-row>
+		<ui5-table-row row-key="HT-1002" interactive>
+			<ui5-table-row-status slot="status" value="Negative"></ui5-table-row-status>
+			<ui5-table-cell row-header>Notebook Basic 18</ui5-table-cell>
+			<ui5-table-cell>Technocom</ui5-table-cell>
+			<ui5-table-cell>32 x 21 x 4 cm</ui5-table-cell>
+			<ui5-table-cell>1499 EUR</ui5-table-cell>
+			<ui5-table-cell>3.7 kg</ui5-table-cell>
+			<ui5-table-cell>Italy</ui5-table-cell>
+		</ui5-table-row>
+	</ui5-table>
+</body>
+</html>
