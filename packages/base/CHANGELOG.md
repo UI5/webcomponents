@@ -3,6 +3,23 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [2.30.0-rc.0](https://github.com/UI5/webcomponents/compare/v2.29.0...v2.30.0-rc.0) (2026-12-13)
+
+
+### Bug Fixes
+
+* **framework:** fire invalidate event correctly ([#14261](https://github.com/UI5/webcomponents/issues/14261)) ([0f10ce1](https://github.com/UI5/webcomponents/commit/0f10ce1e8c72cf834ce7ddc40f4803490c6d7b15))
+* **UI5Element:** make focus() synchronous when the shadow DOM is ready ([#14118](https://github.com/UI5/webcomponents/issues/14118)) ([255298f](https://github.com/UI5/webcomponents/commit/255298f5404d9c6d08bb9b9fd5a79b033f5baf71))
+
+
+### Features
+
+* **ui5-time-picker, ui5-datetime-picker:** switch to inputs view at high zoom ([#14282](https://github.com/UI5/webcomponents/issues/14282)) ([1219750](https://github.com/UI5/webcomponents/commit/12197500b23c10b9d5a70fc1a057ddaec44376e6))
+
+
+
+
+
 # [2.29.0](https://github.com/UI5/webcomponents/compare/v2.29.0-rc.1...v2.29.0) (2026-11-18)
 
 **Note:** Version bump only for package @ui5/webcomponents-base
