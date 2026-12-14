@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8">
+	<title>ShellBar - Tall Search (host grows)</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<script src="%VITE_BUNDLE_PATH%" type="module"></script>
+	<style>
+		body {
+			font-family: "72", "72full", Arial, Helvetica, sans-serif;
+			margin: 0;
+			background: var(--sapBackgroundColor);
+		}
+
+		.controls {
+			display: flex;
+			gap: 1rem;
+			align-items: center;
+			padding: 0.5rem 1rem;
+			background: #fffbe6;
+			border-bottom: 1px solid #ccc;
+			font-size: 0.875rem;
+		}
+
+		.wrapper {
+			margin: 1rem;
+			border: 1px dashed #999;
+		}
+
+		/* Simulates a multi-line search: the host grows. */
+		#search {
+			height: var(--sim-height, 2.25rem);
+			outline: 2px solid red;
+			outline-offset: -2px;
+			background: rgba(255, 0, 0, 0.08);
+			border-radius: 1.125rem;
+		}
+
+		.page {
+			padding: 1rem;
+			display: flex;
+			gap: 1rem;
+		}
+
+		.card {
+			flex: 1;
+			height: 6rem;
+			background: var(--sapTile_Background, #fff);
+			border-radius: 0.75rem;
+			box-shadow: 0 0 0 1px #ddd;
+		}
+
+		/* positioned content: shows if the grown search is painted below the page */
+		.card.positioned {
+			position: relative;
+		}
+	</style>
+</head>
+<body>
+	<div class="controls">
+		<label>Search host height: <input id="height" type="range" min="2.25" max="10" step="0.25" value="2.25"> <span id="heightValue">2.25rem</span></label>
+		<label>Wrapper width: <input id="width" type="range" min="320" max="1600" step="10" value="1200"> <span id="widthValue">1200px</span></label>
+		<span>ShellBar height: <b id="sbHeight"></b></span>
+		<span>Search top offset vs bar: <b id="searchTop"></b></span>
+		<span>Hidden items: <b id="hidden"></b></span>
+	</div>
+
+	<div class="wrapper" id="wrapper" style="width: 1200px">
+		<ui5-shellbar id="shellbar" show-search-field show-notifications show-product-switch notifications-count="4">
+			<ui5-button icon="menu2" slot="startButton"></ui5-button>
+			<ui5-shellbar-branding slot="branding">
+				Product Name
+				<img slot="logo" src="https://upload.wikimedia.org/wikipedia/commons/5/59/SAP_2011_logo.svg" />
+			</ui5-shellbar-branding>
+			<ui5-shellbar-search id="search" slot="searchField" placeholder="Search" value="This is an example search query with support for multiple lines"></ui5-shellbar-search>
+			<ui5-shellbar-item icon="sys-help" text="Help"></ui5-shellbar-item>
+			<ui5-shellbar-item icon="da" text="Joule"></ui5-shellbar-item>
+			<ui5-avatar slot="profile" initials="JD"></ui5-avatar>
+		</ui5-shellbar>
+
+		<div class="page">
+			<div class="card"></div>
+			<div class="card positioned"></div>
+			<div class="card"></div>
+		</div>
+	</div>
+
+	<script type="module">
+		const search = document.getElementById("search");
+		const shellbar = document.getElementById("shellbar");
+		const wrapper = document.getElementById("wrapper");
+
+		const report = () => {
+			const sb = shellbar.getBoundingClientRect();
+			const s = search.getBoundingClientRect();
+			document.getElementById("sbHeight").textContent = `${sb.height}px`;
+			document.getElementById("searchTop").textContent = `${(s.top - sb.top).toFixed(1)}px (h=${s.height}px)`;
+			document.getElementById("hidden").textContent = String(shellbar.hiddenItemsIds?.length ?? "n/a");
+		};
+
+		document.getElementById("height").addEventListener("input", e => {
+			search.style.setProperty("--sim-height", `${e.target.value}rem`);
+			document.getElementById("heightValue").textContent = `${e.target.value}rem`;
+			requestAnimationFrame(report);
+		});
+
+		document.getElementById("width").addEventListener("input", e => {
+			wrapper.style.width = `${e.target.value}px`;
+			document.getElementById("widthValue").textContent = `${e.target.value}px`;
+			setTimeout(report, 100);
+		});
+
+		customElements.whenDefined("ui5-shellbar").then(() => setTimeout(report, 300));
+	</script>
+</body>
+</html>

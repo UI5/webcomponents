@@ -169,9 +169,19 @@
 	flex: 0 1 auto;
 	min-width: 0;
 	display: flex;
-	align-items: center;
+	/* The area keeps a one-line height. A taller (multi-line) search
+	is anchored to the top and grows downward over the page content,
+	the ShellBar height does not change. */
+	height: 2.25rem;
+	align-items: flex-start;
 	margin-left: auto;
 	/* goes to the most right when no content is present */
+}
+
+/* Paint the grown search above positioned page content. */
+::slotted([ui5-shellbar-search]) {
+	position: relative;
+	z-index: 1;
 }
 
 /* this width is only applied when not in full screen mode as 
