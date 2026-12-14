@@ -905,6 +905,37 @@ describe("NumericInput mobile device behaviour", () => {
 });
 
 describe("Accessibility", () => {
+	it("should select all text with Ctrl+A", () => {
+		cy.mount(
+			<NumericInput value={12345}></NumericInput>
+		);
+
+		cy.get("[ui5-numeric-input]")
+			.shadow()
+			.find("[ui5-input]")
+			.shadow()
+			.find("input")
+			.as("innerInput");
+
+		cy.get("[ui5-numeric-input]")
+			.realClick();
+
+		cy.get("@innerInput")
+			.then(($input) => {
+				const el = $input[0] as HTMLInputElement;
+				const event = new KeyboardEvent("keydown", {
+					key: "a",
+					code: "KeyA",
+					ctrlKey: true,
+					bubbles: true,
+					composed: true,
+					cancelable: true,
+				});
+				el.dispatchEvent(event);
+				expect(event.defaultPrevented).to.be.false;
+			});
+	});
+
 	it("should have correct aria-label when associated with a label via 'for' attribute", () => {
 		const labelText = "Quantity";
 

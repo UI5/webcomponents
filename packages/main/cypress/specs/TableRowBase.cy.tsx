@@ -7,6 +7,47 @@ import TableHeaderCell from "../../src/TableHeaderCell.js";
 import Label from "../../src/Label.js";
 import TableRowAction from "../../src/TableRowAction.js";
 
+describe("TableRowBase - Row header focus", () => {
+	for (const dir of ["ltr", "rtl"] as const) {
+		it(`keeps the focus outline and sticky row header divider visible in ${dir}`, () => {
+			cy.mount(
+				<Table style="width: 460px; height: 180px;" overflowMode="Scroll" dir={dir}>
+					<TableSelectionMulti slot="features" />
+					<TableHeaderRow id="outline-header" slot="headerRow">
+						<TableHeaderCell width="160px" rowHeader>Product</TableHeaderCell>
+						<TableHeaderCell id="flexible-header" width="auto" minWidth="400px">Supplier</TableHeaderCell>
+					</TableHeaderRow>
+					<TableRow id="outline-row" rowKey="1" interactive>
+						<TableCell rowHeader>Product 1</TableCell>
+						<TableCell>Supplier 1</TableCell>
+					</TableRow>
+				</Table>
+			);
+
+			cy.get("[ui5-table]").shadow().find("#table").scrollTo(dir === "rtl" ? -100 : 100, 0);
+			cy.get("#outline-header, #outline-row").each($row => {
+				cy.wrap($row).should("not.have.attr", "_render-dummy-cell");
+				cy.wrap($row).then(() => $row[0].focus());
+				cy.wrap($row).should("be.focused");
+				cy.wrap($row).shadow().find("#selection-cell").should("have.css", "clip-path", "inset(3px)");
+				cy.wrap($row).find("[row-header]").should("have.css", "position", "sticky")
+					.and("have.css", "clip-path", dir === "rtl" ? "inset(3px 3px 3px 0px)" : "inset(3px 0px 3px 3px)")
+					.and("have.css", "border-inline-end-width", "1px")
+					.and("have.css", "border-inline-end-style", "solid");
+			});
+
+			cy.get("#flexible-header").invoke("prop", "width", "400px");
+			cy.get("#outline-header, #outline-row").each($row => {
+				cy.wrap($row).should("have.attr", "_render-dummy-cell");
+				cy.wrap($row).then(() => $row[0].focus());
+				cy.wrap($row).should("be.focused");
+				cy.wrap($row).find("[row-header]").should("have.css", "clip-path", "none")
+					.and("not.have.css", "box-shadow", "none");
+			});
+		});
+	}
+});
+
 describe("TableRowBase - Dummy cell", () => {
 	it("should render dummy cell with border and nofocus when all columns have fixed widths", () => {
 		cy.mount(

@@ -467,12 +467,13 @@ class TimePicker extends UI5Element implements IFormInputElement {
 	}
 
 	get accInfo(): InputAccInfo {
+		const accessibleDescText = getAllAccessibleDescriptionRefTexts(this) || getEffectiveAriaDescriptionText(this) || "";
+		const ariaDescription = [this.roleDescription, accessibleDescText].filter(Boolean).join(" ");
 		return {
-			"ariaRoledescription": this.roleDescription,
 			"ariaHasPopup": "grid",
 			"ariaRequired": this.required,
 			"ariaLabel": this.ariaLabelText || undefined,
-			"ariaDescription": getAllAccessibleDescriptionRefTexts(this) || getEffectiveAriaDescriptionText(this) || undefined,
+			"ariaDescription": ariaDescription || undefined,
 		};
 	}
 
@@ -718,7 +719,7 @@ class TimePicker extends UI5Element implements IFormInputElement {
 		const inputField = this._getInputField();
 
 		if (inputField && this._isInputFieldClick(e)) {
-			(inputField as HTMLInputElement).select();
+			inputField.select();
 		}
 	}
 
@@ -802,6 +803,9 @@ class TimePicker extends UI5Element implements IFormInputElement {
 			e.preventDefault();
 		}
 		if (isShow(e)) {
+			if (!this._canOpenPicker()) {
+				return;
+			}
 			e.preventDefault();
 			this._togglePicker();
 		}
@@ -812,6 +816,10 @@ class TimePicker extends UI5Element implements IFormInputElement {
 			this._togglePicker();
 		}
 		if (this.open) {
+			return;
+		}
+
+		if (!this._canOpenPicker()) {
 			return;
 		}
 

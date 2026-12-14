@@ -68,6 +68,11 @@ class TableCell extends TableCellBase {
 		}
 	}
 
+	get ariaRole(): string {
+		const row = this.parentElement as TableRow | null;
+		return this.rowHeader && row?.cells?.[0] === this ? "rowheader" : "gridcell";
+	}
+
 	get _headerCell() {
 		const row = this.parentElement as TableRow | null;
 		const table = row?.parentElement as Table | null;
