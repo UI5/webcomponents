@@ -256,3 +256,34 @@ describe("MultiInput — ARIA", () => {
 	});
 });
 ```
+
+---
+
+## Icon usage spec (Button with icon)
+
+Demonstrates: named icon import, `name` prop passed as imported value (not a string literal), standalone `Icon` assertion.
+
+```typescript
+import Button from "../../src/Button.js";
+import Icon from "../../src/Icon.js";
+import edit from "@ui5/webcomponents-icons/dist/edit.js";
+import home from "@ui5/webcomponents-icons/dist/home.js";
+
+describe("Icon usage", () => {
+	it("renders button with icon using the imported icon name", () => {
+		cy.mount(<Button icon={edit}>Edit</Button>);
+
+		cy.get<Button>("[ui5-button]")
+			.shadow()
+			.find("[ui5-icon]")
+			.should("exist");
+	});
+
+	it("renders standalone icon with the imported icon name", () => {
+		cy.mount(<Icon name={home} />);
+
+		cy.get<Icon>("[ui5-icon]")
+			.should("have.attr", "name", home);
+	});
+});
+```
