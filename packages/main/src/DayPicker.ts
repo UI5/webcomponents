@@ -54,6 +54,8 @@ import {
 	DAY_PICKER_SELECTED_RANGE_START,
 	DAY_PICKER_SELECTED_RANGE_END,
 	DAY_PICKER_SELECTED_RANGE_BETWEEN,
+	DAY_PICKER_ROLE_DESCRIPTION,
+	DAY_PICKER_SECONDARY_CALENDAR_ROLE_DESCRIPTION,
 } from "./generated/i18n/i18n-defaults.js";
 
 // Template
@@ -1002,8 +1004,8 @@ class DayPicker extends CalendarPart implements ICalendarPicker {
 
 	get ariaRoledescription() {
 		return this.hasSecondaryCalendarType
-			? `${this._primaryCalendarType} calendar with secondary ${this.secondaryCalendarType as string} calendar`
-			: `${this._primaryCalendarType} calendar`;
+			? DayPicker.i18nBundle.getText(DAY_PICKER_SECONDARY_CALENDAR_ROLE_DESCRIPTION, this._primaryCalendarType, this._secondaryCalendarType as string)
+			: DayPicker.i18nBundle.getText(DAY_PICKER_ROLE_DESCRIPTION, this._primaryCalendarType);
 	}
 
 	_getCalendarWeekLabel(weekNum: number): string {
