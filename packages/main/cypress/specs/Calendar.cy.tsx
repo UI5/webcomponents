@@ -1670,6 +1670,8 @@ describe("Calendar accessibility", () => {
 		cy.get<Calendar>("#calendar1")
 			.shadow()
 			.find("[ui5-daypicker]")
+			.shadow()
+			.find(".ui5-dp-content")
 			.should("have.attr", "aria-roledescription", "Gregorian calendar");
 	});
 
@@ -1679,6 +1681,8 @@ describe("Calendar accessibility", () => {
 		cy.get<Calendar>("#calendar1")
 			.shadow()
 			.find("[ui5-daypicker]")
+			.shadow()
+			.find(".ui5-dp-content")
 			.should("have.attr", "aria-roledescription", "Gregorian calendar with secondary Islamic calendar");
 	});
 });
