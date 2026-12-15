@@ -7,6 +7,8 @@ import ResponsivePopover from "../ResponsivePopover.js";
 import Button from "../Button.js";
 import ListAccessibleRole from "../types/ListAccessibleRole.js";
 import Title from "../Title.js";
+import BusyIndicator from "../BusyIndicator.js";
+import { LOADING_DELAY } from "./ComboBoxLazyLoading.js";
 
 export default function InputSuggestionsTemplate(this: Input, hooks?: { suggestionsList?: (this: Input) => JsxTemplateResult, mobileHeader?: (this: Input) => JsxTemplateResult, valueStateMessage: (this: Input) => JsxTemplateResult, valueStateMessageInputIcon: (this: Input) => string }) {
 	const suggestionsList = hooks?.suggestionsList || defaultSuggestionsList;
@@ -82,6 +84,13 @@ export default function InputSuggestionsTemplate(this: Input, hooks?: { suggesti
 				</div>
 			}
 
+			{this._showSuggestionsBusy &&
+				<div class="ui5-input-busy-container">
+					<BusyIndicator active={true} class="ui5-input-busy" delay={LOADING_DELAY} />
+				</div>
+			}
+
+			{/* The list stays rendered (hidden via CSS) while loading, as the suggestions logic relies on it */}
 			{this.showSuggestions && suggestionsList.call(this)}
 
 			{this._isPhone &&

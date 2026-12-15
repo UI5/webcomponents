@@ -29,9 +29,12 @@ import {
 } from "@ui5/webcomponents-base/dist/Keys.js";
 import { attachListeners } from "@ui5/webcomponents-base/dist/util/valueStateNavigation.js";
 import getActiveElement from "@ui5/webcomponents-base/dist/util/getActiveElement.js";
+import { renderFinished } from "@ui5/webcomponents-base/dist/Render.js";
 import type SuggestionItem from "./SuggestionItem.js";
 import type { SuggestionComponent } from "./features/InputSuggestions.js";
 import type InputSuggestions from "./features/InputSuggestions.js";
+import ComboBoxLazyLoading from "./features/ComboBoxLazyLoading.js";
+import type { LoadItemsReason } from "./features/ComboBoxLazyLoading.js";
 
 import InputField, { INPUT_ACTIONS } from "./InputField.js";
 import type { InputAccInfo, InputEventDetail } from "./InputField.js";
@@ -51,6 +54,10 @@ import {
 	INPUT_SUGGESTIONS_CANCEL_BUTTON,
 	INPUT_SUGGESTIONS_EXPANDED,
 	INPUT_SUGGESTIONS_COLLAPSED,
+	COMBOBOX_LOADING,
+	COMBOBOX_LOADED,
+	COMBOBOX_LOADED_ITEM,
+	COMBOBOX_LOADED_ITEMS,
 } from "./generated/i18n/i18n-defaults.js";
 
 import { submitForm } from "@ui5/webcomponents-base/dist/features/InputElementsFormSupport.js";
@@ -95,6 +102,13 @@ type InputSuggestionScrollEventDetail = {
 	scrollContainer: HTMLElement;
 }
 
+type InputLoadItemsEventDetail = {
+	reason: LoadItemsReason;
+	value: string;
+}
+
+type InputLoadItemsTrigger = "input" | "arrowDown" | "arrowUp";
+
 /**
  * @class
  * ### Overview
@@ -122,6 +136,14 @@ type InputSuggestionScrollEventDetail = {
  * - [Page Up] - If focus is in the list, moves highlight up by page size (10 items by default). If focus is in the input, does nothing.
  * - [Page Down] - If focus is in the list, moves highlight down by page size (10 items by default). If focus is in the input, does nothing.
  * - [Ctrl]+[Alt]+[F8] or [Command]+[Option]+[F8] - Focuses the first link in the value state message, if available. Pressing [Tab] moves the focus to the next link in the value state message, or closes the value state message if there are no more links.
+ *
+ * ### Lazy Loading of Suggestions
+ * When the suggestion items are provided asynchronously, listen for the `load-items` event,
+ * set the `loading` property to `true` while the items are being fetched and back to `false` once they are added.
+ * While `loading` is `true`, the suggestions popover displays a busy indicator, [Up] and [Down] are ignored,
+ * and the loading state is announced to assistive technologies.
+ * Once loading is complete, the first item matching the typed text is autocompleted (if loading was triggered by typing),
+ * or the first/last item is focused (if loading was triggered by [Down]/[Up]).
  *
  * ### ES6 Module Import
  *
@@ -195,6 +217,21 @@ type InputSuggestionScrollEventDetail = {
  */
 @event("close")
 
+/**
+ * Fired when the application should provide suggestion items for the component to render.
+ * The event is fired when text is typed in the input (and `showSuggestions` is set to `true`),
+ * or when [Up] or [Down] is pressed while the suggestions popover is closed and there are no suggestion items.
+ *
+ * **Note:** Set the `loading` property to `true` while the items are being fetched to display a busy indicator.
+ * @param {string} reason The reason the event was fired - "input" when text is typed, "arrowNav" when [Up] or [Down] is pressed and there are no items
+ * @param {string} value The value of the input
+ * @public
+ * @since 2.30.0
+ */
+@event("load-items", {
+	bubbles: true,
+})
+
 class Input extends InputField implements SuggestionComponent {
 	eventDetails!: InputField["eventDetails"] & {
 		"selection-change": InputSelectionChangeEventDetail,
@@ -202,6 +239,7 @@ class Input extends InputField implements SuggestionComponent {
 		"suggestion-scroll": InputSuggestionScrollEventDetail,
 		"open": void,
 		"close": void,
+		"load-items": InputLoadItemsEventDetail,
 	}
 
 	// ======================= Suggestion-specific properties =======================
@@ -258,6 +296,17 @@ class Input extends InputField implements SuggestionComponent {
 	@property()
 	filter: `${InputSuggestionsFilter}` = InputSuggestionsFilter.None;
 
+	/**
+	 * Indicates whether a loading indicator should be shown in the suggestions popover.
+	 *
+	 * **Note:** takes effect when `showSuggestions` is set to `true`
+	 * @default false
+	 * @public
+	 * @since 2.30.0
+	 */
+	@property({ type: Boolean })
+	loading = false;
+
 	@property({ type: Number })
 	_listWidth?: number;
 
@@ -297,6 +346,12 @@ class Input extends InputField implements SuggestionComponent {
 	_performTextSelection?: boolean;
 	_isLatestValueFromSuggestions: boolean;
 	_isChangeTriggeredBySuggestion: boolean;
+	_loadingDelegate: ComboBoxLazyLoading;
+	// Remembers what triggered the last "load-items" request, so the matching item can be
+	// autocompleted or focused once lazy loading finishes (see _onLoadingEnd).
+	_loadItemsTrigger?: InputLoadItemsTrigger;
+	// Edge item to focus after the popover opens with the lazily loaded items.
+	_navigateToEdgeItemAfterLoading?: "first" | "last";
 
 	static SuggestionsClass?: typeof InputSuggestions;
 
@@ -329,6 +384,74 @@ class Input extends InputField implements SuggestionComponent {
 		this._isChangeTriggeredBySuggestion = false;
 
 		this._indexOfSelectedItem = -1;
+
+		this._loadingDelegate = new ComboBoxLazyLoading({
+			getItemCount: () => this._selectableItems.filter(item => !item.hidden).length,
+			isLoading: () => this.loading,
+			isOpen: () => this.open,
+			fireLoadItems: reason => this._fireLoadItems(reason, "input"),
+			loadingMessage: () => InputField.i18nBundle.getText(COMBOBOX_LOADING),
+			loadedMessage: () => InputField.i18nBundle.getText(COMBOBOX_LOADED),
+			loadedItemMessage: () => InputField.i18nBundle.getText(COMBOBOX_LOADED_ITEM),
+			loadedItemsMessage: count => InputField.i18nBundle.getText(COMBOBOX_LOADED_ITEMS, count),
+			onLoadingEnd: () => this._onLoadingEnd(),
+		});
+		this._loadingDelegate.init(this.loading);
+	}
+
+	// ======================= Lazy loading =======================
+
+	_fireLoadItems(reason: LoadItemsReason, trigger: InputLoadItemsTrigger) {
+		this._loadItemsTrigger = trigger;
+		this.fireDecoratorEvent("load-items", { reason, value: this.value });
+	}
+
+	/**
+	 * Restores the interaction once lazy loading finishes, based on what triggered the load:
+	 * - typing (`"input"`): the first item matching the typed text is autocompleted and selected
+	 * - [Down] / [Up] (`"arrowDown"` / `"arrowUp"`): the first / last item is focused
+	 * If the popover was closed in the meantime (e.g. with [Escape]), nothing is done.
+	 * @private
+	 */
+	_onLoadingEnd() {
+		const trigger = this._loadItemsTrigger;
+		this._loadItemsTrigger = undefined;
+
+		if (!trigger || !this.open) {
+			return;
+		}
+
+		if (trigger === "input") {
+			// Arrow keys pressed while loading are ignored, so they must not prevent the autocomplete.
+			this._isKeyNavigation = false;
+		} else {
+			this._navigateToEdgeItemAfterLoading = trigger === "arrowUp" ? "last" : "first";
+		}
+	}
+
+	_navigateToEdgeItem(edge: "first" | "last") {
+		const suggestions = this.Suggestions;
+
+		if (!suggestions?.isOpened()) {
+			return;
+		}
+
+		const lastIndex = suggestions.visibleItems.length - 1;
+
+		if (lastIndex < 0) {
+			return;
+		}
+
+		if (edge === "first") {
+			suggestions._handleItemNavigation(true /* forward */, -1);
+		} else {
+			suggestions.selectedItemIndex = lastIndex;
+			suggestions._moveItemSelection(-1, lastIndex);
+		}
+	}
+
+	get _showSuggestionsBusy() {
+		return this.loading && this.showSuggestions;
 	}
 
 	// ======================= Suggestion-related methods =======================
@@ -360,7 +483,11 @@ class Input extends InputField implements SuggestionComponent {
 			});
 		}
 
-		const hasItems = !!this._flattenItems.length;
+		// Detect loading start/end - on end, _onLoadingEnd prepares the autocomplete / edge item focus below.
+		this._loadingDelegate.onBeforeRendering(this.loading);
+
+		// While loading, the popover is shown (with a busy indicator) even if there are no items yet.
+		const hasItems = !!this._flattenItems.length || this._showSuggestionsBusy;
 		const hasValue = !!this.value;
 		const isFocused = this.shadowRoot!.querySelector("input") === getActiveElement();
 		const preventOpenPicker = this.disabled || this.readonly;
@@ -382,7 +509,8 @@ class Input extends InputField implements SuggestionComponent {
 		const value = this.value;
 		const innerInput = this.getInputDOMRefSync();
 
-		if (!innerInput || !value) {
+		// Items may be stale while loading - filtering and autocomplete are applied once loading ends.
+		if (!innerInput || !value || this._showSuggestionsBusy) {
 			return;
 		}
 
@@ -411,11 +539,24 @@ class Input extends InputField implements SuggestionComponent {
 		super.onAfterRendering();
 
 		if (this.showSuggestions && this.Suggestions?._getPicker()) {
-			this._listWidth = this.Suggestions._getListWidth();
+			// The list is hidden while loading, so its width must not be taken into account.
+			if (!this._showSuggestionsBusy) {
+				this._listWidth = this.Suggestions._getListWidth();
+			}
 
 			// disabled ItemNavigation from the list since we are not using it
 			this.Suggestions._getList()._itemNavigation._getItems = () => [];
 		}
+
+		if (this._navigateToEdgeItemAfterLoading && this.Suggestions?.isOpened()) {
+			const edge = this._navigateToEdgeItemAfterLoading;
+			this._navigateToEdgeItemAfterLoading = undefined;
+
+			// Wait for the newly added items to be rendered, as their DOM is needed for scrolling them into view.
+			renderFinished().then(() => this._navigateToEdgeItem(edge));
+		}
+
+		this._loadingDelegate.announceLoadingState();
 
 		if (this._performTextSelection) {
 			if (this.typedInValue.length && this.value.length) {
@@ -465,11 +606,13 @@ class Input extends InputField implements SuggestionComponent {
 			}
 
 			// if a group item is focused, this is false
-			const suggestionItemPressed = !!(this.Suggestions?.onEnter(e));
+			// While loading, the (possibly stale) suggestion items are not taken into account.
+			const isLoading = this._showSuggestionsBusy;
+			const suggestionItemPressed = !isLoading && !!(this.Suggestions?.onEnter(e));
 			const innerInput = this.getInputDOMRefSync()!;
 
-			let matchingItem = this._matchedSuggestionItem;
-			if (!matchingItem) {
+			let matchingItem = isLoading ? undefined : this._matchedSuggestionItem;
+			if (!matchingItem && !isLoading) {
 				matchingItem = this._selectableItems.find(item => {
 					return item.text?.toLowerCase() === this.value.toLowerCase();
 				});
@@ -706,15 +849,48 @@ class Input extends InputField implements SuggestionComponent {
 	}
 
 	_handleUp(e: KeyboardEvent) {
+		if (this._handleArrowKeyLazyLoading(e, "arrowUp")) {
+			return;
+		}
+
 		if (this.Suggestions?.isOpened()) {
 			this.Suggestions.onUp(e, this.currentItemIndex);
 		}
 	}
 
 	_handleDown(e: KeyboardEvent) {
+		if (this._handleArrowKeyLazyLoading(e, "arrowDown")) {
+			return;
+		}
+
 		if (this.Suggestions?.isOpened()) {
 			this.Suggestions.onDown(e, this.currentItemIndex);
 		}
+	}
+
+	/**
+	 * Handles [Up] / [Down] with regard to lazy loading:
+	 * - while loading, the keys are ignored
+	 * - when the popover is closed and there are no items, `load-items` is fired with reason "arrowNav"
+	 * @returns `true` if the key press is handled and no further navigation should be done
+	 * @private
+	 */
+	_handleArrowKeyLazyLoading(e: KeyboardEvent, trigger: "arrowUp" | "arrowDown") {
+		if (!this.showSuggestions) {
+			return false;
+		}
+
+		if (this.loading) {
+			e.preventDefault();
+			return true;
+		}
+
+		if (!this.open && !this._flattenItems.length) {
+			this._fireLoadItems("arrowNav", trigger);
+			return true;
+		}
+
+		return false;
 	}
 
 	_handleSpace(e: KeyboardEvent) {
@@ -1064,6 +1240,10 @@ class Input extends InputField implements SuggestionComponent {
 				// The value only effectively changed if the input was not prevented, so reset the
 				// suggestion selection only in that case.
 				this.fireResetSelectionChange();
+
+				if (this.showSuggestions) {
+					this._loadingDelegate.fireOnInput();
+				}
 			}
 		}
 	}
@@ -1226,6 +1406,7 @@ class Input extends InputField implements SuggestionComponent {
 		return {
 			popover: {
 				"ui5-suggestions-popover": this.showSuggestions,
+				"ui5-suggestions-popover--loading": this._showSuggestionsBusy,
 				"ui5-popover-with-value-state-header-phone": this._isPhone && this.showSuggestions && this.hasValueStateMessage,
 				"ui5-popover-with-value-state-header": !this._isPhone && this.showSuggestions && this.hasValueStateMessage,
 			},
@@ -1313,6 +1494,7 @@ export type {
 	IInputSuggestionItemSelectable,
 	InputSuggestionScrollEventDetail,
 	InputSelectionChangeEventDetail,
+	InputLoadItemsEventDetail,
 	InputAccInfo,
 	InputEventDetail,
 };
