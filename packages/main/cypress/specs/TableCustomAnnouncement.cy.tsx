@@ -11,10 +11,12 @@ import TableHeaderRowStatus from "../../src/TableHeaderRowStatus.js";
 import TableHeaderCellActionAI from "../../src/TableHeaderCellActionAI.js";
 import Label from "../../src/Label.js";
 import Button from "../../src/Button.js";
+import { setLanguage } from "@ui5/webcomponents-base/dist/config/Language.js";
 import add from "@ui5/webcomponents-icons/dist/add.js";
 import edit from "@ui5/webcomponents-icons/dist/edit.js";
 import "../../src/TableSelectionSingle.js";
 import * as Translations from "../../src/generated/i18n/i18n-defaults.js";
+import "../../src/Assets.js";
 
 const {
 	ACC_STATE_MULTIPLE_CONTROLS: { defaultText: CONTAINS_CONTROLS },
@@ -38,6 +40,37 @@ const {
 	TABLE_ROW_ACTIVE: { defaultText: ACTIVE },
 	TABLE_ROW_HIGHLIGHT_NEGATIVE: { defaultText: NEGATIVE },
 } = Translations;
+
+describe("Custom Announcement - Localization", () => {
+	afterEach(() => {
+		cy.then(() => setLanguage("en"));
+	});
+
+	it("should translate empty and interactive cell announcements", () => {
+		cy.then(() => setLanguage("de"));
+		cy.mount(
+			<Table>
+				<TableHeaderRow slot="headerRow">
+					<TableHeaderCell>Empty</TableHeaderCell>
+					<TableHeaderCell>Button</TableHeaderCell>
+				</TableHeaderRow>
+				<TableRow>
+					<TableCell></TableCell>
+					<TableCell><Button>Bearbeiten</Button></TableCell>
+				</TableRow>
+			</Table>
+		);
+
+		cy.get("[ui5-table-row]").realClick();
+		cy.realPress("ArrowRight");
+		cy.focused().should("have.attr", "role", "gridcell");
+		cy.get("#ui5-invisible-text").should("have.text", "Leer");
+
+		cy.realPress("ArrowRight");
+		cy.focused().should("have.attr", "role", "gridcell");
+		cy.get("#ui5-invisible-text").should("have.text", "Button Bearbeiten . Enth\u00e4lt Element");
+	});
+});
 
 describe("Cell Custom Announcement - More details", () => {
 	beforeEach(() => {
