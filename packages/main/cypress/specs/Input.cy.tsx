@@ -3815,3 +3815,230 @@ describe("Input built-in filtering", () => {
 		});
 	});
 });
+
+describe("Lazy loading of suggestions", () => {
+	const PRODUCTS = ["Notebook Basic 15", "Notebook Basic 17", "Notebook Professional 15", "Ergo Screen"];
+
+	const appendItems = (input: Input, texts: Array<string>) => {
+		texts.forEach(text => {
+			const item = document.createElement("ui5-suggestion-item") as SuggestionItem;
+			item.text = text;
+			input.appendChild(item);
+		});
+	};
+
+	// Simulates a server request - sets "loading" and adds the items matching the value after a delay.
+	const createLoadItemsHandler = (delay = 200) => {
+		let timeoutId: ReturnType<typeof setTimeout>;
+
+		return (e: CustomEvent) => {
+			const input = e.target as Input;
+			const { value, reason } = e.detail;
+
+			clearTimeout(timeoutId);
+			input.loading = true;
+			input.querySelectorAll("[ui5-suggestion-item]").forEach(item => item.remove());
+
+			if (reason === "arrowNav") {
+				input.open = true;
+			}
+
+			timeoutId = setTimeout(() => {
+				appendItems(input, PRODUCTS.filter(p => p.toLowerCase().startsWith(value.toLowerCase())));
+				input.loading = false;
+			}, delay);
+		};
+	};
+
+	describe("load-items event", () => {
+		it("fires with reason 'input' and the current value on each typed character", () => {
+			cy.mount(<Input showSuggestions onLoadItems={cy.stub().as("loadItems")} />);
+
+			cy.get("[ui5-input]").shadow().find("input").realClick();
+			cy.realType("No");
+
+			cy.get("@loadItems").should("have.been.calledTwice");
+			cy.get("@loadItems").its("firstCall.args.0.detail").should("deep.equal", { reason: "input", value: "N" });
+			cy.get("@loadItems").its("secondCall.args.0.detail").should("deep.equal", { reason: "input", value: "No" });
+		});
+
+		it("is not fired when showSuggestions is not set", () => {
+			cy.mount(<Input onLoadItems={cy.stub().as("loadItems")} />);
+
+			cy.get("[ui5-input]").shadow().find("input").realClick();
+			cy.realType("No");
+
+			cy.get("@loadItems").should("not.have.been.called");
+		});
+
+		it("fires with reason 'arrowNav' on Arrow Down / Arrow Up when there are no items", () => {
+			cy.mount(<Input showSuggestions onLoadItems={cy.stub().as("loadItems")} />);
+
+			cy.get("[ui5-input]").shadow().find("input").realClick();
+			cy.realPress("ArrowDown");
+
+			cy.get("@loadItems").should("have.been.calledOnce");
+			cy.get("@loadItems").its("firstCall.args.0.detail").should("deep.equal", { reason: "arrowNav", value: "" });
+
+			cy.realPress("ArrowUp");
+			cy.get("@loadItems").should("have.been.calledTwice");
+		});
+
+		it("is not fired on Arrow Down when there are items", () => {
+			cy.mount(
+				<Input showSuggestions onLoadItems={cy.stub().as("loadItems")}>
+					<SuggestionItem text="Notebook Basic 15" />
+				</Input>
+			);
+
+			cy.get("[ui5-input]").shadow().find("input").realClick();
+			cy.realPress("ArrowDown");
+
+			cy.get("@loadItems").should("not.have.been.called");
+		});
+	});
+
+	describe("Loading state", () => {
+		it("opens the popover with a busy indicator while loading, even without items", () => {
+			cy.mount(<Input showSuggestions onLoadItems={createLoadItemsHandler(60000)} />);
+
+			cy.get("[ui5-input]").shadow().find("input").realClick();
+			cy.realType("N");
+
+			cy.get("[ui5-input]")
+				.shadow()
+				.find<ResponsivePopover>("[ui5-responsive-popover]")
+				.should("have.prop", "open", true);
+
+			cy.get("[ui5-input]")
+				.shadow()
+				.find("[ui5-responsive-popover] .ui5-input-busy")
+				.should("have.attr", "active");
+
+			cy.get("[ui5-input]")
+				.shadow()
+				.find("[ui5-responsive-popover] [ui5-list]")
+				.should("have.css", "display", "none");
+		});
+
+		it("hides the busy indicator and shows the items when loading ends", () => {
+			cy.mount(<Input showSuggestions onLoadItems={createLoadItemsHandler()} />);
+
+			cy.get("[ui5-input]").shadow().find("input").realClick();
+			cy.realType("N");
+
+			cy.get("[ui5-input]").find("[ui5-suggestion-item]").should("have.length", 3);
+
+			cy.get("[ui5-input]")
+				.shadow()
+				.find("[ui5-responsive-popover] .ui5-input-busy")
+				.should("not.exist");
+
+			cy.get("[ui5-input]")
+				.shadow()
+				.find("[ui5-responsive-popover] [ui5-list]")
+				.should("not.have.css", "display", "none");
+
+			cy.get("[ui5-input]")
+				.find("[ui5-suggestion-item]")
+				.first()
+				.should("be.visible");
+		});
+
+		it("autocompletes and selects the first matching item when loading triggered by typing ends", () => {
+			cy.mount(<Input showSuggestions onLoadItems={createLoadItemsHandler()} />);
+
+			cy.get("[ui5-input]").shadow().find("input").realClick();
+			cy.realType("No");
+
+			cy.get("[ui5-input]").should("have.prop", "value", "Notebook Basic 15");
+			cy.get("[ui5-input]")
+				.find("[ui5-suggestion-item][text='Notebook Basic 15']")
+				.should("have.prop", "selected", true);
+		});
+
+		it("ignores Arrow Down while loading and still autocompletes when loading ends", () => {
+			cy.mount(<Input showSuggestions onLoadItems={createLoadItemsHandler(500)} />);
+
+			cy.get("[ui5-input]").shadow().find("input").realClick();
+			cy.realType("N");
+			cy.realPress("ArrowDown");
+
+			// While loading, the value is not changed by the arrow key.
+			cy.get("[ui5-input]").should("have.prop", "value", "N");
+
+			cy.get("[ui5-input]").should("have.prop", "value", "Notebook Basic 15");
+			cy.get("[ui5-input]")
+				.find("[ui5-suggestion-item]")
+				.each($item => {
+					cy.wrap($item).should("have.prop", "focused", false);
+				});
+		});
+
+		it("focuses the first item when loading is triggered by Arrow Down", () => {
+			cy.mount(<Input showSuggestions onLoadItems={createLoadItemsHandler()} />);
+
+			cy.get("[ui5-input]").shadow().find("input").realClick();
+			cy.realPress("ArrowDown");
+
+			cy.get("[ui5-input]")
+				.find("[ui5-suggestion-item]")
+				.first()
+				.should("have.prop", "focused", true);
+
+			cy.get("[ui5-input]").should("have.prop", "value", PRODUCTS[0]);
+		});
+
+		it("focuses the last item when loading is triggered by Arrow Up", () => {
+			cy.mount(<Input showSuggestions onLoadItems={createLoadItemsHandler()} />);
+
+			cy.get("[ui5-input]").shadow().find("input").realClick();
+			cy.realPress("ArrowUp");
+
+			cy.get("[ui5-input]")
+				.find("[ui5-suggestion-item]")
+				.last()
+				.should("have.prop", "focused", true);
+
+			cy.get("[ui5-input]").should("have.prop", "value", PRODUCTS[PRODUCTS.length - 1]);
+		});
+
+		it("closes the popover on Escape while loading and does not autocomplete afterwards", () => {
+			cy.mount(<Input showSuggestions onLoadItems={createLoadItemsHandler(500)} />);
+
+			cy.get("[ui5-input]").shadow().find("input").realClick();
+			cy.realType("No");
+			cy.realPress("Escape");
+
+			cy.get("[ui5-input]")
+				.shadow()
+				.find<ResponsivePopover>("[ui5-responsive-popover]")
+				.should("have.prop", "open", false);
+
+			// Items arrive after Escape - the popover stays closed and the typed value is kept.
+			cy.get("[ui5-input]").find("[ui5-suggestion-item]").should("have.length", 3);
+			cy.get("[ui5-input]").should("have.prop", "value", "No");
+			cy.get("[ui5-input]").should("be.focused");
+			cy.get("[ui5-input]")
+				.shadow()
+				.find<ResponsivePopover>("[ui5-responsive-popover]")
+				.should("have.prop", "open", false);
+		});
+	});
+
+	describe("Loading announcements", () => {
+		it("announces the loading start and end with the item count", () => {
+			cy.mount(<Input showSuggestions onLoadItems={createLoadItemsHandler(500)} />);
+
+			cy.get("[ui5-input]").shadow().find("input").realClick();
+			cy.realType("N");
+
+			cy.get(".ui5-invisiblemessage-polite")
+				.should("contain.text", "Loading data");
+
+			cy.get(".ui5-invisiblemessage-polite")
+				.should("contain.text", "Data loaded")
+				.and("contain.text", "3 results are available");
+		});
+	});
+});

@@ -80,6 +80,8 @@ type MultiInputTokenDeleteEventDetail = {
 /**
  * Fired when the value help icon is pressed
  * and F4 or ALT/OPTION + ARROW_UP/ARROW_DOWN keyboard keys are used.
+ *
+ * **Note:** The event is not fired while suggestion items are being loaded (the `loading` property is set to `true`).
  * @public
  */
 @event("value-help-trigger", {
@@ -194,6 +196,11 @@ class MultiInput extends Input implements IFormInputElement {
 	}
 
 	valueHelpPress() {
+		// Opening the value help is ignored while the suggestion items are loading.
+		if (this._showSuggestionsBusy) {
+			return;
+		}
+
 		this.closeValueStatePopover();
 		this.fireDecoratorEvent("value-help-trigger");
 	}

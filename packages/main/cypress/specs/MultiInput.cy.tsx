@@ -1853,3 +1853,80 @@ describe("MultiInput Composition", () => {
 			.should("not.contain.text", "Albania");
 	});
 });
+
+describe("Lazy loading of suggestions", () => {
+	it("fires load-items and shows a busy indicator while loading", () => {
+		const loadItems = cy.stub().as("loadItems").callsFake((e: CustomEvent) => {
+			(e.target as MultiInput).loading = true;
+		});
+
+		cy.mount(<MultiInput showSuggestions onLoadItems={loadItems} />);
+
+		cy.get("[ui5-multi-input]").shadow().find("input").realClick();
+		cy.realType("N");
+
+		cy.get("@loadItems").should("have.been.calledOnce");
+		cy.get("@loadItems").its("firstCall.args.0.detail").should("deep.equal", { reason: "input", value: "N" });
+
+		cy.get("[ui5-multi-input]")
+			.shadow()
+			.find<ResponsivePopover>("[ui5-responsive-popover]")
+			.should("have.prop", "open", true);
+
+		cy.get("[ui5-multi-input]")
+			.shadow()
+			.find("[ui5-responsive-popover] .ui5-input-busy")
+			.should("have.attr", "active");
+	});
+
+	it("does not fire value-help-trigger while loading (F4, Alt + Arrow Down, icon press)", () => {
+		cy.mount(
+			<MultiInput
+				showSuggestions
+				showValueHelpIcon
+				onLoadItems={(e: CustomEvent) => { (e.target as MultiInput).loading = true; }}
+				onValueHelpTrigger={cy.stub().as("valueHelpTrigger")}
+			/>
+		);
+
+		cy.get("[ui5-multi-input]").shadow().find("input").realClick();
+		cy.realType("N");
+		cy.get("[ui5-multi-input]").should("have.prop", "loading", true);
+
+		cy.realPress("F4");
+		cy.realPress(["Alt", "ArrowDown"]);
+		cy.get("[ui5-multi-input]").shadow().find(".inputIcon").realClick();
+
+		cy.get("@valueHelpTrigger").should("not.have.been.called");
+
+		// Once loading ends, the value help can be opened again.
+		cy.get("[ui5-multi-input]").invoke("prop", "loading", false);
+		cy.get("[ui5-multi-input]").shadow().find("input").realClick();
+		cy.realPress("F4");
+
+		cy.get("@valueHelpTrigger").should("have.been.calledOnce");
+	});
+
+	it("autocompletes the first matching item when loading ends", () => {
+		const loadItems = (e: CustomEvent) => {
+			const mi = e.target as MultiInput;
+			mi.loading = true;
+
+			setTimeout(() => {
+				["Notebook Basic 15", "Notebook Basic 17"].forEach(text => {
+					const item = document.createElement("ui5-suggestion-item") as SuggestionItem;
+					item.text = text;
+					mi.appendChild(item);
+				});
+				mi.loading = false;
+			}, 200);
+		};
+
+		cy.mount(<MultiInput showSuggestions onLoadItems={loadItems} />);
+
+		cy.get("[ui5-multi-input]").shadow().find("input").realClick();
+		cy.realType("N");
+
+		cy.get("[ui5-multi-input]").should("have.prop", "value", "Notebook Basic 15");
+	});
+});
