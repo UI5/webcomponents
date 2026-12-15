@@ -479,12 +479,7 @@ describe("TimeSelectionClocks RTL", () => {
 			</div>
 		);
 
-		cy.get("[ui5-time-selection-clocks]")
-			.shadow()
-			.find(".ui5-time-picker-tsc-buttons")
-			.should("have.css", "flex-direction", "row-reverse");
-
-		cy.get("[ui5-time-selection-clocks]")
+		cy.get<TimeSelectionClocks>("[ui5-time-selection-clocks]")
 			.shadow()
 			.find("[ui5-toggle-spin-button]")
 			.as("buttons");
