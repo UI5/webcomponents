@@ -471,6 +471,40 @@ describe("TimeSelectionClocks Accessibility", () => {
 	});
 });
 
+describe("TimeSelectionClocks RTL", () => {
+	it("renders time buttons in LTR visual order in RTL context", () => {
+		cy.mount(
+			<div dir="rtl" style="display: inline-block; text-align: center; width: 18rem;">
+				<TimeSelectionClocks formatPattern="HH:mm:ss" value="12:20:40" />
+			</div>
+		);
+
+		cy.get("[ui5-time-selection-clocks]")
+			.shadow()
+			.find(".ui5-time-picker-tsc-buttons")
+			.should("have.css", "flex-direction", "row-reverse");
+
+		cy.get("[ui5-time-selection-clocks]")
+			.shadow()
+			.find("[ui5-toggle-spin-button]")
+			.as("buttons");
+
+		cy.get("@buttons").eq(0).then($hours => {
+			const hoursLeft = $hours[0].getBoundingClientRect().left;
+
+			cy.get("@buttons").eq(1).then($minutes => {
+				const minutesLeft = $minutes[0].getBoundingClientRect().left;
+				expect(hoursLeft).to.be.lessThan(minutesLeft);
+
+				cy.get("@buttons").eq(2).then($seconds => {
+					const secondsLeft = $seconds[0].getBoundingClientRect().left;
+					expect(minutesLeft).to.be.lessThan(secondsLeft);
+				});
+			});
+		});
+	});
+});
+
 describe("TimeSelectionClocks Events", () => {
 	it("'change' event", () => {
 		cy.mount(<TimeSelectionClocksTemplate formatPattern="hh:mm:ss a" value="12:20:40" onChange={cy.stub().as("changed")} />);
