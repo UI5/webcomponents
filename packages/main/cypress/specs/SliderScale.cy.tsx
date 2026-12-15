@@ -1,4 +1,5 @@
 import Slider from "../../src/Slider.js";
+import RangeSlider from "../../src/RangeSlider.js";
 
 describe("Slider Scale", () => {
 	beforeEach(() => {
@@ -231,6 +232,63 @@ describe("Slider Scale", () => {
 				.shadow()
 				.find(".ui5-slider-scale-tickmark-label")
 				.should("have.length", 6);
+		});
+	});
+
+	describe("showOnlyCurrentValueLabel", () => {
+		const labels = (tag: string) => cy.get(tag)
+			.shadow()
+			.find("[ui5-slider-scale]")
+			.shadow()
+			.find(".ui5-slider-scale-tickmark-label");
+
+		it("Should display only the current value label of the slider", () => {
+			cy.mount(<Slider min={0} max={100} step={10} value={40} showTickmarks labelInterval={1} showOnlyCurrentValueLabel />);
+
+			labels("[ui5-slider]")
+				.should("have.length", 1)
+				.and("have.text", "40");
+		});
+
+		it("Should update the label when the value changes", () => {
+			cy.mount(<Slider min={0} max={100} step={10} value={40} showTickmarks showOnlyCurrentValueLabel />);
+
+			cy.get("[ui5-slider]").invoke("prop", "value", 70);
+
+			labels("[ui5-slider]")
+				.should("have.length", 1)
+				.and("have.text", "70");
+		});
+
+		it("Should keep the current value label when the slider is too narrow for all tickmarks and labels", () => {
+			cy.mount(<Slider style={{ width: "50px" }} min={0} max={100} step={10} value={40} showTickmarks labelInterval={1} showOnlyCurrentValueLabel />);
+
+			labels("[ui5-slider]")
+				.should("have.length", 1)
+				.and("have.text", "40");
+		});
+
+		it("Should display only the custom tickmark label matching the current value", () => {
+			const tickmarks = [
+				{ value: 0, label: "Low" },
+				{ value: 50, label: "Medium" },
+				{ value: 100, label: "High" },
+			];
+			cy.mount(<Slider min={0} max={100} value={50} tickmarks={tickmarks} showOnlyCurrentValueLabel />);
+
+			labels("[ui5-slider]")
+				.should("have.length", 1)
+				.and("have.text", "Medium");
+		});
+
+		it("Should display the start and end value labels of the range slider", () => {
+			cy.mount(<RangeSlider min={0} max={100} step={10} startValue={20} endValue={60} showTickmarks labelInterval={1} showOnlyCurrentValueLabel />);
+
+			labels("[ui5-range-slider]")
+				.should("have.length", 2)
+				.then($labels => {
+					expect([...$labels].map(label => label.textContent)).to.deep.equal(["20", "60"]);
+				});
 		});
 	});
 });
