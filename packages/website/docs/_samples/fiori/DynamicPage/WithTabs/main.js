@@ -18,8 +18,7 @@ import "@ui5/webcomponents-icons/dist/slim-arrow-right.js";
 const page = document.getElementById("page");
 const tabs = document.getElementById("tabs");
 
-let isProgrammaticScroll = false;
-let scrollSettleTimer;
+let targetTop = null;
 
 const items = () => tabs.allItems;
 const sectionOf = item => document.getElementById(item.dataset.section);
@@ -30,15 +29,12 @@ const sectionOffset = section => {
 };
 
 const scrollToSection = section => {
-    const top = sectionOffset(section) - page.scrollPaddingTop;
-
-    isProgrammaticScroll = true;
-    page.scrollContainer.scrollTo({ top, behavior: "smooth" });
-
-    clearTimeout(scrollSettleTimer);
-    scrollSettleTimer = setTimeout(() => {
-        isProgrammaticScroll = false;
-    }, 400);
+    const container = page.scrollContainer;
+    // The last section may not be able to reach the band; clamp to the end of the scroll range
+    // so the lock is released once the container can scroll no further.
+    const maxTop = container.scrollHeight - container.clientHeight;
+    targetTop = Math.min(sectionOffset(section) - page.scrollPaddingTop, maxTop);
+    container.scrollTo({ top: targetTop, behavior: "smooth" });
 };
 
 tabs.addEventListener("tab-select", e => {
@@ -49,8 +45,17 @@ tabs.addEventListener("tab-select", e => {
 });
 
 const onScroll = () => {
-    if (isProgrammaticScroll) {
-        return;
+    // While a tab-triggered scroll is animating, ignore intermediate positions so the
+    // selected tab does not flicker. Release the lock once the target is reached — or once
+    // the container can scroll no further, since a header snap can move the real bottom
+    // after `targetTop` was computed.
+    if (targetTop !== null) {
+        const container = page.scrollContainer;
+        const atBottom = container.scrollTop >= container.scrollHeight - container.clientHeight - 1;
+        if (Math.abs(container.scrollTop - targetTop) > 1 && !atBottom) {
+            return;
+        }
+        targetTop = null;
     }
 
     const all = items();
@@ -78,6 +83,12 @@ customElements.whenDefined("ui5-dynamic-page").then(() => {
             return;
         }
         page.scrollContainer.addEventListener("scroll", onScroll);
+        // A user scroll can interrupt a tab jump before it reaches the target. Release the
+        // lock when scrolling settles so the scroll-spy resumes from the real position.
+        page.scrollContainer.addEventListener("scrollend", () => {
+            targetTop = null;
+            onScroll();
+        });
     };
     attach();
 });

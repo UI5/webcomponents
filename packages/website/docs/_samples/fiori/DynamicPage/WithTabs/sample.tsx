@@ -51,9 +51,10 @@ function App() {
   const pageRef = useRef(null);
   // The section currently anchored under the sticky band. Drives tab/sub-tab selection.
   const [activeSection, setActiveSection] = useState("overview");
-  // While a tab-triggered scroll is animating, the scroll handler must not re-select
-  // a tab from an intermediate position (prevents flicker).
-  const isProgrammaticScroll = useRef(false);
+  // While a tab-triggered scroll is animating, the scroll handler must not re-select a tab
+  // from an intermediate position (prevents flicker). Holds the target scroll position until
+  // it is reached; null means no jump is in progress.
+  const targetTop = useRef(null);
 
   // Distance of a section's top from the top of the scrollable area, in scroll units.
   const sectionOffset = section => {
@@ -69,13 +70,12 @@ function App() {
     }
     // DynamicPage exposes the sticky extent via `scrollPaddingTop`; reuse it instead of
     // hard-coding offsets so the target never ends up hidden behind the sticky band.
-    const top = sectionOffset(section) - page.scrollPaddingTop;
-
-    isProgrammaticScroll.current = true;
-    page.scrollContainer.scrollTo({ top, behavior: "smooth" });
-    setTimeout(() => {
-      isProgrammaticScroll.current = false;
-    }, 400);
+    const container = page.scrollContainer;
+    // The last section may not reach the band; clamp to the end of the scroll range so the
+    // lock releases once the container can scroll no further.
+    const maxTop = container.scrollHeight - container.clientHeight;
+    targetTop.current = Math.min(sectionOffset(section) - page.scrollPaddingTop, maxTop);
+    container.scrollTo({ top: targetTop.current, behavior: "smooth" });
   };
 
   // Scroll-spy: mark the section (incl. subsection) currently under the sticky band.
@@ -88,8 +88,16 @@ function App() {
     let frame;
 
     const onScroll = () => {
-      if (isProgrammaticScroll.current) {
-        return;
+      // While a tab-triggered scroll is animating, ignore intermediate positions so the
+      // selected tab does not flicker. Release the lock once the target is reached — or once
+      // the container can scroll no further, since a header snap can move the real bottom
+      // after `targetTop` was computed.
+      if (targetTop.current !== null) {
+        const atBottom = container.scrollTop >= container.scrollHeight - container.clientHeight - 1;
+        if (Math.abs(container.scrollTop - targetTop.current) > 1 && !atBottom) {
+          return;
+        }
+        targetTop.current = null;
       }
       const line = container.scrollTop + page.scrollPaddingTop + 1;
       let active = sectionIds[0];
@@ -101,6 +109,13 @@ function App() {
       setActiveSection(active);
     };
 
+    // A user scroll can interrupt a tab jump before it reaches the target. Release the lock
+    // when scrolling settles so the scroll-spy resumes from the real position.
+    const onScrollEnd = () => {
+      targetTop.current = null;
+      onScroll();
+    };
+
     const attach = () => {
       if (!page.scrollContainer) {
         frame = requestAnimationFrame(attach);
@@ -108,12 +123,14 @@ function App() {
       }
       container = page.scrollContainer;
       container.addEventListener("scroll", onScroll);
+      container.addEventListener("scrollend", onScrollEnd);
     };
     attach();
 
     return () => {
       cancelAnimationFrame(frame);
       container?.removeEventListener("scroll", onScroll);
+      container?.removeEventListener("scrollend", onScrollEnd);
     };
   }, []);
 
@@ -189,7 +206,7 @@ function App() {
             padding: 1rem;
         }
 
-        .overview-card ui5-label {
+        .overview-card [ui5-label] {
             display: block;
             margin-bottom: 0.25rem;
         }
@@ -231,7 +248,7 @@ function App() {
             color: var(--sapTextColor);
         }
       `}</style>
-      <div style={{ height: "580px" }}>
+      <div style={{ height: "700px" }}>
         <DynamicPage ref={pageRef}>
           <DynamicPageTitle slot="titleArea">
             <Breadcrumbs slot="breadcrumbs">

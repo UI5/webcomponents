@@ -227,7 +227,7 @@ class DynamicPage extends UI5Element {
 	 * When the slot is empty, it contributes zero height so that layout is not affected.
 	 *
 	 * @public
-	 * @since 2.29.0
+	 * @since 2.30.0
 	 */
 	@slot({ type: HTMLElement })
 	stickySubheaderArea!: Slot<HTMLElement>;
@@ -301,12 +301,17 @@ class DynamicPage extends UI5Element {
 
 	onAfterRendering() {
 		// Observe here, not onEnterDOM: the wrapper (shadow DOM) only exists after the first render.
-		if (this.titleHeaderWrapper && this._observedWrapper !== this.titleHeaderWrapper) {
+		// Only observe when the sticky subheader band is present — it is the sole consumer of the
+		// resize callback. `scrollPaddingTop` measures the wrapper on demand, so it needs no observer.
+		const wrapper = this.hasStickySubheader ? this.titleHeaderWrapper : undefined;
+		if (this._observedWrapper !== wrapper) {
 			if (this._observedWrapper) {
 				ResizeHandler.deregister(this._observedWrapper, this._handleResize);
 			}
-			ResizeHandler.register(this.titleHeaderWrapper, this._handleResize);
-			this._observedWrapper = this.titleHeaderWrapper;
+			if (wrapper) {
+				ResizeHandler.register(wrapper, this._handleResize);
+			}
+			this._observedWrapper = wrapper;
 		}
 		this.updateStickySubheaderTop();
 	}
