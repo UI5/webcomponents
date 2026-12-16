@@ -7,6 +7,7 @@ import { getCurrentRuntimeIndex, compareRuntimes } from "../Runtimes.js";
 import getSharedResource from "../getSharedResource.js";
 import type OpenUI5Support from "./OpenUI5Support.js";
 import getParentElement from "../util/getParentElement.js";
+import getActiveElement from "../util/getActiveElement.js";
 
 type F6Registry = {
 	instance?: F6Navigation,
@@ -55,6 +56,7 @@ class F6Navigation {
 
 	async findNextFocusableGroupElement(currentIndex: number) {
 		let elementToFocus;
+		const activeElement = getActiveElement();
 
 		/* eslint-disable no-await-in-loop */
 		for (let index = 0; index < this.groups.length; index++) {
@@ -75,7 +77,7 @@ class F6Navigation {
 
 			elementToFocus = await this.groupElementToFocus(nextElement);
 
-			if (elementToFocus) {
+			if (elementToFocus && elementToFocus !== activeElement) {
 				break;
 			}
 		}
