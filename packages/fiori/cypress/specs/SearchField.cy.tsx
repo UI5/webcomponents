@@ -8,6 +8,18 @@ import {
 	SEARCH_FIELD_LABEL
 } from "../../src/generated/i18n/i18n-defaults.js";
 
+// Assert the tooltip the opener points at (data-ui5-has-tooltip) exists in the
+// opener's root and has the expected text. Mirrors the tooltip delegation model
+// that replaced the native title attribute.
+function expectTooltipText(opener: Element, expected: string) {
+	const id = opener.getAttribute("data-ui5-has-tooltip");
+	expect(id, "opener points at a tooltip").to.be.a("string").and.not.be.empty;
+	const root = opener.getRootNode() as ShadowRoot;
+	const tooltip = root.querySelector(`[ui5-tooltip]#${id}`);
+	expect(tooltip, "related ui5-tooltip exists").to.exist;
+	expect(tooltip!.textContent!.trim(), "tooltip text").to.equal(expected);
+}
+
 describe("SearchField general interaction", () => {
 	describe("Attribute propagation", () => {
 		it("should pass placeholder to inner input", () => {
@@ -86,7 +98,7 @@ describe("SearchField general interaction", () => {
 				.should("have.attr", "aria-expanded", "false");
 
 			cy.get("@inner-button")
-				.should("have.attr", "title", SEARCH_FIELD_SEARCH_ICON.defaultText);
+				.then($btn => expectTooltipText($btn[0], SEARCH_FIELD_SEARCH_ICON.defaultText));
 			cy.get("@inner-button")
 				.should("have.attr", "aria-label", SEARCH_FIELD_SEARCH_ICON.defaultText);
 		});
@@ -140,8 +152,7 @@ describe("SearchField general interaction", () => {
 				.as("search-icon");
 
 			cy.get("@search-icon")
-				.find("title")
-				.should("contain.text", SEARCH_FIELD_SEARCH_ICON.defaultText);
+				.then($svg => expectTooltipText($svg[0], SEARCH_FIELD_SEARCH_ICON.defaultText));
 			cy.get("@search-icon")
 				.should("have.attr", "aria-label", SEARCH_FIELD_SEARCH_ICON.defaultText);
 
@@ -172,8 +183,7 @@ describe("SearchField general interaction", () => {
 				.as("search-icon");
 
 			cy.get("@search-icon")
-				.find("title")
-				.should("contain.text", SEARCH_FIELD_SEARCH_ICON.defaultText);
+				.then($svg => expectTooltipText($svg[0], SEARCH_FIELD_SEARCH_ICON.defaultText));
 			cy.get("@search-icon")
 				.should("have.attr", "aria-label", SEARCH_FIELD_SEARCH_ICON.defaultText);
 		});
@@ -224,8 +234,7 @@ describe("SearchField general interaction", () => {
 				.as("clear-icon");
 
 			cy.get("@clear-icon")
-				.find("title")
-				.should("contain.text", SEARCH_FIELD_CLEAR_ICON.defaultText);
+				.then($svg => expectTooltipText($svg[0], SEARCH_FIELD_CLEAR_ICON.defaultText));
 			cy.get("@clear-icon")
 				.should("have.attr", "aria-label", SEARCH_FIELD_CLEAR_ICON.defaultText);
 		});

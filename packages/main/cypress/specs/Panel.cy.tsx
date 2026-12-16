@@ -656,8 +656,16 @@ describe("Accessibility", () => {
 			.as("innerButton");
 
 		cy.get("@innerButton")
-			.should("have.attr", "title", PANEL_ICON.defaultText)
-			.and("have.attr", "aria-expanded");
+			.should("have.attr", "aria-expanded");
+		cy.get("@innerButton").then($btn => {
+			const btn = $btn[0];
+			const id = btn.getAttribute("data-ui5-has-tooltip");
+			expect(id, "opener points at a tooltip").to.be.a("string").and.not.be.empty;
+			const root = btn.getRootNode() as ShadowRoot;
+			const tooltip = root.querySelector(`[ui5-tooltip]#${id}`);
+			expect(tooltip, "related ui5-tooltip exists").to.exist;
+			expect(tooltip!.textContent!.trim(), "tooltip text").to.equal(PANEL_ICON.defaultText);
+		});
 
 		cy.get("[ui5-panel]")
 			.shadow()
