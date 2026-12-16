@@ -14,7 +14,7 @@ let i18nBundle: I18nBundle;
 let invisibleText: HTMLElement;
 
 const getBundle = (): I18nBundle => {
-	i18nBundle ??= new I18nBundle("@ui5/webcomponents-base");
+	i18nBundle ??= new I18nBundle("@ui5/webcomponents");
 	return i18nBundle;
 };
 
