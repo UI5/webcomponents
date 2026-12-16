@@ -113,6 +113,19 @@ abstract class SliderBase extends UI5Element {
 	showTickmarks = false;
 
 	/**
+	 * Displays only the label of the current value on the scale, instead of all tickmark labels.
+	 * In `ui5-range-slider`, the labels of both the start and the end values are displayed.
+	 *
+	 * **Note:** Has an effect only when `showTickmarks` is set or custom `tickmarks` are provided.
+	 * The label is displayed only when the current value matches a tickmark. `labelInterval` is not taken into account.
+	 * @default false
+	 * @public
+	 * @since 2.30.0
+	 */
+	@property({ type: Boolean })
+	showOnlyCurrentValueLabel = false;
+
+	/**
 	 * Defines custom tickmarks with labels on the slider scale.
 	 * Each tickmark object has a numeric `value` and an optional `label` string.
 	 * Tickmarks are purely visual — they display labeled markers at specific positions

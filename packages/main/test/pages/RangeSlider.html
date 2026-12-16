@@ -60,6 +60,11 @@
 		</section>
 
 		<section class="group">
+			<h2>Range Slider with only the current values labeled</h2>
+			<ui5-range-slider id="single-value-slider" accessible-name="Month" min="0" max="11" start-value="2" end-value="5" show-only-current-value-label></ui5-range-slider>
+		</section>
+
+		<section class="group">
 			<h2>Event Testing Slider</h2>
 			<ui5-range-slider id="test-slider" min="0" max="10"  start-value="1" end-value="2"></ui5-range-slider>
 			<div>
@@ -137,6 +142,21 @@
 			inputTooltipSlider.addEventListener("ui5-change", () => {
 				eventResultSlider.setAttribute("end-value", parseInt(eventResultSlider.getAttribute("end-value")) + 1);
 			});
+
+			document.getElementById("single-value-slider").tickmarks = [
+				{ value: 0, label: "January" },
+				{ value: 1, label: "February" },
+				{ value: 2, label: "March" },
+				{ value: 3, label: "April" },
+				{ value: 4, label: "May" },
+				{ value: 5, label: "June" },
+				{ value: 6, label: "July" },
+				{ value: 7, label: "August" },
+				{ value: 8, label: "September" },
+				{ value: 9, label: "October" },
+				{ value: 10, label: "November" },
+				{ value: 11, label: "December" }
+			];
 		</script>
 	</body>
 </html>
