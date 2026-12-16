@@ -25,3 +25,83 @@ h2 {
     margin-left: 20%;
     margin-top: 50px;
 }
+
+.control-panel {
+    position: sticky;
+    top: 0;
+    background: var(--sapBackgroundColor);
+    padding: 1rem;
+    border-bottom: 1px solid var(--sapGroup_ContentBorderColor);
+    z-index: 1000;
+    display: flex;
+    gap: 2rem;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.control-group label {
+    font-weight: bold;
+    font-size: 0.875rem;
+}
+
+.theme-buttons, .density-buttons {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.theme-buttons button, .density-buttons button {
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+    border: 1px solid var(--sapButton_BorderColor);
+    background: var(--sapButton_Background);
+    color: var(--sapButton_TextColor);
+    border-radius: 0.25rem;
+    font-size: 0.875rem;
+}
+
+.theme-buttons button:hover, .density-buttons button:hover {
+    background: var(--sapButton_Hover_Background);
+}
+
+.theme-buttons button.active, .density-buttons button.active {
+    background: var(--sapButton_Emphasized_Background);
+    color: var(--sapButton_Emphasized_TextColor);
+    border-color: var(--sapButton_Emphasized_BorderColor);
+}
+
+/* Hide every scale label, then re-show only the ones each example needs. */
+.single-value-label-slider::part(tickmark-label) {
+    display: none;
+}
+
+.single-value-label-slider::part(current-tickmark-label) {
+    display: block;
+}
+
+.min-max-current-slider::part(tickmark-label) {
+    display: none;
+}
+
+.min-max-current-slider::part(current-tickmark-label),
+.min-max-current-slider::part(min-max-tickmark-label) {
+    display: block;
+}
+
+/* Full width so the slider tracks the viewport; the component itself collapses the
+   labels down to min, max and current when there is no longer room for all of them. */
+.responsive-labels-slider {
+    width: 100%;
+}
+
+/* Responsive so the viewport width drives the collapse. The labels are long, so the
+   component collapses them to min, max and current at a comfortable desktop width. */
+.current-only-slider {
+    width: 100%;
+}

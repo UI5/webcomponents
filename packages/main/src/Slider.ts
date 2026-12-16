@@ -74,6 +74,9 @@ import {
  * @csspart progress-container - Used to style the progress container, the horizontal bar that visually represents the range between the minimum and maximum values, of the `ui5-slider`.
  * @csspart progress-bar - Used to style the progress bar, which shows the progress of the `ui5-slider`.
  * @csspart handle - Used to style the handle of the `ui5-slider`.
+ * @csspart tickmark-label - Used to style any of the scale tickmark labels of the `ui5-slider`.
+ * @csspart current-tickmark-label - Used to style the scale tickmark label for the current value of the `ui5-slider`.
+ * @csspart min-max-tickmark-label - Used to style the scale tickmark labels for the minimum and maximum values of the `ui5-slider`.
  */
 @customElement({
 	tag: "ui5-slider",

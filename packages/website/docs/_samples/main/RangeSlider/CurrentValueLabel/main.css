@@ -1,0 +1,8 @@
+/* Hide every scale label, then re-show only the current value labels (both handles). */
+.labeled-slider::part(tickmark-label) {
+    display: none;
+}
+
+.labeled-slider::part(current-tickmark-label) {
+    display: block;
+}
