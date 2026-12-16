@@ -1134,7 +1134,7 @@
 			{
 				"name": "CurrentValueLabel",
 				"title": "Only the Current Values Labeled",
-				"description": "Set `show-only-current-value-label` to display only the labels of the start and end values on the scale, instead of all tickmark labels."
+				"description": "Set `show-only-current-value-label` to display only the labels of the start and end values on the scale, instead of all tickmark labels. Useful with long custom labels, such as month names, that would not fit side by side."
 			}
 		]
 	},
@@ -1239,7 +1239,7 @@
 			{
 				"name": "CurrentValueLabel",
 				"title": "Only the Current Value Labeled",
-				"description": "Set `show-only-current-value-label` to display only the label of the current value on the scale, instead of all tickmark labels."
+				"description": "Set `show-only-current-value-label` to display only the label of the current value on the scale, instead of all tickmark labels. Useful with long custom labels, such as month names, that would not fit side by side."
 			}
 		]
 	},
