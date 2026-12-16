@@ -1,65 +1,97 @@
 ---
 name: wc-upgrade-forecast
-description: 'Provide missed-change knowledge for UI5 Web Components upgrade forecasts across any version range.'
+description: Use when migrating a UI5 Web Components HTML/JS app between versions (e.g. 2.4→2.18, 1.x→2.x), or when the user supplies a changelog and wants a structured migration guide. Spawns three parallel specialist agents — surface, import, behavioural — that merge their findings into Breaking / Deprecated tables plus a before-after snippet. Catches module renames, silent default flips, removed enum values, and version-specific availability that single-pass analyses miss.
 argument-hint: 'Application path and source/target UI5 Web Components versions'
 user-invocable: true
 ---
 
-# UI5 Web Components Upgrade Forecast Knowledge
+## What this skill does
 
-Use this skill as supplemental knowledge when forecasting an application upgrade across any version range. Keep the result application-specific and use the target release as the source of truth.
+Generates a structured migration forecast from a source application file for any UI5 Web Components version range.
+Three specialist agents run in parallel, each focused on a different class of change — the class that the others most commonly miss.
 
-## Before analysing: locate the changelog
+**Agent 1 — Surface analyst** (HTML attributes, slots, events)
+**Agent 2 — Import analyst** (JS module path renames, new required imports)
+**Agent 3 — Behavioural analyst** (default-value flips, enum-value deletions, version thresholds, false-positive prevention)
 
-The version range is always supplied by the user — never assume a default range (in particular, do not default to 1.x→2.x). Check these sources in order; the content must cover the exact requested range:
+Results are merged into a table-first forecast — every finding carries a migration classification, a breaking/non-breaking category, and the changelog evidence it traces to — plus a before/after snippet and a safe list of APIs confirmed unchanged.
 
-1. **Local CHANGELOG.md** — search from the application directory upward; extract all entries between the source and target versions.
-2. **Local migration guide** — for cross-major ranges (e.g. 1.x→2.x), a dedicated guide under `docs/*migration*` is the authoritative source; prefer it for that range.
-3. **GitHub releases** — `https://github.com/SAP/ui5-webcomponents/releases` covers every release; fetch the pages for the versions in the range.
-4. **No changelog found** — if nothing covers the requested range, STOP and report that change data for the range could not be located. Do NOT fall back to general knowledge or emit a guide from priors.
+## Inputs this skill needs
 
-Use the located changelog as the ONLY authoritative list of changes. Do not assume a fixed set of breaking changes, and do not supplement it with changes you know from other version ranges (e.g. the well-known 1.x→2.x renames) unless those entries actually appear in the content for this range.
+Before any analysis, make sure you have all three. Ask the user for anything missing.
 
-## Missed-change knowledge
+| Input | Where it comes from |
+|---|---|
+| **Source file** | A path in the user's message (`/path/to/app.html` or `.js`). Read its contents → `{{source_file_contents}}`. |
+| **Version range** | `{{from_version}}` → `{{to_version}}`, always taken from the user (`v1 to v2`, `2.4 to 2.18`, …). Never assume it. |
+| **Changelog** | In-range change data, discovered in step 2 → `{{changelog_excerpt}}`. This is the ONLY authoritative source of changes. |
+| **Component focus** _(optional)_ | A scope like `ShellBar only` that narrows the output. |
 
-When analyzing an application, explicitly check these surfaces because ordinary migration-guide scans often miss them regardless of version:
+---
 
-1. **Module renames**: search imports and dist filenames separately from HTML tags; a renamed module breaks the import silently until runtime.
-2. **New required imports**: verify that every used custom-element tag has a corresponding import; components extracted into sub-packages often require a new import statement.
-3. **Default flips**: check absent attributes whose defaults changed between versions; the omitted attribute can silently alter behavior.
-4. **Deleted enum values**: verify literal attribute values, not only property names; a removed enum value is a runtime error, not a build error.
-5. **Minor-version thresholds**: record the minimum target minor version required for any replacement API. Mark a proposed replacement **Uncertain** when the target is below that threshold.
-6. **False positives**: confirm that a rename or removal in one component does not incorrectly apply to a similarly-named API in another component.
-7. **String dependencies**: check icon names, asset URLs, CSS parts, slots, event names, and dynamically constructed module paths as well as typed APIs.
+## Process
 
-## Evidence and classification
+### 1. Identify the source file and version range
 
-Classify every application-specific finding as exactly one of:
+Read the source file into `{{source_file_contents}}`. If the file path or either version is missing, ask before proceeding.
 
-- **Required**: removed, renamed, invalid, missing, or behavior-breaking.
-- **Deprecation cleanup**: still supported but deprecated.
-- **Modernization**: optional newer API; the old API remains supported.
-- **Unchanged**: verified valid in the target.
-- **Uncertain**: evidence or target-version applicability is incomplete.
+### 2. Find the changelog for the version range
 
-Also classify the change category separately as exactly one of:
+Look for changelog content. The content MUST cover the exact `{{from_version}}` → `{{to_version}}` range the user gave.
 
-- **Breaking change**: the application can fail to build, load, register a component, resolve a module, accept a value, or execute the affected API when unchanged.
-- **Non-breaking change**: the existing application continues to work, but its behavior, appearance, accessibility, or maintainability may change, or an optional modernization is available.
-- **Uncertain change**: the available evidence cannot establish whether the unchanged application will fail or only change behavior.
+**For cross-major version ranges (e.g. 1.x→2.x):**
+1. **Local migration guide** — search under `docs/`, `migration/`, or any `*migration*` path from the source file's directory upward. Migration guides are written specifically for major-version jumps and are more authoritative than CHANGELOG.md for this case.
+2. **Local CHANGELOG.md** — search from the source file's directory upward. Extract entries between `{{from_version}}` and `{{to_version}}`.
+3. **GitHub releases** — see instructions below.
 
-Do not infer the change category only from the migration classification. For example, a removed import is **Required / Breaking change**, while a changed default value is usually **Modernization / Non-breaking change**. A deprecated API is normally **Deprecation cleanup / Non-breaking change** unless target-release evidence shows that it was removed.
+**For same-major version ranges (e.g. 2.4→2.18):**
+1. **Local CHANGELOG.md** — search from the source file's directory upward. Extract entries between `{{from_version}}` and `{{to_version}}`.
+2. **GitHub releases** — see instructions below.
 
-Never present an optional modernization as a required migration. Verify claims with the exact target release's source, custom-elements metadata, changelog, tests, or fresh runtime evidence. If evidence cannot decide, use **Uncertain**.
+**Detecting partial coverage:** After extracting from local sources, check whether the entries span the full requested range. If the earliest local entry is later than `{{from_version}}`, note the uncovered sub-range (e.g. "v2.0–v2.4 not in local CHANGELOG") and supplement it from GitHub releases for that sub-range only.
 
-## Forecast output
+**GitHub releases:** Do NOT fetch `https://github.com/SAP/ui5-webcomponents/releases` — that page is a paginated list that does not contain release body text. For each version `v` missing from local sources, fetch the individual release page:
+`https://github.com/SAP/ui5-webcomponents/releases/tag/v{{v}}`
+Collect all release bodies and append them to `{{changelog_excerpt}}`.
 
-The result must be table-first. Include one concise application-specific table where every row explicitly describes whether the finding is a breaking or non-breaking change:
+**No changelog found** — if none of the above yields change data **for the requested range**:
+1. Output exactly: "Could not locate change data for {{from_version}} → {{to_version}}."
+2. STOP. Do NOT produce a migration guide — not from training knowledge, not from static analysis of the source file, not under "confidence levels" or "best-effort" framing. Stating that sources were unavailable and then producing a guide anyway is NOT compliant. Any guide without a cited in-range changelog entry is worse than no guide.
 
-| Change category | Priority | Component/API | Description | Current usage | Required action | Evidence |
-| --- | --- | --- | --- | --- | --- | --- |
+Store the extracted content as `{{changelog_excerpt}}` — the ONLY authoritative source of changes passed to agents. How agents must stay grounded in it (and never supplement it with priors from other ranges) is the shared grounding rule in `references/agent-prompts.md`; it is stated once there and inlined into every agent prompt.
 
-Use **Breaking change**, **Non-breaking change**, or **Uncertain change** in the `Change category` column. Keep the migration classification (`Required`, `Deprecation cleanup`, `Modernization`, `Unchanged`, or `Uncertain`) in the description or action when it adds useful context.
-Add focused validation commands for required findings, including module resolution, literal-token scans, icon and asset existence, and a fresh browser-context smoke test when runtime delivery is relevant. Record remaining uncertainty.
+### 3. Spawn three agents in parallel
 
-The report must state the exact source and target versions. Do not claim completion unless breaking findings are resolved, non-breaking risks are documented or intentionally accepted, old-token scans are clean, referenced modules/icons exist, and relevant runtime checks pass.
+Build the three prompts from **`references/agent-prompts.md`** (in this skill's directory): prepend the shared header, substitute `{{from_version}}`, `{{to_version}}`, `{{source_file_contents}}`, `{{changelog_excerpt}}`, and inline the shared grounding rule (`{{grounding_rule}}`) verbatim into each. Send all three `Agent` calls in a single message.
+
+**Empty-variable guard:** if `{{source_file_contents}}` or `{{changelog_excerpt}}` is empty at this point, do NOT spawn the agents with empty substitutions — that produces a confident-looking but baseless guide. Stop and surface the problem to the user (missing source, or no change data for the range — see the "No changelog found" rule in step 2).
+
+A worked aggregation example (dedup, classification, tie-breaking) lives in `examples/worked-example.md`.
+
+### 4. Aggregate findings
+
+After all three agents complete:
+
+1. **Deduplicate** — merge rows reported by multiple agents. When agents disagree on severity, take the higher. When agents disagree on the "new API" value, prefer Agent 1's phrasing for HTML/attribute changes and Agent 2's phrasing for import path changes.
+2. **Classify each finding on two independent axes** (definitions in `references/output-format.md`): a *migration classification* (Required / Deprecation cleanup / Modernization / Unchanged / Uncertain) and a *change category* (Breaking / Non-breaking / Uncertain). Do NOT infer the category from the classification — a removed import is Required / Breaking; a changed default is usually Modernization / Non-breaking.
+3. **Assign a priority** to each finding from its runtime risk: High if silent breakage (renders wrong with no error); Medium if it throws or warns; Low if deprecated but still functional.
+4. **Record the evidence** for every finding — the exact in-range `{{changelog_excerpt}}` entry it traces to. A finding with no citable entry does not belong in the forecast.
+5. **Build Safe List** from agent 1's unchanged findings, agent 2's "keep" import rows, and agent 3's false-positive list.
+6. **Write a before-after snippet** for the component with the most findings (tie-breaking rules in `examples/worked-example.md`).
+7. **Apply component focus** — if the user specified a component scope (e.g. "ShellBar only"), remove findings for all other elements from the forecast, the safe list, and the snippet before rendering output.
+8. **Write a minimum-version note** if any minor-version requirements were found.
+
+### 5. Validate before emitting
+
+Run this check on the aggregated findings, and drop any row that fails:
+
+1. **Every row cites an in-range entry.** Each row's Evidence must trace to an entry actually present in `{{changelog_excerpt}}`. Drop rows that rely on general knowledge or out-of-range priors — this is the decisive guard against leaking well-known renames the requested range never introduced.
+2. **Every row's element appears in the source.** Drop findings for elements not present in `{{source_file_contents}}`.
+3. **Safe-list consistency.** No element may appear in both the Safe List and a forecast row.
+4. **Category is justified, not inferred.** Confirm each Breaking row can actually fail to build, load, resolve a module, accept a value, or execute; otherwise it is Non-breaking or Uncertain.
+
+Never present an optional modernization as a required migration. If validation removes every finding, say so plainly rather than padding the guide.
+
+### 6. Output format
+
+Render the result using the structure in **`references/output-format.md`** (in this skill's directory). The output is table-first: a Migration Forecast table (every row carries change category, priority, migration classification, required action, and evidence), followed by a Safe List, a Before → After snippet, Version Requirements, and Notes.
