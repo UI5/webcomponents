@@ -1,6 +1,81 @@
 import Tooltip from "../../src/Tooltip.js";
 
 describe("Tooltip", () => {
+	// Kept before the cy.clock tests: a fake-clock-captured render timer stalls later renderFinished() calls.
+	it("leaves no window resize listener behind when closed before the open event lands", () => {
+		// The inner popover fires `open` asynchronously; closing first must not attach a listener late.
+		cy.mount(
+			<>
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt">Open</button>
+				<Tooltip id="tt">Hello world</Tooltip>
+			</>
+		);
+
+		const active = new Set<EventListenerOrEventListenerObject>();
+		cy.window().then(win => {
+			const add = win.addEventListener.bind(win);
+			const remove = win.removeEventListener.bind(win);
+			cy.stub(win, "addEventListener").callsFake((type: string, fn: EventListenerOrEventListenerObject, opts?: AddEventListenerOptions | boolean) => {
+				type === "resize" && active.add(fn);
+				add(type, fn, opts);
+			});
+			cy.stub(win, "removeEventListener").callsFake((type: string, fn: EventListenerOrEventListenerObject, opts?: EventListenerOptions | boolean) => {
+				type === "resize" && active.delete(fn);
+				remove(type, fn, opts);
+			});
+		});
+
+		// Close as soon as the inner popover starts opening, before its async `open` event.
+		let lateOpenFired = false;
+		cy.get("#tt").then($el => {
+			const tt = $el[0] as Tooltip;
+			const popover = tt.shadowRoot!.querySelector("[ui5-popover]")!;
+			popover.addEventListener("before-open", () => {
+				tt.open = false;
+			}, { once: true });
+			popover.addEventListener("open", () => {
+				lateOpenFired = true;
+			}, { once: true });
+			tt.open = true;
+		});
+
+		cy.wrap(null).should(() => expect(lateOpenFired, "inner popover's late open event").to.equal(true));
+		cy.get("#tt").should("have.prop", "open", false);
+		cy.then(() => expect(active.size, "resize listeners still attached").to.equal(0));
+	});
+
+	it("tracks window resize while open and stops when the inner popover closes itself", () => {
+		cy.mount(
+			<>
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt">Open</button>
+				<Tooltip id="tt">Hello world</Tooltip>
+			</>
+		);
+
+		const active = new Set<EventListenerOrEventListenerObject>();
+		cy.window().then(win => {
+			const add = win.addEventListener.bind(win);
+			const remove = win.removeEventListener.bind(win);
+			cy.stub(win, "addEventListener").callsFake((type: string, fn: EventListenerOrEventListenerObject, opts?: AddEventListenerOptions | boolean) => {
+				type === "resize" && active.add(fn);
+				add(type, fn, opts);
+			});
+			cy.stub(win, "removeEventListener").callsFake((type: string, fn: EventListenerOrEventListenerObject, opts?: EventListenerOptions | boolean) => {
+				type === "resize" && active.delete(fn);
+				remove(type, fn, opts);
+			});
+		});
+
+		cy.get("#tt").invoke("prop", "open", true);
+		cy.get("#tt").should("have.prop", "open", true);
+		cy.wrap(null).should(() => expect(active.size, "resize tracked while open").to.be.greaterThan(0));
+
+		// Close from the inner popover (as Escape handled there would).
+		cy.get("#tt").shadow().find("[ui5-popover]").invoke("prop", "open", false);
+		cy.get("#tt").should("have.prop", "open", false);
+		cy.then(() => expect(active.size, "resize listeners after close").to.equal(0));
+	});
+
 	it("keeps the tooltip open when a spurious mouseout fires with the pointer still over the opener", () => {
 		// Opening promotes the popover to the top layer, which fires a spurious mouseout
 		// on the still-hovered opener; it must NOT close (else it flickers / sticks closed).

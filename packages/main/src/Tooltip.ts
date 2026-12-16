@@ -7,6 +7,7 @@ import type PopoverPlacement from "./types/PopoverPlacement.js";
 import type PopoverHorizontalAlign from "./types/PopoverHorizontalAlign.js";
 import type PopoverVerticalAlign from "./types/PopoverVerticalAlign.js";
 import { registerTooltip, deregisterTooltip } from "./TooltipDelegation.js";
+import type { ITooltipTarget } from "./TooltipDelegation.js";
 
 // Template
 import TooltipTemplate from "./TooltipTemplate.js";
@@ -28,6 +29,10 @@ const OPENER_ATTR = "data-ui5-has-tooltip";
  *
  * It opens on hover, keyboard focus and long-press, and closes on Escape,
  * activation or when the pointer/focus leaves.
+ *
+ * **Note:** Many UI5 Web Components (for example `ui5-button`) have a built-in
+ * `tooltip` property. Prefer it for those components; use `ui5-tooltip` for
+ * other elements.
  *
  * ### Usage
  *
@@ -60,7 +65,7 @@ const OPENER_ATTR = "data-ui5-has-tooltip";
  * @public
  */
 @event("close")
-class Tooltip extends UI5Element {
+class Tooltip extends UI5Element implements ITooltipTarget {
 	eventDetails!: {
 		open: void,
 		close: void,
@@ -133,7 +138,6 @@ class Tooltip extends UI5Element {
 			requestAnimationFrame(() => this._applyTextClamp());
 			this.fireDecoratorEvent("open");
 		} else {
-			this._stopClampTracking();
 			if (this.isConnected && this.matches(":popover-open")) {
 				this.hidePopover();
 			}
@@ -188,12 +192,17 @@ class Tooltip extends UI5Element {
 
 	// Recompute the line-clamp when the bubble opens, and keep it in sync while open.
 	_onPopoverOpen = (): void => {
+		// The popover's open event is async; skip if the tooltip closed meanwhile.
+		if (!this.open) {
+			return;
+		}
 		this._applyTextClamp();
 		window.addEventListener("resize", this._applyTextClamp);
 	};
 
 	// The inner popover closed itself (e.g. Escape handled there); reflect it to `open`.
 	_onPopoverClose = (): void => {
+		this._stopClampTracking();
 		this.open = false;
 	};
 
