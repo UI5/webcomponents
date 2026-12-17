@@ -1,6 +1,10 @@
 import "@ui5/webcomponents-base/dist/features/F6Navigation.js";
 import Button from "../../src/Button.js";
 import Bar from "../../src/Bar.js";
+import Tree from "../../src/Tree.js";
+import TreeItem from "../../src/TreeItem.js";
+import List from "../../src/List.js";
+import ListItemStandard from "../../src/ListItemStandard.js";
 
 class MySimpleComponent extends HTMLElement {
 	constructor() {
@@ -441,6 +445,36 @@ describe("F6 navigation", () => {
 
 			// assert 1st group is focused
 			cy.get("#first")
+				.should("be.focused");
+		});
+
+		it("tests navigation from a tree item to the next group", () => {
+			cy.mount(
+				<div>
+					<Tree>
+						<TreeItem id="treeItem" text="Tree item 1"></TreeItem>
+						<TreeItem text="Tree item 2"></TreeItem>
+					</Tree>
+					<List>
+						<ListItemStandard id="listItem">List item</ListItemStandard>
+					</List>
+				</div>
+			);
+
+			// act
+			cy.get("#treeItem").realClick();
+			cy.get("#treeItem").should("be.focused");
+			cy.realPress("F6");
+
+			// assert focus leaves the tree for the list
+			cy.get("#listItem")
+				.should("be.focused");
+
+			// act
+			cy.realPress("F6");
+
+			// assert focus cycles back to the tree
+			cy.get("#treeItem")
 				.should("be.focused");
 		});
 	});

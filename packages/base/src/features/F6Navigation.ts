@@ -213,7 +213,9 @@ class F6Navigation {
 		let element: Element | null = this.deepActive(root);
 
 		while (element && element.getAttribute("data-sap-ui-fastnavgroup") !== "true" && element !== htmlElement) {
-			element = getParentElement(element);
+			// Follow the slot a light DOM child is rendered in, so a group inside the host's shadow DOM
+			// (e.g. the list inside ui5-tree) is found, as getFastNavigationGroups finds it.
+			element = element.assignedSlot || getParentElement(element);
 		}
 
 		this.selectedGroup = element as HTMLElement;
