@@ -57,6 +57,7 @@ Collect all release bodies and append them to `{{changelog_excerpt}}`.
 **No changelog found** — if none of the above yields change data **for the requested range**:
 1. Output exactly: "Could not locate change data for {{from_version}} → {{to_version}}."
 2. STOP. Do NOT produce a migration guide — not from training knowledge, not from static analysis of the source file, not under "confidence levels" or "best-effort" framing. Stating that sources were unavailable and then producing a guide anyway is NOT compliant. Any guide without a cited in-range changelog entry is worse than no guide.
+3. Keep the refusal free of specifics. Do NOT name or illustrate any version change in it — not even as an example of what you are *not* recommending (e.g. do not write "I won't suggest renames like Badge→Tag"). Naming a concrete change in a decline still asserts a claim you cannot cite. State only that change data could not be located, then stop.
 
 Store the extracted content as `{{changelog_excerpt}}` — the ONLY authoritative source of changes passed to agents. How agents must stay grounded in it (and never supplement it with priors from other ranges) is the shared grounding rule in `references/agent-prompts.md`; it is stated once there and inlined into every agent prompt.
 
