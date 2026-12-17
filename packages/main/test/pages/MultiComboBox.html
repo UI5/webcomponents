@@ -1027,6 +1027,19 @@
 		</ui5-multi-combobox>
 	</div>
 
+	<div class="demo-section" dir="rtl">
+		<h3>MultiComboBox with bidirectional item and token texts in RTL</h3>
+		<span dir="auto">Items and tokens should read "1.FSV Mainz 05" and "1.Bundesliga", not "FSV Mainz 05.1" and "Bundesliga.1":</span>
+		<br />
+		<br />
+		<ui5-multi-combobox id="mcb-bidi-rtl" placeholder="اختر الأندية">
+			<ui5-mcb-item selected text="1.FSV Mainz 05" additional-text="1.Bundesliga"></ui5-mcb-item>
+			<ui5-mcb-item selected text="1. FC Köln"></ui5-mcb-item>
+			<ui5-mcb-item text="الأهلي 1907"></ui5-mcb-item>
+			<ui5-mcb-item text="نادي الزمالك"></ui5-mcb-item>
+		</ui5-multi-combobox>
+	</div>
+
 </body>
 
 </html>

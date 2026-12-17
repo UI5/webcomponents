@@ -3815,3 +3815,32 @@ describe("Input built-in filtering", () => {
 		});
 	});
 });
+
+describe("Input bidirectional text", () => {
+	it("resolves the direction of the suggestion texts from their content in RTL", () => {
+		cy.mount(
+			<div dir="rtl">
+				<Input showSuggestions={true}>
+					<SuggestionItem text="1.FSV Mainz 05" additionalText="1.Bundesliga"></SuggestionItem>
+					<SuggestionItem text="نادي الزمالك"></SuggestionItem>
+				</Input>
+			</div>
+		);
+
+		cy.get("[ui5-input]")
+			.realClick();
+
+		cy.realType("1");
+
+		cy.get("[ui5-suggestion-item]")
+			.should($items => {
+				const [latin, arabic] = $items.toArray().map(item => item.shadowRoot!);
+				const direction = (el: Element | null) => el && getComputedStyle(el).direction;
+
+				expect(latin.querySelector(".ui5-li-title")!.innerHTML).to.include("<b>");
+				expect(direction(latin.querySelector(".ui5-li-title"))).to.equal("ltr");
+				expect(direction(latin.querySelector(".ui5-li-additional-text"))).to.equal("ltr");
+				expect(direction(arabic.querySelector(".ui5-li-title"))).to.equal("rtl");
+			});
+	});
+});

@@ -15,7 +15,7 @@ export default function TokenTemplate(this: Token) {
 			onFocusOut={this._focusout}
 			onKeyDown={this._keydown}
 		>
-			<span class="ui5-token--text">{this.text}</span>
+			<span class="ui5-token--text" dir="auto">{this.text}</span>
 
 			{!this.readonly &&
 				<div class="ui5-token--icon">
