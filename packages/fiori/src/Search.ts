@@ -577,12 +577,9 @@ class Search extends SearchField {
 		const isLastItem = focusableItems.at(-1) === focusedItem;
 		const isArrowUp = isUp(e);
 		const isArrowDown = isDown(e);
-		const isTab = isTabNext(e);
 
-		// Shift+Tab leaves the suggestions through the natural back-tab order (e.g. to the
-		// Cancel button on phone, or the input), so let the browser handle it - calling
-		// preventDefault below would swallow it and the focus would be lost.
-		if (isTabPrevious(e)) {
+		// Tab and Shift+Tab follow the native tab order, leaving the popover is handled in _onPopoverKeydown
+		if (isTabNext(e) || isTabPrevious(e)) {
 			return;
 		}
 
@@ -604,7 +601,7 @@ class Search extends SearchField {
 			this._handleEscape();
 		}
 
-		if ((isLastItem && isArrowDown) || isTab) {
+		if (isLastItem && isArrowDown) {
 			this._getFooterButton()?.focus();
 		}
 	}
@@ -752,6 +749,22 @@ class Search extends SearchField {
 
 	_handleOpen() {
 		this.fireDecoratorEvent("open");
+	}
+
+	/**
+	 * The popover tab stops are the list (the item actions are reached with F2) and the footer action.
+	 * Tab from the last of them leaves the component, like ui5-multi-combobox: the focus returns to the input
+	 * and the native Tab moves it to the next element on the page - otherwise the popover would wrap the focus.
+	 * On phone the picker is a modal dialog and keeps the focus inside.
+	 * @private
+	 */
+	_onPopoverKeydown(e: KeyboardEvent) {
+		const footerButton = this._getFooterButton();
+
+		if (isTabNext(e) && !isPhone() && (!footerButton || e.target === footerButton)) {
+			this.nativeInput?.focus();
+			this._setInternalOpen(false);
+		}
 	}
 
 	_handleActionKeydown(e: KeyboardEvent) {

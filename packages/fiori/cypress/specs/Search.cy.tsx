@@ -1136,6 +1136,98 @@ describe("Properties", () => {
 			.should("be.focused");
 	});
 
+	it("tab from an item without footer action moves the focus to the next element and closes the popover", () => {
+		cy.mount(
+			<>
+				<Search>
+					<SearchItem text="Item 1" />
+					<SearchItem text="Item 2" />
+				</Search>
+				<Button id="next">Next</Button>
+			</>
+		);
+
+		cy.get("[ui5-search]")
+			.shadow()
+			.find("input")
+			.realClick();
+
+		cy.realPress("I");
+		cy.realPress("ArrowDown");
+
+		cy.get("[ui5-search-item]")
+			.eq(0)
+			.should("be.focused");
+
+		cy.realPress("Tab");
+
+		cy.get("#next")
+			.should("be.focused");
+
+		cy.get("[ui5-search]")
+			.should("not.have.attr", "open");
+	});
+
+	it("tab from a deletable item without footer action moves the focus to the next element", () => {
+		cy.mount(
+			<>
+				<Search>
+					<SearchItem text="Item 1" deletable>
+						<Button design={ButtonDesign.Transparent} icon={favorite} slot="actions"/>
+					</SearchItem>
+				</Search>
+				<Button id="next">Next</Button>
+			</>
+		);
+
+		cy.get("[ui5-search]")
+			.shadow()
+			.find("input")
+			.realClick();
+
+		cy.realPress("I");
+		cy.realPress("ArrowDown");
+		cy.realPress("Tab");
+
+		cy.get("#next")
+			.should("be.focused");
+
+		cy.get("[ui5-search]")
+			.should("not.have.attr", "open");
+	});
+
+	it("tab moves the focus from a deletable item to the footer action and then to the next element", () => {
+		cy.mount(
+			<>
+				<Search>
+					<SearchItem text="Item 1" deletable />
+					<Button id="show-all" design={ButtonDesign.Transparent} slot="action">Show All</Button>
+				</Search>
+				<Button id="next">Next</Button>
+			</>
+		);
+
+		cy.get("[ui5-search]")
+			.shadow()
+			.find("input")
+			.realClick();
+
+		cy.realPress("I");
+		cy.realPress("ArrowDown");
+		cy.realPress("Tab");
+
+		cy.get("#show-all")
+			.should("be.focused");
+
+		cy.realPress("Tab");
+
+		cy.get("#next")
+			.should("be.focused");
+
+		cy.get("[ui5-search]")
+			.should("not.have.attr", "open");
+	});
+
 	it("SearchItemGroup has wrapping type set to Normal", () => {
 		cy.mount(
 			<Search>
