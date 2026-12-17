@@ -25,6 +25,8 @@ const openTimers = new WeakMap<ITooltipTarget, ReturnType<typeof setTimeout>>();
 const closeTimers = new WeakMap<ITooltipTarget, ReturnType<typeof setTimeout>>();
 
 let longPressTimer: ReturnType<typeof setTimeout> | undefined;
+// Whether the current touch gesture opened a tooltip via long-press (reset per touchstart).
+let longPressFired = false;
 // Opener carrying the inline selection-suppression styles, with its saved prior values.
 let suppressedOpener: HTMLElement | undefined;
 let savedInlineStyles: string[] = [];
@@ -292,6 +294,7 @@ function stopSuppressSelection() {
 }
 
 const onTouchStart = (e: Event) => {
+	longPressFired = false;
 	const opener = openerFromEvent(e);
 	const tooltip = opener && tooltipForOpener(opener);
 	if (!tooltip || !opener) {
@@ -316,6 +319,7 @@ const onTouchStart = (e: Event) => {
 	clearTimeout(longPressTimer);
 	activeTooltip = tooltip;
 	longPressTimer = setTimeout(() => {
+		longPressFired = true;
 		activeOpenedByTouch = true;
 		tooltip.open = true;
 	}, LONG_PRESS_MS);
@@ -324,6 +328,15 @@ const onTouchStart = (e: Event) => {
 const onTouchEnd = () => {
 	clearTimeout(longPressTimer);
 	stopSuppressSelection();
+};
+
+// iOS fires no contextmenu on long-press but synthesizes mousedown/click on release, which
+// would dismiss the tooltip (and activate the opener). Cancelling the touchend suppresses them.
+const onTouchRelease = (e: Event) => {
+	onTouchEnd();
+	if (longPressFired && e.cancelable) {
+		e.preventDefault();
+	}
 };
 
 // Block the native context menu only for a touch long-press (where the tooltip replaces the
@@ -350,7 +363,8 @@ function attach() {
 	document.addEventListener("contextmenu", onContextMenu);
 	document.addEventListener("touchstart", onTouchStart);
 	document.addEventListener("touchmove", onTouchEnd);
-	document.addEventListener("touchend", onTouchEnd);
+	// Non-passive: the release of a long-press is cancelled.
+	document.addEventListener("touchend", onTouchRelease, { passive: false });
 	document.addEventListener("touchcancel", onTouchEnd);
 }
 
@@ -365,7 +379,7 @@ function detach() {
 	document.removeEventListener("contextmenu", onContextMenu);
 	document.removeEventListener("touchstart", onTouchStart);
 	document.removeEventListener("touchmove", onTouchEnd);
-	document.removeEventListener("touchend", onTouchEnd);
+	document.removeEventListener("touchend", onTouchRelease);
 	document.removeEventListener("touchcancel", onTouchEnd);
 	stopSuppressSelection();
 	dismissActive();

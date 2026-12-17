@@ -1085,4 +1085,134 @@ describe("Tooltip", () => {
 		cy.tick(600);
 		cy.get("#tt").then($el => expect(($el[0] as Tooltip).open, "stays open after synthetic mouseout").to.equal(true));
 	});
+
+	describe("touchend after a long-press", () => {
+		// Releases the touch like iOS: unless the touchend is default-prevented, the platform
+		// follows it with compatibility mouse events and a click. Yields whether it was prevented.
+		const releaseTouch = (selector: string) => cy.get(selector).then($el => {
+			const el = $el[0];
+			const ev = new Event("touchend", { bubbles: true, composed: true, cancelable: true });
+			el.dispatchEvent(ev);
+			if (!ev.defaultPrevented) {
+				const r = el.getBoundingClientRect();
+				const init = {
+					bubbles: true, composed: true, cancelable: true, button: 0, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2,
+				};
+				["mouseover", "mousemove", "mousedown", "mouseup", "click"].forEach(type => el.dispatchEvent(new MouseEvent(type, init)));
+			}
+			return ev.defaultPrevented;
+		});
+
+		it("cancels the release's compatibility mouse events so the tooltip stays open (iOS)", () => {
+			// iOS fires no contextmenu on long-press, but synthesizes mousedown/click on release,
+			// which dismissed the tooltip. Preventing the touchend cancels them, as on Android.
+			cy.clock(undefined, ["setTimeout", "clearTimeout"]);
+			const onClick = cy.spy().as("click");
+			cy.mount(
+				<>
+					<button data-ui5-has-tooltip="tt" aria-describedby="tt" onClick={onClick}>Press</button>
+					<Tooltip id="tt">Long-press tooltip</Tooltip>
+				</>
+			);
+
+			cy.get("[data-ui5-has-tooltip='tt']").trigger("touchstart");
+			cy.tick(500);
+			releaseTouch("[data-ui5-has-tooltip='tt']").should("equal", true);
+			cy.tick(600);
+			cy.get("#tt").then($el => expect(($el[0] as Tooltip).open, "open after release").to.equal(true));
+			cy.get("@click").should("not.have.been.called");
+		});
+
+		it("keeps the tooltip open after a repeated long-press on the same opener (iOS)", () => {
+			// iOS reported: the first long-press stayed open, the second closed on release.
+			cy.clock(undefined, ["setTimeout", "clearTimeout"]);
+			cy.mount(
+				<>
+					<span data-ui5-has-tooltip="tt" aria-describedby="tt">Title</span>
+					<Tooltip id="tt">Long-press tooltip</Tooltip>
+				</>
+			);
+
+			cy.get("[data-ui5-has-tooltip='tt']").trigger("touchstart");
+			cy.tick(500);
+			releaseTouch("[data-ui5-has-tooltip='tt']").should("equal", true);
+			cy.get("#tt").then($el => expect(($el[0] as Tooltip).open, "open after first release").to.equal(true));
+
+			cy.get("[data-ui5-has-tooltip='tt']").trigger("touchstart");
+			cy.tick(500);
+			releaseTouch("[data-ui5-has-tooltip='tt']").should("equal", true);
+			cy.tick(600);
+			cy.get("#tt").then($el => expect(($el[0] as Tooltip).open, "open after second release").to.equal(true));
+		});
+
+		it("does not cancel a short tap, so the opener is still activated", () => {
+			cy.clock(undefined, ["setTimeout", "clearTimeout"]);
+			const onClick = cy.spy().as("click");
+			cy.mount(
+				<>
+					<button data-ui5-has-tooltip="tt" aria-describedby="tt" onClick={onClick}>Press</button>
+					<Tooltip id="tt">Long-press tooltip</Tooltip>
+				</>
+			);
+
+			cy.get("[data-ui5-has-tooltip='tt']").trigger("touchstart");
+			cy.tick(200);
+			releaseTouch("[data-ui5-has-tooltip='tt']").should("equal", false);
+			cy.tick(500);
+			cy.get("#tt").then($el => expect(($el[0] as Tooltip).open, "short tap does not open").to.equal(false));
+			cy.get("@click").should("have.been.calledOnce");
+		});
+
+		it("does not cancel a tap that follows a long-press, so it activates and dismisses", () => {
+			// The cancel applies only to the gesture that opened the tooltip.
+			cy.clock(undefined, ["setTimeout", "clearTimeout"]);
+			const onClick = cy.spy().as("click");
+			cy.mount(
+				<>
+					<button data-ui5-has-tooltip="tt" aria-describedby="tt" onClick={onClick}>Press</button>
+					<Tooltip id="tt">Long-press tooltip</Tooltip>
+				</>
+			);
+
+			cy.get("[data-ui5-has-tooltip='tt']").trigger("touchstart");
+			cy.tick(500);
+			releaseTouch("[data-ui5-has-tooltip='tt']").should("equal", true);
+
+			cy.get("[data-ui5-has-tooltip='tt']").trigger("touchstart");
+			cy.tick(100);
+			releaseTouch("[data-ui5-has-tooltip='tt']").should("equal", false);
+			cy.get("#tt").then($el => expect(($el[0] as Tooltip).open, "tap dismisses").to.equal(false));
+			cy.get("@click").should("have.been.calledOnce");
+		});
+
+		it("does not cancel the release of a long-press cut short by a touchmove", () => {
+			cy.clock(undefined, ["setTimeout", "clearTimeout"]);
+			cy.mount(
+				<>
+					<button data-ui5-has-tooltip="tt" aria-describedby="tt">Press</button>
+					<Tooltip id="tt">Long-press tooltip</Tooltip>
+				</>
+			);
+
+			cy.get("[data-ui5-has-tooltip='tt']").trigger("touchstart");
+			cy.get("[data-ui5-has-tooltip='tt']").trigger("touchmove");
+			cy.tick(500);
+			releaseTouch("[data-ui5-has-tooltip='tt']").should("equal", false);
+			cy.get("#tt").then($el => expect(($el[0] as Tooltip).open, "moved touch does not open").to.equal(false));
+		});
+
+		it("does not cancel the release on a touch-opt-out opener", () => {
+			cy.clock(undefined, ["setTimeout", "clearTimeout"]);
+			cy.mount(
+				<>
+					<a href="#x" data-ui5-has-tooltip="tt" aria-describedby="tt">Link</a>
+					<Tooltip id="tt" preventOnTouch={true}>No touch tooltip</Tooltip>
+				</>
+			);
+
+			cy.get("[data-ui5-has-tooltip='tt']").trigger("touchstart");
+			cy.tick(500);
+			releaseTouch("[data-ui5-has-tooltip='tt']").should("equal", false);
+		});
+	});
 });
