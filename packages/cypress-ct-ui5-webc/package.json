@@ -27,7 +27,7 @@
   },
   "dependencies": {
     "@cypress/mount-utils": "^4.1.2",
-    "cypress": "^15.18.1",
+    "cypress": "^15.21.2",
     "preact": "^10.25.4"
   },
   "peerDependencies": {

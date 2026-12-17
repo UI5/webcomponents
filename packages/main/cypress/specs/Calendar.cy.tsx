@@ -1663,6 +1663,28 @@ describe("Calendar accessibility", () => {
 			.find("[tabindex='0']")
 			.should("have.attr", "aria-label", "January 15, 2024 Rajab 4, 1445 AH");
 	});
+
+	it("Day picker grid has correct aria-roledescription for primary calendar type", () => {
+		cy.mount(<Calendar id="calendar1" primaryCalendarType="Gregorian" />);
+
+		cy.get<Calendar>("#calendar1")
+			.shadow()
+			.find("[ui5-daypicker]")
+			.shadow()
+			.find(".ui5-dp-content")
+			.should("have.attr", "aria-roledescription", "Gregorian calendar");
+	});
+
+	it("Day picker grid has correct aria-roledescription when secondary calendar type is set", () => {
+		cy.mount(<Calendar id="calendar1" primaryCalendarType="Gregorian" secondaryCalendarType="Islamic" />);
+
+		cy.get<Calendar>("#calendar1")
+			.shadow()
+			.find("[ui5-daypicker]")
+			.shadow()
+			.find(".ui5-dp-content")
+			.should("have.attr", "aria-roledescription", "Gregorian calendar with secondary Islamic calendar");
+	});
 });
 
 describe("Day Picker Tests", () => {

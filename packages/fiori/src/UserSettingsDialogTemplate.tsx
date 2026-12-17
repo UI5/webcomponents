@@ -25,7 +25,7 @@ export default function UserSettingsDialogTemplate(this: UserSettingsDialog) {
 			initialFocus={`setting-${this._selectedSetting?._id}`}
 		>
 			<div class="ui5-user-settings-root">
-				<div class="ui5-user-settings-side" data-sap-ui-fastnavgroup="true" aria-roledescription={this.ariaRoleDescList}>
+				<div class="ui5-user-settings-side" data-sap-ui-fastnavgroup="true">
 					<div class="ui5-user-settings-side-header">
 						{this.headerText &&
 							<Title level="H1" size="H5">{this.headerText}</Title>
@@ -33,7 +33,7 @@ export default function UserSettingsDialogTemplate(this: UserSettingsDialog) {
 						{this.showSearchField &&
 							<Input placeholder="Search" type="Search" class="ui5-user-settings-side-search"
 								   onInput={this._handleInput}>
-								<Icon id="searchFieldIcon" slot="icon" name={search} showTooltip></Icon>
+								<Icon id="searchFieldIcon" slot="icon" name={search} accessible-name={this._searchInSettingsText} showTooltip></Icon>
 							</Input>
 						}
 					</div>

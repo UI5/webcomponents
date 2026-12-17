@@ -19,6 +19,7 @@ import {
 	isEscape,
 	isEnter,
 	isMinus,
+	isCtrlA,
 } from "@ui5/webcomponents-base/dist/Keys.js";
 import i18n from "@ui5/webcomponents-base/dist/decorators/i18n.js";
 import type I18nBundle from "@ui5/webcomponents-base/dist/i18nBundle.js";
@@ -764,6 +765,10 @@ class NumericInput extends UI5Element implements IFormInputElement {
 			this._modifyValue(this.min - this.value);
 		} else if (!isUpCtrl(e) && !isDownCtrl(e) && !isUpShift(e) && !isDownShift(e)) {
 			preventDefault = false;
+		}
+
+		if (isCtrlA(e)) {
+			return;
 		}
 
 		if (e.key && e.key.length !== 1) {

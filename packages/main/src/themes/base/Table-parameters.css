@@ -1,7 +1,10 @@
 :host {
 	--_ui5_table_cell_valign: center;
 	--_ui5_table_cell_min_width: 2.75rem;
+	--_ui5_table_selection_cell_width: max(var(--_ui5_radio_button_min_width), calc(var(--_ui5_checkbox_inner_width_height) + 2 * var(--_ui5_checkbox_wrapper_padding)));
 	--_ui5_table_navigated_cell_width: 0.25rem;
+	--_ui5_table_status_cell_width: 0.4375rem;
+	--_ui5_table_status_cell_extended_width: 2rem;
 	--_ui5_first_table_cell_horizontal_padding: 1rem;
 	--_ui5_table_cell_horizontal_padding: 0.5rem;
 	--_ui5_table_cell_vertical_padding: 0.25rem;
@@ -10,4 +13,10 @@
 	--_ui5_table_row_alternating_hover_background: var(--sapTableRow_AlternatingHoverBackground, var(--sapList_Hover_Background));
 	--_ui5_table_row_alternating_selection_background: var(--sapTableRow_AlternatingSelectionBackground, var(--sapList_SelectionBackgroundColor));
 	--_ui5_table_row_alternating_selection_hover_background: var(--sapTableRow_AlternatingSelectionHoverBackground, var(--sapList_Hover_SelectionBackground));
+}
+
+@ui5-compact-size {
+	:host {
+		--_ui5_table_selection_cell_width: var(--_ui5_checkbox_compact_width_height);
+	}
 }
