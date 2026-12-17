@@ -1060,6 +1060,19 @@
 		document.getElementById("announceApiInner").addEventListener("click", announceApi);
 	</script>
 
+	<div class="demo-section" dir="rtl">
+		<h3>ComboBox with bidirectional item texts in RTL</h3>
+		<span dir="auto">Items should read "1.FSV Mainz 05" and "1.Bundesliga", not "FSV Mainz 05.1" and "Bundesliga.1":</span>
+		<br />
+		<br />
+		<ui5-combobox id="cb-bidi-rtl" placeholder="اختر النادي">
+			<ui5-cb-item text="1.FSV Mainz 05" additional-text="1.Bundesliga"></ui5-cb-item>
+			<ui5-cb-item text="1. FC Köln"></ui5-cb-item>
+			<ui5-cb-item text="الأهلي 1907"></ui5-cb-item>
+			<ui5-cb-item text="نادي الزمالك"></ui5-cb-item>
+		</ui5-combobox>
+	</div>
+
 </body>
 
 </html>

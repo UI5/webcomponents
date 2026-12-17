@@ -681,6 +681,21 @@
 		<ui5-suggestion-item text="Argentina"></ui5-suggestion-item>
 		<ui5-suggestion-item text="Brazil"></ui5-suggestion-item>
 	</ui5-multi-input>
+
+	<div dir="rtl">
+		<h1 class="sample-container-title">MultiInput with bidirectional texts in RTL</h1>
+		<span dir="auto">Tokens and suggestions (type "1") should read "1.FSV Mainz 05", not "FSV Mainz 05.1":</span>
+		<br><br>
+		<ui5-multi-input id="mi-bidi-rtl" show-suggestions style="width: 30rem">
+			<ui5-token slot="tokens" text="1.FSV Mainz 05"></ui5-token>
+			<ui5-token slot="tokens" text="1. FC Köln"></ui5-token>
+			<ui5-token slot="tokens" text="نادي الزمالك"></ui5-token>
+			<ui5-suggestion-item text="1.FSV Mainz 05" additional-text="1.Bundesliga"></ui5-suggestion-item>
+			<ui5-suggestion-item text="1. FC Köln"></ui5-suggestion-item>
+			<ui5-suggestion-item text="الأهلي 1907"></ui5-suggestion-item>
+			<ui5-suggestion-item text="نادي الزمالك"></ui5-suggestion-item>
+		</ui5-multi-input>
+	</div>
 </body>
 
 </html>

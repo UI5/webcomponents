@@ -1292,6 +1292,19 @@
 			alert("Search icon clicked!");
 		});
 	</script>
+	<div dir="rtl">
+		<h3>Input with bidirectional suggestion texts in RTL</h3>
+		<span dir="auto">Type "1" - suggestions should read "1.FSV Mainz 05" and "1.Bundesliga", not "FSV Mainz 05.1" and "Bundesliga.1":</span>
+		<br><br>
+		<ui5-input id="input-bidi-rtl" show-suggestions placeholder="اختر النادي">
+			<ui5-suggestion-item text="1.FSV Mainz 05" additional-text="1.Bundesliga"></ui5-suggestion-item>
+			<ui5-suggestion-item text="1. FC Köln"></ui5-suggestion-item>
+			<ui5-suggestion-item text="الأهلي 1907"></ui5-suggestion-item>
+			<ui5-suggestion-item text="نادي الزمالك"></ui5-suggestion-item>
+		</ui5-input>
+	</div>
+	<br><br>
+
 </body>
 
 </html>

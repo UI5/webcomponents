@@ -4751,3 +4751,61 @@ describe("Lazy loading item selection", () => {
 			.should("have.prop", "focused", true);
 	});
 });
+
+describe("ComboBox bidirectional text", () => {
+	it("resolves the direction of the item texts from their content in RTL", () => {
+		cy.mount(
+			<div dir="rtl">
+				<ComboBox>
+					<ComboBoxItem text="1.FSV Mainz 05" additionalText="1.Bundesliga"></ComboBoxItem>
+					<ComboBoxItem text="نادي الزمالك"></ComboBoxItem>
+				</ComboBox>
+			</div>
+		);
+
+		const direction = (el: Element | null) => el && getComputedStyle(el).direction;
+
+		cy.get("[ui5-combobox]")
+			.as("combo")
+			.invoke("prop", "open", true);
+
+		cy.get("@combo")
+			.shadow()
+			.find("[ui5-responsive-popover]")
+			.should("have.prop", "open", true);
+
+		cy.get("[ui5-cb-item]")
+			.should($items => {
+				const [latin, arabic] = $items.toArray().map(item => item.shadowRoot!);
+
+				expect(direction(latin.querySelector(".ui5-li-title"))).to.equal("ltr");
+				expect(direction(latin.querySelector(".ui5-li-additional-text"))).to.equal("ltr");
+				expect(direction(arabic.querySelector(".ui5-li-title"))).to.equal("rtl");
+			});
+	});
+
+	it("resolves the direction of the highlighted item text in RTL", () => {
+		cy.mount(
+			<div dir="rtl">
+				<ComboBox>
+					<ComboBoxItem text="1.FSV Mainz 05"></ComboBoxItem>
+				</ComboBox>
+			</div>
+		);
+
+		cy.get("[ui5-combobox]")
+			.shadow()
+			.find("input")
+			.realClick();
+
+		cy.realType("1");
+
+		cy.get("[ui5-cb-item]")
+			.should($items => {
+				const title = $items[0].shadowRoot!.querySelector(".ui5-li-title")!;
+
+				expect(title.innerHTML).to.include("<b>");
+				expect(getComputedStyle(title).direction).to.equal("ltr");
+			});
+	});
+});
