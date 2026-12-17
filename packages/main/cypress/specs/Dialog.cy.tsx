@@ -12,6 +12,9 @@ import Toolbar from "../../src/Toolbar.js";
 import ToolbarButton from "../../src/ToolbarButton.js";
 import Tokenizer from "../../src/Tokenizer.js";
 import Token from "../../src/Token.js";
+import Form from "../../src/Form.js";
+import FormGroup from "../../src/FormGroup.js";
+import FormItem from "../../src/FormItem.js";
 import {
 	DIALOG_ARIA_DESCRIBEDBY_DRAGGABLE,
 	DIALOG_ARIA_DESCRIBEDBY_RESIZABLE,
@@ -151,6 +154,43 @@ describe("Initial Focus", () => {
 
 		cy.get("#opener")
 			.should("be.focused");
+	});
+
+	it("focuses the first input inside a FormGroup", () => {
+		cy.mount(
+			<Dialog id="dialogId" headerText="Form">
+				<Form>
+					<FormGroup headerText="Group">
+						<FormItem>
+							<Label slot="labelContent">Name</Label>
+							<Input id="nameInput" />
+						</FormItem>
+						<FormItem>
+							<Label slot="labelContent">City</Label>
+							<Input id="cityInput" />
+						</FormItem>
+					</FormGroup>
+				</Form>
+				<Button id="actionButton">Action</Button>
+			</Dialog>
+		);
+
+		cy.get("#dialogId").invoke("prop", "open", true);
+		cy.get<Dialog>("#dialogId").ui5DialogOpened();
+
+		cy.get("#nameInput").should("be.focused");
+
+		cy.realPress("Tab");
+		cy.get("#cityInput").should("be.focused");
+
+		cy.realPress("Tab");
+		cy.get("#actionButton").should("be.focused");
+
+		cy.realPress("Tab");
+		cy.get("#nameInput").should("be.focused");
+
+		cy.realPress(["Shift", "Tab"]);
+		cy.get("#actionButton").should("be.focused");
 	});
 });
 
