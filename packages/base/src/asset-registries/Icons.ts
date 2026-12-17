@@ -1,4 +1,4 @@
-import getSharedResource from "../getSharedResource.js";
+import getSharedResource, { getSharedResourcesInstance } from "../getSharedResource.js";
 import { getIconCollectionByAlias } from "./util/IconCollectionsAlias.js";
 import { registerIconCollectionForTheme } from "./util/IconCollectionsByTheme.js";
 import getEffectiveIconCollection from "./util/getIconCollectionByTheme.js";
@@ -44,6 +44,35 @@ type UnsafeIconData = IconDatabase & {
 const loaders = new Map<string, IconLoader>();
 const registry = getSharedResource<Map<string, IconData | UnsafeIconData>>("SVGIcons.registry", new Map());
 const iconCollectionPromises = getSharedResource<Map<string, Promise<CollectionData| Array<CollectionData>>>>("SVGIcons.promises", new Map());
+
+// Reverse map from internal versioned collection names to public canonical names.
+const versionedToCanonical: Record<string, string> = {
+	"SAP-icons-v4": "SAP-icons",
+	"SAP-icons-v5": "SAP-icons",
+	"tnt-v2": "SAP-TNT-Icons",
+	"tnt-v3": "SAP-TNT-Icons",
+	"business-suite-v1": "SAP-Business-Suite-Icons",
+	"business-suite-v2": "SAP-Business-Suite-Icons",
+};
+
+// Attach a diagnostic method on the shared-resources element so external tools (e.g. scanners)
+// can retrieve all registered icon collections and their icons without importing this module.
+// Built-in SAP collections are returned under their canonical public name (e.g. "SAP-icons",
+// "SAP-TNT-Icons", "SAP-Business-Suite-Icons"). Unknown collections are returned as-is and can
+// be treated as custom.
+// Usage: document.querySelector('meta[name="ui5-shared-resources"]').getRegisteredIconCollections()
+const sharedEl = getSharedResourcesInstance() as Record<string, unknown> | null;
+if (sharedEl && !sharedEl.getRegisteredIconCollections) {
+	sharedEl.getRegisteredIconCollections = (): RegisteredIconCollections => {
+		const result: RegisteredIconCollections = {};
+		for (const key of registry.keys()) {
+			const [internalCollection, name] = key.split("/");
+			const collection = versionedToCanonical[internalCollection] ?? internalCollection;
+			(result[collection] ??= []).push(name);
+		}
+		return result;
+	};
+}
 
 const ICON_NOT_FOUND = "ICON_NOT_FOUND";
 
@@ -252,8 +281,11 @@ export {
 	_getRegisteredNames,
 };
 
+type RegisteredIconCollections = Record<string, string[]>;
+
 export type {
 	IconData,
 	UnsafeIconData,
 	CollectionData,
+	RegisteredIconCollections,
 };
