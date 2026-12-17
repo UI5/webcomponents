@@ -259,12 +259,13 @@ const versionedToCanonical: Record<string, string> = {
  * @public
  */
 const getRegisteredIconCollections = (): RegisteredIconCollections => {
-	return Array.from(registry.keys()).reduce<RegisteredIconCollections>((result, key) => {
+	const sets = Array.from(registry.keys()).reduce<Record<string, Set<string>>>((result, key) => {
 		const [internalCollection, name] = key.split("/");
 		const collection = versionedToCanonical[internalCollection] ?? internalCollection;
-		(result[collection] ??= []).push(name);
+		(result[collection] ??= new Set()).add(name);
 		return result;
 	}, {});
+	return Object.fromEntries(Object.entries(sets).map(([collection, names]) => [collection, Array.from(names)]));
 };
 
 export {
