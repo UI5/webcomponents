@@ -64,13 +64,12 @@ const versionedToCanonical: Record<string, string> = {
 const sharedEl = getSharedResourcesInstance() as Record<string, unknown> | null;
 if (sharedEl && !sharedEl.getRegisteredIconCollections) {
 	sharedEl.getRegisteredIconCollections = (): RegisteredIconCollections => {
-		const result: RegisteredIconCollections = {};
-		for (const key of registry.keys()) {
+		return Array.from(registry.keys()).reduce<RegisteredIconCollections>((result, key) => {
 			const [internalCollection, name] = key.split("/");
 			const collection = versionedToCanonical[internalCollection] ?? internalCollection;
 			(result[collection] ??= []).push(name);
-		}
-		return result;
+			return result;
+		}, {});
 	};
 }
 
