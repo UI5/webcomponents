@@ -2296,7 +2296,12 @@ describe("Keyboard interaction when pressing Ctrl + Alt + F8 for navigation", ()
 			.should("have.class", "ui5-valuestatemessage-popover");
 
 		cy.get("@popover")
-			.should("have.attr", "open")
+			.should("have.attr", "open");
+
+		cy.get("@popover")
+			.shadow()
+			.find(".ui5-popup-root")
+			.should("not.have.attr", "role", "dialog");
 
 		cy.get("[ui5-link]")
 			.eq(0)

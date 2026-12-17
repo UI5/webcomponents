@@ -45,6 +45,7 @@ export default function ComboBoxPopoverTemplate(this: ComboBox) {
 					preventInitialFocus={true}
 					hideArrow={true}
 					tabindex={-1}
+					accessibleRole="None"
 					class="ui5-valuestatemessage-popover"
 					horizontalAlign={PopoverHorizontalAlign.Start}
 					placement="Bottom"
