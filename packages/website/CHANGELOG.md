@@ -3,6 +3,41 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [2.30.0-rc.2](https://github.com/UI5/webcomponents/compare/v2.30.0-rc.1...v2.30.0-rc.2) (2026-12-17)
+
+**Note:** Version bump only for package @ui5/webcomponents-website
+
+
+
+
+
+# [2.30.0-rc.1](https://github.com/UI5/webcomponents/compare/v2.30.0-rc.0...v2.30.0-rc.1) (2026-12-17)
+
+**Note:** Version bump only for package @ui5/webcomponents-website
+
+
+
+
+
+# [2.30.0-rc.0](https://github.com/UI5/webcomponents/compare/v2.29.0...v2.30.0-rc.0) (2026-12-13)
+
+
+### Bug Fixes
+
+* **website:** fix icon collection switcher not updating the grid ([#14305](https://github.com/UI5/webcomponents/issues/14305)) ([e5499eb](https://github.com/UI5/webcomponents/commit/e5499eb378e59ae3cc7d334ebac1f07211ef7d54))
+
+
+### Features
+
+* **ui5-input-table-suggest:** introduce new InputTableSuggest component ([#13678](https://github.com/UI5/webcomponents/issues/13678)) ([42f99b4](https://github.com/UI5/webcomponents/commit/42f99b4a8a17eeaaaf53891a9de64c98ca9b1d77))
+* **ui5-table-header-row-status:** extended row status design ([#14332](https://github.com/UI5/webcomponents/issues/14332)) ([5dcbde2](https://github.com/UI5/webcomponents/commit/5dcbde202b86e209d4b548ad63ce80764a2d2692))
+* **ui5-table-row-action:** support disabled actions ([#14299](https://github.com/UI5/webcomponents/issues/14299)) ([0b43e56](https://github.com/UI5/webcomponents/commit/0b43e5612049ba9e3b158190e1852b3f17b47de9))
+* **ui5-table-row:** add row status indicator ([#14246](https://github.com/UI5/webcomponents/issues/14246)) ([13537ee](https://github.com/UI5/webcomponents/commit/13537ee2e6609f57628c07f1ac762eb63ad3871d))
+
+
+
+
+
 # [2.29.0](https://github.com/UI5/webcomponents/compare/v2.29.0-rc.1...v2.29.0) (2026-11-18)
 
 

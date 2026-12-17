@@ -56,7 +56,8 @@ import { URLListValidator, sanitizeHTML } from "./util/HTMLSanitizer.js";
 import { registerI18nLoader } from "./asset-registries/i18n.js";
 import { registerLocaleDataLoader } from "./asset-registries/LocaleData.js";
 import { registerThemePropertiesLoader } from "./asset-registries/Themes.js";
-import { registerIconLoader } from "./asset-registries/Icons.js";
+import { registerIconLoader, getRegisteredIconCollections } from "./asset-registries/Icons.js";
+import type { RegisteredIconCollections } from "./asset-registries/Icons.js";
 
 // Boot.ts
 import { attachBoot } from "./Boot.js";
@@ -169,6 +170,7 @@ export {
 	registerLocaleDataLoader,
 	registerThemePropertiesLoader,
 	registerIconLoader,
+	getRegisteredIconCollections,
 
 	// Boot.ts
 	attachBoot,
@@ -226,3 +228,4 @@ export type JsxTemplate = () => JsxTemplateResult;
 
 export type * from "./types.d.ts";
 export type * from "./jsx-runtime.d.ts";
+export type { RegisteredIconCollections };

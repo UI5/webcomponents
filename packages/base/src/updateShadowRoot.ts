@@ -15,7 +15,7 @@ const updateShadowRoot = (element: UI5Element) => {
 		return;
 	}
 
-	shadowRoot.adoptedStyleSheets = [getComponentStyles(), ...getConstructableStyle(ctor)];
+	shadowRoot.adoptedStyleSheets = [getComponentStyles(), ...getConstructableStyle(ctor), ...element.additionalStyleSheets];
 	ctor.renderer(element, shadowRoot);
 };
 

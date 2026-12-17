@@ -457,17 +457,14 @@ class DateRangePicker extends DatePicker implements IFormInputElement {
 	 */
 	getValueFromDisplayValue(value: string): string {
 		const values = this._splitValueByDelimiter(value);
-		let firstDateString = "";
-		let lastDateString = "";
+		const firstTimestamp = this._exctractDisplayTimestamp(values[0]);
+		const lastTimestamp = this._exctractDisplayTimestamp(values[1]);
 
-		firstDateString = this._getValueStringFromTimestamp((this._exctractDisplayTimestamp(values[0]) as number) * 1000);
-		lastDateString = this._getValueStringFromTimestamp((this._exctractDisplayTimestamp(values[1]) as number) * 1000);
-
-		if (!firstDateString || !lastDateString) {
+		if (!firstTimestamp || !lastTimestamp) {
 			return value;
 		}
 
-		return `${firstDateString} ${this._effectiveDelimiter} ${lastDateString}`;
+		return this._buildValue(firstTimestamp, lastTimestamp);
 	}
 
 	/**
@@ -530,6 +527,24 @@ class DateRangePicker extends DatePicker implements IFormInputElement {
 		return this.delimiter || DEFAULT_DELIMITER;
 	}
 
+	_getIntervalValueFormat() {
+		const delimiter = ` ${this._prevDelimiter || this._effectiveDelimiter} `;
+		return this.getValueFormat({
+			interval: true,
+			singleIntervalValue: true,
+			intervalDelimiter: delimiter,
+		});
+	}
+
+	_getIntervalDisplayFormat() {
+		const delimiter = ` ${this._effectiveDelimiter} `;
+		return this.getDisplayFormat({
+			interval: true,
+			singleIntervalValue: true,
+			intervalDelimiter: delimiter,
+		});
+	}
+
 	_splitValueByDelimiter(value: string) {
 		const valuesArray: Array<string> = [];
 		const partsArray = value.split(this._prevDelimiter || this._effectiveDelimiter);
@@ -554,17 +569,8 @@ class DateRangePicker extends DatePicker implements IFormInputElement {
 			return value;
 		}
 
-		let firstDateString = "";
-		let lastDateString = "";
-
-		firstDateString = this._getValueStringFromTimestamp((this._extractFirstTimestamp(value) as number) * 1000);
-		lastDateString = this._getValueStringFromTimestamp((this._extractLastTimestamp(value) as number) * 1000);
-
-		if (!firstDateString && !lastDateString) {
-			return value;
-		}
-
-		return `${firstDateString} ${this._effectiveDelimiter} ${lastDateString}`;
+		const normalizedValue = this._buildValue(this._extractFirstTimestamp(value), this._extractLastTimestamp(value));
+		return normalizedValue || value;
 	}
 
 	/**
@@ -576,11 +582,11 @@ class DateRangePicker extends DatePicker implements IFormInputElement {
 			return undefined;
 		}
 
-		const dateStrings = this._splitValueByDelimiter(value); // at least one item guaranteed due to the checks above (non-empty and valid)
-
-		const parsedDate = this.getValueFormat().parse(dateStrings[0], true) as Date;
-
-		return parsedDate.getTime() / 1000;
+		const parsedDates = this._getIntervalValueFormat().parse(value, true) as [Date, Date | null] | null;
+		if (!parsedDates || !parsedDates[0]) {
+			return undefined;
+		}
+		return parsedDates[0].getTime() / 1000;
 	}
 
 	/**
@@ -592,15 +598,17 @@ class DateRangePicker extends DatePicker implements IFormInputElement {
 			return undefined;
 		}
 
-		let dateStrings = this._splitValueByDelimiter(value);
-		dateStrings = dateStrings.filter(str => str !== " "); // remove empty strings
-		if (dateStrings[1]) {
-			const parsedDate = this.getValueFormat().parse(dateStrings[1], true) as Date;
+		const rawDelimiter = (this._prevDelimiter || this._effectiveDelimiter).trim();
+		const spacedDelimiter = ` ${rawDelimiter} `;
+		const parsedDates = this._getIntervalValueFormat().parse(value, true) as [Date, Date | null] | null;
 
-			return parsedDate.getTime() / 1000;
+		if (!parsedDates || parsedDates[0] === null) {
+			return undefined;
 		}
 
-		return undefined;
+		// singleIntervalValue may collapse same-start-end to [date, null]; restore from spaced delimiter presence
+		const lastDate = parsedDates[1] ?? (value.includes(spacedDelimiter) ? parsedDates[0] : null);
+		return lastDate ? lastDate.getTime() / 1000 : undefined;
 	}
 
 	_exctractDisplayTimestamp(value: string) {
@@ -622,13 +630,13 @@ class DateRangePicker extends DatePicker implements IFormInputElement {
 	_buildValue(firstDateTimestamp: number | undefined, lastDateTimestamp: number | undefined): string {
 		this._prevDelimiter = this._effectiveDelimiter;
 		if (firstDateTimestamp) {
-			const firstDateString = this._getValueStringFromTimestamp(firstDateTimestamp * 1000);
-
+			const firstDate = UI5Date.getInstance(firstDateTimestamp * 1000);
+			const firstDateString = this._getIntervalValueFormat().format([firstDate, null] as Date[], true);
 			if (!lastDateTimestamp) {
 				return firstDateString;
 			}
-
-			const lastDateString = this._getValueStringFromTimestamp(lastDateTimestamp * 1000);
+			const lastDate = UI5Date.getInstance(lastDateTimestamp * 1000);
+			const lastDateString = this._getIntervalValueFormat().format([lastDate, null] as Date[], true);
 			return `${firstDateString} ${this._effectiveDelimiter} ${lastDateString}`;
 		}
 
@@ -642,13 +650,13 @@ class DateRangePicker extends DatePicker implements IFormInputElement {
 	_buildDisplayValue(firstDateTimestamp: number | undefined, lastDateTimestamp: number | undefined) {
 		this._prevDelimiter = this._effectiveDelimiter;
 		if (firstDateTimestamp) {
-			const firstDateString = this._getDisplayStringFromTimestamp(firstDateTimestamp * 1000);
-
+			const firstDate = UI5Date.getInstance(firstDateTimestamp * 1000);
+			const firstDateString = this._getIntervalDisplayFormat().format([firstDate, null] as Date[], true);
 			if (!lastDateTimestamp) {
 				return firstDateString;
 			}
-
-			const lastDateString = this._getDisplayStringFromTimestamp(lastDateTimestamp * 1000);
+			const lastDate = UI5Date.getInstance(lastDateTimestamp * 1000);
+			const lastDateString = this._getIntervalDisplayFormat().format([lastDate, null] as Date[], true);
 			return `${firstDateString} ${this._effectiveDelimiter} ${lastDateString}`;
 		}
 
@@ -660,17 +668,8 @@ class DateRangePicker extends DatePicker implements IFormInputElement {
 			return value;
 		}
 
-		let firstDateString = "";
-		let lastDateString = "";
-
-		firstDateString = this._getDisplayStringFromTimestamp((this._extractFirstTimestamp(value) as number) * 1000);
-		lastDateString = this._getDisplayStringFromTimestamp((this._extractLastTimestamp(value) as number) * 1000);
-
-		if (!firstDateString || !lastDateString) {
-			return value;
-		}
-
-		return `${firstDateString} ${this._effectiveDelimiter} ${lastDateString}`;
+		const displayValue = this._buildDisplayValue(this._extractFirstTimestamp(value), this._extractLastTimestamp(value));
+		return displayValue || value;
 	}
 
 	get displayValue() : string {

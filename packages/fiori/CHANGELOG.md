@@ -3,6 +3,44 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [2.30.0-rc.2](https://github.com/UI5/webcomponents/compare/v2.30.0-rc.1...v2.30.0-rc.2) (2026-12-17)
+
+**Note:** Version bump only for package @ui5/webcomponents-fiori
+
+
+
+
+
+# [2.30.0-rc.1](https://github.com/UI5/webcomponents/compare/v2.30.0-rc.0...v2.30.0-rc.1) (2026-12-17)
+
+**Note:** Version bump only for package @ui5/webcomponents-fiori
+
+
+
+
+
+# [2.30.0-rc.0](https://github.com/UI5/webcomponents/compare/v2.29.0...v2.30.0-rc.0) (2026-12-13)
+
+
+### Bug Fixes
+
+* **ui5-search:** search popover template has valid HTML structure ([#14321](https://github.com/UI5/webcomponents/issues/14321)) ([47951eb](https://github.com/UI5/webcomponents/commit/47951ebe1e8a6ab6bf1da584528daa7283d2a2aa))
+* **ui5-shellbar:** resolve search button ref across all search states ([#14290](https://github.com/UI5/webcomponents/issues/14290)) ([e12e584](https://github.com/UI5/webcomponents/commit/e12e584519d25a3ae8bc3ddce3409ffeab77a5de))
+* **ui5-shellbar:** translate search Cancel button ([#14314](https://github.com/UI5/webcomponents/issues/14314)) ([c0533a6](https://github.com/UI5/webcomponents/commit/c0533a615fdd1784fc6a76fa6a58da416fea1cc5)), closes [#14298](https://github.com/UI5/webcomponents/issues/14298)
+* **ui5-user-menu:** add tooltip for selected account status ([#14322](https://github.com/UI5/webcomponents/issues/14322)) ([9de1c61](https://github.com/UI5/webcomponents/commit/9de1c61a9bfd585dc26787538eeb07404a1b833e))
+* **ui5-user-menu:** correct heading levels for accessibility ([#14309](https://github.com/UI5/webcomponents/issues/14309)) ([482e6ea](https://github.com/UI5/webcomponents/commit/482e6ea2a2d14dcffd3b26c904968d8f09487712))
+* **ui5-user-settings-dialog:** improve search field and item accessibility ([#14311](https://github.com/UI5/webcomponents/issues/14311)) ([184f651](https://github.com/UI5/webcomponents/commit/184f651175a0243bb8a44a2ff50b126430b40d40))
+* **ui5-user-settings-dialog:** remove unnecessary aria-roledescription ([#14330](https://github.com/UI5/webcomponents/issues/14330)) ([db636af](https://github.com/UI5/webcomponents/commit/db636af7d8468cdc7fbf93fd52d4c5f407ec3dee))
+
+
+### Features
+
+* **ui5-shellbar:** enhance responsive behaviour for custom branding ([#14015](https://github.com/UI5/webcomponents/issues/14015)) ([1e24aff](https://github.com/UI5/webcomponents/commit/1e24aff47717a7db20ddef38681804044312ffe4))
+
+
+
+
+
 # [2.29.0](https://github.com/UI5/webcomponents/compare/v2.29.0-rc.1...v2.29.0) (2026-11-18)
 
 

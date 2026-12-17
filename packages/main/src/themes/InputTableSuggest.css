@@ -1,0 +1,88 @@
+:host([focused]:not([_row-focused]):not([_link-focused])) .ui5-input-focusable-element::after {
+	content: var(--ui5_input_focus_pseudo_element_content);
+}
+
+:host([focused]:not([opened])[_row-focused]) .ui5-input-focusable-element::after {
+	content: none;
+}
+
+:host([focused]:not([opened])[_row-focused]) {
+	border-color: var(--sapField_BorderColor);
+	background-color: var(--sapField_Background);
+}
+
+:host([value-state="Negative"][focused]:not([opened]):not([readonly])[_row-focused]) {
+	border-color: var(--_ui5_input_value_state_error_border_color);
+	background-color: var(--sapField_InvalidBackground);
+}
+
+:host([value-state="Critical"][focused]:not([opened]):not([readonly])[_row-focused]) {
+	border-color: var(--_ui5_input_value_state_warning_border_color);
+	background-color: var(--sapField_WarningBackground);
+}
+
+:host([value-state="Information"][focused]:not([opened]):not([readonly])[_row-focused]) {
+	border-color: var(--_ui5_input_value_state_information_border_color);
+	background-color: var(--sapField_InformationBackground);
+}
+
+:host(:not([value-state]):not([readonly])[focused]:not([opened])[_row-focused]:hover),
+:host([value-state="None"]:not([readonly])[focused]:not([opened])[_row-focused]:hover) {
+	border-color: var(--_ui5_input_focused_border_color);
+	background-color: var(--sapField_Hover_Background);
+	box-shadow: var(--sapField_Hover_Shadow);
+}
+
+:host([value-state="Negative"]:not([readonly])[focused]:not([opened])[_row-focused]:hover) {
+	background-color: var(--_ui5_input_value_state_error_hover_background);
+	box-shadow: var(--sapField_Hover_InvalidShadow);
+}
+
+:host([value-state="Critical"]:not([readonly])[focused]:not([opened])[_row-focused]:hover) {
+	background-color: var(--sapField_Hover_Background);
+	box-shadow: var(--sapField_Hover_WarningShadow);
+}
+
+:host([value-state="Information"]:not([readonly])[focused]:not([opened])[_row-focused]:hover) {
+	background-color: var(--sapField_Hover_Background);
+	box-shadow: var(--sapField_Hover_InformationShadow);
+}
+
+.ui5-suggestions-popover::part(content) {
+	display: flex;
+	flex-direction: column;
+}
+
+.ui5-input-table-suggest-wrapper {
+	width: 100%;
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow: auto;
+}
+
+.ui5-input-table-suggest-table {
+	width: 100%;
+}
+
+::slotted([ui5-table-row][hidden]) {
+	display: none;
+}
+
+::slotted([ui5-table-row]:last-of-type) {
+	border-bottom: none;
+}
+
+::slotted([ui5-table-row].ui5-input-table-suggest-row--focused),
+::slotted([ui5-table-row].ui5-input-table-suggest-row--selected) {
+	background-color: var(--sapList_SelectionBackgroundColor);
+	box-shadow: inset 0 calc(-1 * var(--sapList_BorderWidth)) 0 0 var(--sapList_SelectionBorderColor);
+}
+
+::slotted([ui5-table-row].ui5-input-table-suggest-row--focused) {
+	outline: var(--sapContent_FocusWidth) var(--sapContent_FocusStyle) var(--sapContent_FocusColor);
+	outline-offset: -0.25rem;
+}
+
+::slotted([ui5-table-row].ui5-input-table-suggest-row--selected:hover) {
+	background-color: var(--sapList_Hover_SelectionBackground);
+}
