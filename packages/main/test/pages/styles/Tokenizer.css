@@ -5,7 +5,8 @@
 	padding: 24px;
 	box-sizing: border-box;
 	border: 1px solid red;
-	width: 840px;
+	width: 100%;
+	max-width: 840px;
 }
 
 .col {
@@ -35,6 +36,22 @@ ui5-tokenizer#nmore-tokenizer {
 
 .tokenizer-container {
 	width: 300px;
+}
+
+.tokenizer-container-wide {
+	width: 100%;
+	max-width: 700px;
+}
+
+.tokenizer-container-resizable {
+	width: 700px;
+	min-width: 120px;
+	max-width: 100%;
+	resize: horizontal;
+	overflow: auto;
+	padding: 8px;
+	box-sizing: border-box;
+	border: 1px dashed #888;
 }
 
 .wrapper {
