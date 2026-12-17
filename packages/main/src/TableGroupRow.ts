@@ -26,6 +26,8 @@ const EMPTY_ACTIONS = [] as unknown as Slot<TableRowActionBase>;
  *
  * The `ui5-table-group-row` is placed as a direct child of `ui5-table`, alongside `ui5-table-row` elements.
  * Rows following a group row are considered part of that group until the next group row.
+ * When the first header cell is marked as a row header and the overflow mode is set to `Scroll`, the group
+ * label stays visible during horizontal scrolling on viewports at least 600px wide.
  *
  * ```html
  * <ui5-table>

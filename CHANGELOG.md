@@ -3,6 +3,44 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [2.30.0-rc.0](https://github.com/UI5/webcomponents/compare/v2.29.0...v2.30.0-rc.0) (2026-12-13)
+
+
+### Bug Fixes
+
+* **framework:** fire invalidate event correctly ([#14261](https://github.com/UI5/webcomponents/issues/14261)) ([0f10ce1](https://github.com/UI5/webcomponents/commit/0f10ce1e8c72cf834ce7ddc40f4803490c6d7b15))
+* **ui5-date-picker,ui5-time-picker:** fix readonly announcement and role description ([#14072](https://github.com/UI5/webcomponents/issues/14072)) ([9933558](https://github.com/UI5/webcomponents/commit/99335582e8db11e8b4bdb48d72b4b78854dbdc2b)), closes [#13995](https://github.com/UI5/webcomponents/issues/13995)
+* **ui5-date-picker,ui5-time-picker:** prevent opening value help in readonly via keyboard ([#14329](https://github.com/UI5/webcomponents/issues/14329)) ([e6acafc](https://github.com/UI5/webcomponents/commit/e6acafc930b33be93083520e8022bd53d4674dd5)), closes [#13995](https://github.com/UI5/webcomponents/issues/13995)
+* **ui5-file-uploader:** remove unnamed dialog role from value state popover ([#14325](https://github.com/UI5/webcomponents/issues/14325)) ([4d1c700](https://github.com/UI5/webcomponents/commit/4d1c700900c12f36ef66c8742a5e98654478ef7b))
+* **ui5-input:** expose clear icon as a button with an accessible name ([#14281](https://github.com/UI5/webcomponents/issues/14281)) ([c51bbb1](https://github.com/UI5/webcomponents/commit/c51bbb1c0121883c2fb889d1d00f28ea231dc5f4))
+* **ui5-li:** hide inner RadioButton from screen readers in single-select mode ([#14289](https://github.com/UI5/webcomponents/issues/14289)) ([30f2f73](https://github.com/UI5/webcomponents/commit/30f2f732b946a8c66e3aeaa04a5a471b7880e931)), closes [#14273](https://github.com/UI5/webcomponents/issues/14273) [#14273](https://github.com/UI5/webcomponents/issues/14273)
+* **ui5-list:** announce grouped list item counts correctly ([#14228](https://github.com/UI5/webcomponents/issues/14228)) ([3ed2e43](https://github.com/UI5/webcomponents/commit/3ed2e43ba476d5c5e2a2b159885978e42bc0fabb)), closes [#14184](https://github.com/UI5/webcomponents/issues/14184)
+* **ui5-numeric-input:** text is selected with cmd/ctrl + a ([#14333](https://github.com/UI5/webcomponents/issues/14333)) ([801923e](https://github.com/UI5/webcomponents/commit/801923e03f6bda21beb121bf650dc50a99d14641))
+* **ui5-panel:** allow accessibleRole=None to suppress landmark role ([#14313](https://github.com/UI5/webcomponents/issues/14313)) ([c6dd173](https://github.com/UI5/webcomponents/commit/c6dd173293a395c067b2e45b80ac6a8b50511277))
+* **ui5-search:** search popover template has valid HTML structure ([#14321](https://github.com/UI5/webcomponents/issues/14321)) ([47951eb](https://github.com/UI5/webcomponents/commit/47951ebe1e8a6ab6bf1da584528daa7283d2a2aa))
+* **ui5-shellbar:** resolve search button ref across all search states ([#14290](https://github.com/UI5/webcomponents/issues/14290)) ([e12e584](https://github.com/UI5/webcomponents/commit/e12e584519d25a3ae8bc3ddce3409ffeab77a5de))
+* **ui5-shellbar:** translate search Cancel button ([#14314](https://github.com/UI5/webcomponents/issues/14314)) ([c0533a6](https://github.com/UI5/webcomponents/commit/c0533a615fdd1784fc6a76fa6a58da416fea1cc5)), closes [#14298](https://github.com/UI5/webcomponents/issues/14298)
+* **ui5-user-menu:** add tooltip for selected account status ([#14322](https://github.com/UI5/webcomponents/issues/14322)) ([9de1c61](https://github.com/UI5/webcomponents/commit/9de1c61a9bfd585dc26787538eeb07404a1b833e))
+* **ui5-user-menu:** correct heading levels for accessibility ([#14309](https://github.com/UI5/webcomponents/issues/14309)) ([482e6ea](https://github.com/UI5/webcomponents/commit/482e6ea2a2d14dcffd3b26c904968d8f09487712))
+* **ui5-user-settings-dialog:** improve search field and item accessibility ([#14311](https://github.com/UI5/webcomponents/issues/14311)) ([184f651](https://github.com/UI5/webcomponents/commit/184f651175a0243bb8a44a2ff50b126430b40d40))
+* **ui5-user-settings-dialog:** remove unnecessary aria-roledescription ([#14330](https://github.com/UI5/webcomponents/issues/14330)) ([db636af](https://github.com/UI5/webcomponents/commit/db636af7d8468cdc7fbf93fd52d4c5f407ec3dee))
+* **UI5Element:** make focus() synchronous when the shadow DOM is ready ([#14118](https://github.com/UI5/webcomponents/issues/14118)) ([255298f](https://github.com/UI5/webcomponents/commit/255298f5404d9c6d08bb9b9fd5a79b033f5baf71))
+* **website:** fix icon collection switcher not updating the grid ([#14305](https://github.com/UI5/webcomponents/issues/14305)) ([e5499eb](https://github.com/UI5/webcomponents/commit/e5499eb378e59ae3cc7d334ebac1f07211ef7d54))
+
+
+### Features
+
+* **ui5-input-table-suggest:** introduce new InputTableSuggest component ([#13678](https://github.com/UI5/webcomponents/issues/13678)) ([42f99b4](https://github.com/UI5/webcomponents/commit/42f99b4a8a17eeaaaf53891a9de64c98ca9b1d77))
+* **ui5-shellbar:** enhance responsive behaviour for custom branding ([#14015](https://github.com/UI5/webcomponents/issues/14015)) ([1e24aff](https://github.com/UI5/webcomponents/commit/1e24aff47717a7db20ddef38681804044312ffe4))
+* **ui5-table-header-row-status:** extended row status design ([#14332](https://github.com/UI5/webcomponents/issues/14332)) ([5dcbde2](https://github.com/UI5/webcomponents/commit/5dcbde202b86e209d4b548ad63ce80764a2d2692))
+* **ui5-table-row-action:** support disabled actions ([#14299](https://github.com/UI5/webcomponents/issues/14299)) ([0b43e56](https://github.com/UI5/webcomponents/commit/0b43e5612049ba9e3b158190e1852b3f17b47de9))
+* **ui5-table-row:** add row status indicator ([#14246](https://github.com/UI5/webcomponents/issues/14246)) ([13537ee](https://github.com/UI5/webcomponents/commit/13537ee2e6609f57628c07f1ac762eb63ad3871d))
+* **ui5-time-picker, ui5-datetime-picker:** switch to inputs view at high zoom ([#14282](https://github.com/UI5/webcomponents/issues/14282)) ([1219750](https://github.com/UI5/webcomponents/commit/12197500b23c10b9d5a70fc1a057ddaec44376e6))
+
+
+
+
+
 # [2.29.0](https://github.com/UI5/webcomponents/compare/v2.29.0-rc.1...v2.29.0) (2026-11-18)
 
 

@@ -1,0 +1,105 @@
+<!-- playground-fold -->
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sample</title>
+    <style>
+        /*
+            Cap the popover at 4 product-switch rows. The cap lives on the popover's
+            content part, which is the single scroll container, so no nested scrollbar
+            can appear. 32.5rem is the height of 4 standard rows (4 * 7.5rem item +
+            margins, plus the product-switch's own 2 * 1.25rem padding). Raise it if the
+            product items wrap to multiple lines.
+        */
+        #productswitch-popover::part(content) {
+            padding: 0;
+            max-height: 32.5rem;
+        }
+
+        /* The branded product logos are slotted as images; size them to the item's icon box. */
+        #productswitch-popover ui5-product-switch-item img {
+            width: 3rem;
+            height: 3rem;
+            box-sizing: border-box;
+        }
+    </style>
+</head>
+
+<body style="background-color: var(--sapBackgroundColor); height: 700px;">
+    <!-- playground-fold-end -->
+
+    <ui5-shellbar id="shellbar" secondary-title="home" show-product-switch>
+        <ui5-shellbar-branding slot="branding">
+            Corporate Portal
+            <img src="../assets/images/sap-logo-svg.svg" alt="SAP Logo" slot="logo" />
+        </ui5-shellbar-branding>
+		<ui5-toggle-button icon="sap-icon://da" design="Transparent" slot="assistant"></ui5-toggle-button>
+    </ui5-shellbar>
+    <ui5-popover id="productswitch-popover" placement="Bottom">
+        <ui5-product-switch>
+            <ui5-product-switch-item title-text="SAP Start" target-src="about:blank" target="_blank">
+                <img slot="image" alt="SAP Start" src="../assets/images/SAP-Start_Horizon.svg" />
+            </ui5-product-switch-item>
+            <ui5-product-switch-item title-text="SAP Ariba" subtitle-text="Procurement" target-src="about:blank" target="_blank">
+                <img slot="image" alt="SAP Ariba" src="../assets/images/SAP-Ariba_Horizon.svg" />
+            </ui5-product-switch-item>
+            <ui5-product-switch-item title-text="Business Data Cloud" target-src="about:blank" target="_blank">
+                <img slot="image" alt="Business Data Cloud" src="../assets/images/SAP-BusinessDataCloud_Horizon.svg" />
+            </ui5-product-switch-item>
+            <ui5-product-switch-item title-text="Integration Suite" target-src="about:blank" target="_blank">
+                <img slot="image" alt="Integration Suite" src="../assets/images/SAP-IntegrationSuite_Horizon.svg" />
+            </ui5-product-switch-item>
+            <ui5-product-switch-item title-text="S/4HANA Cloud" target-src="about:blank" target="_blank">
+                <img slot="image" alt="S/4HANA Cloud" src="../assets/images/SAP-S4HANACloud_Horizon.svg" />
+            </ui5-product-switch-item>
+            <ui5-product-switch-item title-text="SuccessFactors" target-src="about:blank" target="_blank">
+                <img slot="image" alt="SuccessFactors" src="../assets/images/SAP-SuccessFactors_Horizon.svg" />
+            </ui5-product-switch-item>
+            <ui5-product-switch-item title-text="Concur" subtitle-text="Travel &amp; Expense" target-src="about:blank" target="_blank">
+                <img slot="image" alt="Concur" src="../assets/images/SAP-Concur_Horizon.svg" />
+            </ui5-product-switch-item>
+            <ui5-product-switch-item title-text="Sales Cloud" target-src="about:blank" target="_blank">
+                <img slot="image" alt="Sales Cloud" src="../assets/images/SAP-SalesCloud_Horizon.svg" />
+            </ui5-product-switch-item>
+            <ui5-product-switch-item title-text="SAP Build" target-src="about:blank" target="_blank">
+                <img slot="image" alt="SAP Build" src="../assets/images/SAP-Build_Horizon.svg" />
+            </ui5-product-switch-item>
+            <ui5-product-switch-item title-text="Analytics Cloud" target-src="about:blank" target="_blank">
+                <img slot="image" alt="Analytics Cloud" src="../assets/images/SAP-AnalyticsCloud_Horizon.svg" />
+            </ui5-product-switch-item>
+            <ui5-product-switch-item title-text="HANA Cloud" target-src="about:blank" target="_blank">
+                <img slot="image" alt="HANA Cloud" src="../assets/images/SAP-HANACloud_Horizon.svg" />
+            </ui5-product-switch-item>
+            <ui5-product-switch-item title-text="Fieldglass" target-src="about:blank" target="_blank">
+                <img slot="image" alt="Fieldglass" src="../assets/images/SAP-Fieldglass_Horizon.svg" />
+            </ui5-product-switch-item>
+            <ui5-product-switch-item title-text="Commerce Cloud" target-src="about:blank" target="_blank">
+                <img slot="image" alt="Commerce Cloud" src="../assets/images/SAP-CommerceCloud_Horizon.svg" />
+            </ui5-product-switch-item>
+            <ui5-product-switch-item title-text="Service Cloud" target-src="about:blank" target="_blank">
+                <img slot="image" alt="Service Cloud" src="../assets/images/SAP-ServiceCloud_Horizon.svg" />
+            </ui5-product-switch-item>
+            <ui5-product-switch-item title-text="Datasphere" target-src="about:blank" target="_blank">
+                <img slot="image" alt="Datasphere" src="../assets/images/SAP-Datasphere_Horizon.svg" />
+            </ui5-product-switch-item>
+            <ui5-product-switch-item title-text="Signavio" target-src="about:blank" target="_blank">
+                <img slot="image" alt="Signavio" src="../assets/images/SAP-Signavio_Horizon.svg" />
+            </ui5-product-switch-item>
+            <ui5-product-switch-item title-text="SAP Finance" target-src="about:blank" target="_blank">
+                <img slot="image" alt="SAP Finance" src="../assets/images/SAP-Finance_Horizon.svg" />
+            </ui5-product-switch-item>
+            <ui5-product-switch-item title-text="Supply Chain" target-src="about:blank" target="_blank">
+                <img slot="image" alt="Supply Chain" src="../assets/images/SAP-SupplyChain_Horizon.svg" />
+            </ui5-product-switch-item>
+        </ui5-product-switch>
+
+    </ui5-popover>
+    <!-- playground-fold -->
+    <script type="module" src="main.js"></script>
+</body>
+
+</html>
+<!-- playground-fold-end -->

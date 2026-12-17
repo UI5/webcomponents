@@ -50,7 +50,7 @@ class TableRow extends TableRowBase<TableCell, TableRowStatus> {
 		"default": true,
 		individualSlots: true,
 		invalidateOnChildChange: {
-			properties: ["merged", "_popin", "_popinHidden"],
+			properties: ["merged", "_popin", "_popinHidden", "rowHeader"],
 			slots: false,
 		},
 	})

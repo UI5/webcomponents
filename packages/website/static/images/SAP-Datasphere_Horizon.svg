@@ -1,0 +1,43 @@
+<svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="SAP_PLI_Datasphere_Horizon_0226_01" clip-path="url(#clip0_6087_37)">
+<g id="datasphere">
+<g id="vectors">
+<path id="Vector" d="M5.13362 22.4721C1.94817 13.8822 2.37626 5.80326 6.08888 4.42613C8.17015 3.65469 10.8409 5.15395 13.3484 8.13315C12.9807 8.13876 12.6249 8.20357 12.2859 8.32881C8.66928 9.67104 8.2524 17.5425 11.3562 25.9111C12.8586 29.9615 14.9112 33.3844 17.0386 35.6881C13.344 36.3031 8.15582 30.622 5.13362 22.4727V22.4721Z" fill="url(#paint0_linear_6087_37)"/>
+<path id="Vector_2" d="M30.6372 8.17304C39.6577 9.77511 46.4081 14.2349 45.7151 18.1338C45.3269 20.3191 42.6817 21.8639 38.8426 22.5176C39.0239 22.1979 39.1479 21.8583 39.2115 21.5025C39.8857 17.7039 33.3079 13.3594 24.5205 11.7984C20.267 11.0432 16.2758 11.08 13.2125 11.7479C14.5529 8.2503 22.0791 6.65259 30.6366 8.17304H30.6372Z" fill="url(#paint1_linear_6087_37)"/>
+<path id="Vector_3" d="M30.0545 37.416C24.1017 44.3795 16.8353 47.9383 13.8256 45.3653C12.1382 43.9228 12.1481 40.8601 13.5296 37.2191C13.7134 37.5375 13.9428 37.8167 14.2176 38.0516C17.1506 40.5579 24.2294 37.0901 30.0289 30.3061C32.8361 27.0222 34.8271 23.5632 35.8035 20.5833C38.139 23.5114 35.7019 30.809 30.0539 37.416H30.0545Z" fill="url(#paint2_linear_6087_37)"/>
+<path id="Vector_4" d="M20.8535 14.8985C23.4034 13.4665 28.9698 15.1085 34.1985 19.0236C40.1201 23.4572 43.3673 29.1271 41.4505 31.6869C40.2585 33.2784 37.3509 33.2921 33.8982 32.0091C36.3857 27.7724 32.5503 22.9276 26.1065 18.1026C24.3549 16.791 22.5677 15.716 20.8529 14.8985H20.8535Z" fill="url(#paint3_linear_6087_37)"/>
+<path id="Vector_5" d="M29.2159 25.5728C29.1579 28.4965 24.9212 32.4628 18.8961 34.9864C12.0728 37.8435 5.53991 37.7694 4.30424 34.8201C3.53654 32.9862 4.99841 30.4725 7.85423 28.1463C10.0769 32.3543 16.3662 31.5873 23.7909 28.4778C25.8092 27.6329 27.6418 26.6371 29.2159 25.5728Z" fill="url(#paint4_linear_6087_37)"/>
+<path id="Vector_6" d="M15.8869 27.5039C13.3608 26.0302 11.9587 20.3989 12.6872 13.9071C13.5122 6.55601 16.7575 0.884873 19.9354 1.24193C21.9114 1.46439 23.3951 3.9644 24.0369 7.59103C19.1235 7.59103 16.8877 13.3519 15.9898 21.3511C15.7455 23.5258 15.7231 25.6114 15.8869 27.5039Z" fill="url(#paint5_linear_6087_37)"/>
+</g>
+</g>
+</g>
+<defs>
+<linearGradient id="paint0_linear_6087_37" x1="4.3293" y1="9.39643" x2="19.3531" y2="13.5793" gradientUnits="userSpaceOnUse">
+<stop stop-color="#4DB1FF"/>
+<stop offset="1" stop-color="#1B90FF"/>
+</linearGradient>
+<linearGradient id="paint1_linear_6087_37" x1="34.1846" y1="12.1623" x2="43.4232" y2="21.2619" gradientUnits="userSpaceOnUse">
+<stop stop-color="#0057D2"/>
+<stop offset="1" stop-color="#1B90FF"/>
+</linearGradient>
+<linearGradient id="paint2_linear_6087_37" x1="36.8111" y1="41.5125" x2="33.2731" y2="21.8788" gradientUnits="userSpaceOnUse">
+<stop stop-color="#0057D2"/>
+<stop offset="1" stop-color="#002A86"/>
+</linearGradient>
+<linearGradient id="paint3_linear_6087_37" x1="32.2104" y1="23.231" x2="40.708" y2="31.1643" gradientUnits="userSpaceOnUse">
+<stop stop-color="#0057D2"/>
+<stop offset="1" stop-color="#1B90FF"/>
+</linearGradient>
+<linearGradient id="paint4_linear_6087_37" x1="40.9777" y1="40.4494" x2="43.0656" y2="26.63" gradientUnits="userSpaceOnUse">
+<stop stop-color="#0057D2"/>
+<stop offset="1" stop-color="#002A86"/>
+</linearGradient>
+<linearGradient id="paint5_linear_6087_37" x1="11.5548" y1="8.29972" x2="21.3803" y2="10.9407" gradientUnits="userSpaceOnUse">
+<stop stop-color="#4DB1FF"/>
+<stop offset="1" stop-color="#1B90FF"/>
+</linearGradient>
+<clipPath id="clip0_6087_37">
+<rect width="48" height="48" fill="white"/>
+</clipPath>
+</defs>
+</svg>
