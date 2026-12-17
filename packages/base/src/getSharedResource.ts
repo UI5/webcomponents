@@ -43,5 +43,4 @@ const getSharedResource = <T>(namespace: string, initialValue: T): T => {
 	return current as T;
 };
 
-export { getSharedResourcesInstance };
 export default getSharedResource;
