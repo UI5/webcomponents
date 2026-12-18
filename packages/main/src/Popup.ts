@@ -229,6 +229,15 @@ abstract class Popup extends UI5Element {
 	isTopModalPopup = false;
 
 	/**
+	 * Suppresses the focus-trap sentinels, keeping the popup out of sequential
+	 * focus navigation. For non-interactive popups such as the tooltip.
+	 * @private
+	 * @default false
+	 */
+	@property({ type: Boolean, noAttribute: true })
+	preventFocusTrap = false;
+
+	/**
 	 * Defines the content of the Popup.
 	 * @public
 	 */

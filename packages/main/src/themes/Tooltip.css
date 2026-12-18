@@ -1,0 +1,44 @@
+/* Host is a manual popover (see Tooltip.ts): display:none when closed, no footprint. */
+:host {
+	border: 0;
+	padding: 0;
+	margin: 0;
+}
+
+/* Tooltip look; relies on Popover-private vars that recolor bubble and arrow. */
+.ui5-tooltip-popover {
+	--_ui5_popover_background: var(--sapIndicationColor_9_Background);
+	--_ui5_popover_box_shadow: var(--sapContent_Lite_Shadow);
+	min-width: unset;
+	min-height: 1.5rem;
+	/* 17rem (openui5), or the viewport when narrower. */
+	max-width: min(17rem, calc(100vw - 2rem));
+	border-radius: 0.25rem;
+}
+
+.ui5-tooltip-popover::part(content) {
+	/* With the 14px line-height, a single line fills the 1.5rem min-height. */
+	padding: 5px 0.5rem;
+	/* Clip instead of scrolling; the text truncates itself. */
+	overflow: hidden;
+}
+
+.ui5-tooltip-text {
+	/* Clamp to the lines that fit (--_ui5_tooltip_text_lines, set by the component). */
+	max-height: calc(100vh - 2rem);
+	overflow: hidden;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: var(--_ui5_tooltip_text_lines, none);
+	line-clamp: var(--_ui5_tooltip_text_lines, none);
+	color: var(--sapContent_ContrastTextColor);
+	font-family: var(--sapFontFamily);
+	font-size: var(--sapFontSmallSize);
+	font-weight: normal;
+	/* 14px centers the 12px glyph in the 24px line. */
+	line-height: 0.875rem;
+	text-align: start;
+	overflow-wrap: break-word;
+	user-select: text;
+	-webkit-user-select: text;
+}
