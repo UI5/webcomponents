@@ -90,6 +90,32 @@ describe("Popover visual", () => {
 		cy.screenshot();
 	});
 
+	it("with distance", () => {
+		cy.mount(
+			<>
+				<Button id="opener" style={{ marginTop: "100px", marginLeft: "100px" }}>Open</Button>
+				<Popover opener="opener" headerText="Distance" placement="Bottom" distance={12} open={true}>
+					<div style={{ padding: "1rem" }}>12px away from the opener</div>
+				</Popover>
+			</>
+		);
+		cy.get("[ui5-popover]").ui5PopoverOpened();
+		cy.screenshot();
+	});
+
+	it("with distance and hide-arrow", () => {
+		cy.mount(
+			<>
+				<Button id="opener" style={{ marginTop: "100px", marginLeft: "100px" }}>Open</Button>
+				<Popover opener="opener" headerText="Distance, No Arrow" placement="Bottom" distance={12} hideArrow open={true}>
+					<div style={{ padding: "1rem" }}>12px away from the opener</div>
+				</Popover>
+			</>
+		);
+		cy.get("[ui5-popover]").ui5PopoverOpened();
+		cy.screenshot();
+	});
+
 	it("resizable popover", () => {
 		cy.mount(
 			<>

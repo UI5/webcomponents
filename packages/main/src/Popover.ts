@@ -178,6 +178,21 @@ class Popover extends Popup {
 	allowTargetOverlap = false;
 
 	/**
+	 * Defines an additional distance, in pixels, between the component and its opener.
+	 *
+	 * **Note:** Negative values are treated as `0`.
+	 *
+	 * ```html
+	 * <ui5-popover opener="btn" distance="4"></ui5-popover>
+	 * ```
+	 * @default 0
+	 * @public
+	 * @since 2.31.0
+	 */
+	@property({ type: Number })
+	distance = 0;
+
+	/**
 	 * Determines whether the component is resizable.
 	 * **Note:** This property is effective only on desktop devices.
 	 * @default false
@@ -685,44 +700,44 @@ class Popover extends Popup {
 			}
 		}
 
-		const arrowOffset = this.hideArrow ? 0 : ARROW_SIZE;
+		const openerOffset = this._openerOffset;
 
 		// calc popover positions
 		switch (actualPlacement) {
 		case PopoverActualPlacement.Top:
 			left = this.getVerticalLeft(targetRect, popoverSize);
-			top = Math.max(targetRect.top - popoverSize.height - arrowOffset, 0);
+			top = Math.max(targetRect.top - popoverSize.height - openerOffset, 0);
 
 			if (!allowTargetOverlap) {
-				maxHeight = targetRect.top - arrowOffset;
+				maxHeight = targetRect.top - openerOffset;
 			}
 			break;
 		case PopoverActualPlacement.Bottom:
 			left = this.getVerticalLeft(targetRect, popoverSize);
-			top = targetRect.bottom + arrowOffset;
+			top = targetRect.bottom + openerOffset;
 
 			if (allowTargetOverlap) {
 				top = Math.max(Math.min(top, clientHeight - popoverSize.height), 0);
 			} else {
-				maxHeight = clientHeight - targetRect.bottom - arrowOffset;
+				maxHeight = clientHeight - targetRect.bottom - openerOffset;
 			}
 			break;
 		case PopoverActualPlacement.Left:
-			left = Math.max(targetRect.left - popoverSize.width - arrowOffset, 0);
+			left = Math.max(targetRect.left - popoverSize.width - openerOffset, 0);
 			top = this.getHorizontalTop(targetRect, popoverSize);
 
 			if (!allowTargetOverlap) {
-				maxWidth = targetRect.left - arrowOffset;
+				maxWidth = targetRect.left - openerOffset;
 			}
 			break;
 		case PopoverActualPlacement.Right:
-			left = targetRect.left + targetRect.width + arrowOffset;
+			left = targetRect.left + targetRect.width + openerOffset;
 			top = this.getHorizontalTop(targetRect, popoverSize);
 
 			if (allowTargetOverlap) {
 				left = Math.max(Math.min(left, clientWidth - popoverSize.width), 0);
 			} else {
-				maxWidth = clientWidth - targetRect.right - arrowOffset;
+				maxWidth = clientWidth - targetRect.right - openerOffset;
 			}
 			break;
 		}
@@ -766,6 +781,20 @@ class Popover extends Popup {
 			left: this._left,
 			actualPlacement,
 		};
+	}
+
+	/**
+	 * Valid (non-negative) value of the `distance` property.
+	 */
+	get _distance(): number {
+		return Number.isFinite(this.distance) ? Math.max(this.distance, 0) : 0;
+	}
+
+	/**
+	 * Space between the opener and the component's edge: arrow size + distance.
+	 */
+	get _openerOffset(): number {
+		return (this.hideArrow ? 0 : ARROW_SIZE) + this._distance;
 	}
 
 	get isVertical() : boolean {
@@ -877,9 +906,10 @@ class Popover extends Popup {
 		const clientWidth = document.documentElement.clientWidth;
 		let clientHeight = document.documentElement.clientHeight;
 		let popoverHeight = popoverSize.height;
+		const sizeWithDistance = { width: popoverSize.width + this._distance, height: popoverSize.height + this._distance };
 
 		if (this.isVertical) {
-			popoverHeight += this.hideArrow ? 0 : ARROW_SIZE;
+			popoverHeight += this._openerOffset;
 			clientHeight -= Popover.VIEWPORT_MARGIN;
 		}
 
@@ -897,13 +927,13 @@ class Popover extends Popup {
 			}
 			break;
 		case PopoverActualPlacement.Left:
-			if (targetRect.left < popoverSize.width) {
-				actualPlacement = this.fallbackPlacement(clientWidth, clientHeight, targetRect, popoverSize) || actualPlacement;
+			if (targetRect.left < sizeWithDistance.width) {
+				actualPlacement = this.fallbackPlacement(clientWidth, clientHeight, targetRect, sizeWithDistance) || actualPlacement;
 			}
 			break;
 		case PopoverActualPlacement.Right:
-			if (clientWidth - targetRect.right < popoverSize.width) {
-				actualPlacement = this.fallbackPlacement(clientWidth, clientHeight, targetRect, popoverSize) || actualPlacement;
+			if (clientWidth - targetRect.right < sizeWithDistance.width) {
+				actualPlacement = this.fallbackPlacement(clientWidth, clientHeight, targetRect, sizeWithDistance) || actualPlacement;
 			}
 			break;
 		}
