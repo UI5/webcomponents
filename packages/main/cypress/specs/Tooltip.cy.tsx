@@ -1,6 +1,11 @@
 import Tooltip from "../../src/Tooltip.js";
+import ResizeHandler from "@ui5/webcomponents-base/dist/delegate/ResizeHandler.js";
 
 describe("Tooltip", () => {
+	// Some tests change the root font size; never leak it into the next test.
+	afterEach(() => {
+		cy.document().then(doc => { doc.documentElement.style.removeProperty("font-size"); });
+	});
 	// Kept before the cy.clock tests: a fake-clock-captured render timer stalls later renderFinished() calls.
 	it("leaves no window resize listener behind when closed before the open event lands", () => {
 		// The inner popover fires `open` asynchronously; closing first must not attach a listener late.
@@ -74,6 +79,32 @@ describe("Tooltip", () => {
 		cy.get("#tt").shadow().find("[ui5-popover]").invoke("prop", "open", false);
 		cy.get("#tt").should("have.prop", "open", false);
 		cy.then(() => expect(active.size, "resize listeners after close").to.equal(0));
+	});
+
+	it("stops observing the bubble size when it closes", () => {
+		cy.mount(
+			<>
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt">Open</button>
+				<Tooltip id="tt">Hello world</Tooltip>
+			</>
+		);
+
+		const observed = new Set<HTMLElement>();
+		const register = ResizeHandler.register.bind(ResizeHandler);
+		const deregister = ResizeHandler.deregister.bind(ResizeHandler);
+		cy.stub(ResizeHandler, "register").callsFake((el: HTMLElement, cb: () => void) => {
+			el.matches("[part='content']") && observed.add(el);
+			register(el, cb);
+		});
+		cy.stub(ResizeHandler, "deregister").callsFake((el: HTMLElement, cb: () => void) => {
+			observed.delete(el);
+			deregister(el, cb);
+		});
+
+		cy.get("#tt").invoke("prop", "open", true);
+		cy.wrap(null).should(() => expect(observed.size, "bubble observed while open").to.equal(1));
+		cy.get("#tt").invoke("prop", "open", false);
+		cy.wrap(null).should(() => expect(observed.size, "bubble observed after close").to.equal(0));
 	});
 
 	it("keeps the tooltip open when a spurious mouseout fires with the pointer still over the opener", () => {
@@ -281,6 +312,22 @@ describe("Tooltip", () => {
 
 		cy.get("#tt").then($el => { $el[0].textContent = "Edited live"; });
 		cy.get("#tt").shadow().find(".ui5-tooltip-text").should("have.text", "Edited live");
+	});
+
+	it("fires no extra open event when open is set to true again", () => {
+		cy.mount(
+			<>
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt">Open</button>
+				<Tooltip id="tt">Hello world</Tooltip>
+			</>
+		);
+
+		cy.get("#tt").then($el => {
+			$el[0].addEventListener("open", cy.stub().as("open"));
+			($el[0] as Tooltip).open = true;
+			($el[0] as Tooltip).open = true;
+		});
+		cy.get("@open").should("have.been.calledOnce");
 	});
 
 	it("open=false hides the popover and open reflects state", () => {
@@ -715,36 +762,140 @@ describe("Tooltip", () => {
 		});
 	});
 
+	// Truncated text ends on a whole line that is fully visible inside the bubble (where the
+	// ellipsis is drawn), instead of being cut mid-line by the bubble's edge.
+	const expectTruncatedToWholeVisibleLines = () => {
+		cy.get("#tt").shadow().find(".ui5-tooltip-popover").should($pop => {
+			const content = $pop[0].shadowRoot!.querySelector<HTMLElement>("[part='content']")!;
+			const text = $pop[0].querySelector<HTMLElement>(".ui5-tooltip-text")!;
+			const textStyle = getComputedStyle(text);
+			const lineHeight = parseFloat(textStyle.lineHeight);
+			const contentBottom = content.getBoundingClientRect().bottom - parseFloat(getComputedStyle(content).paddingBottom);
+
+			expect(textStyle.overflow, "text clips, no scrollbar").to.equal("hidden");
+			expect(getComputedStyle(content).overflow, "content part clips, no scrollbar").to.equal("hidden");
+			expect(text.scrollHeight, "text is truncated").to.be.greaterThan(text.clientHeight + lineHeight / 2);
+			expect(text.getBoundingClientRect().bottom, "last line fully inside the bubble").to.be.at.most(contentBottom + 0.5);
+			expect(content.getBoundingClientRect().bottom, "bubble inside the viewport").to.be.at.most(window.innerHeight);
+			expect(content.getBoundingClientRect().top, "bubble inside the viewport").to.be.at.least(0);
+			const lines = text.clientHeight / lineHeight;
+			expect(Math.abs(lines - Math.round(lines)), "clamped to whole lines").to.be.lessThan(0.05);
+		});
+	};
+
 	it("truncates with an ellipsis (does not scroll) when text is too tall for the space", () => {
-		// Overlong text is clamped to the fitting number of lines and ends with an ellipsis —
-		// clipped, never scrolled.
-		const longText = "word ".repeat(400);
+		// Overlong text is clamped to the lines that fit below the opener and ends with an ellipsis.
 		cy.viewport(360, 200);
 		cy.mount(
 			<>
 				<button data-ui5-has-tooltip="tt" aria-describedby="tt">Open</button>
-				<Tooltip id="tt">{longText}</Tooltip>
+				<Tooltip id="tt">{"word ".repeat(400)}</Tooltip>
 			</>
 		);
 
 		cy.get("#tt").then($el => ($el[0] as Tooltip).open = true);
 		cy.get("#tt").shadow().find("[ui5-popover]").should("have.attr", "open");
-		// The component applies the clamp on the popover's open event; poll for it.
+		expectTruncatedToWholeVisibleLines();
+	});
+
+	it("truncates to the space above the opener for Top placement", () => {
+		cy.viewport(360, 200);
+		cy.mount(
+			<div style="position:fixed;bottom:0;left:0">
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt">Open</button>
+				<Tooltip id="tt" placement="Top">{"word ".repeat(400)}</Tooltip>
+			</div>
+		);
+
+		cy.get("#tt").then($el => ($el[0] as Tooltip).open = true);
+		cy.get("#tt").shadow().find("[ui5-popover]").should("have.attr", "open");
+		expectTruncatedToWholeVisibleLines();
+	});
+
+	it("truncates to the viewport height for End placement", () => {
+		cy.viewport(500, 200);
+		cy.mount(
+			<div style="position:fixed;top:80px;left:0">
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt">Open</button>
+				<Tooltip id="tt" placement="End">{"word ".repeat(400)}</Tooltip>
+			</div>
+		);
+
+		cy.get("#tt").then($el => ($el[0] as Tooltip).open = true);
+		cy.get("#tt").shadow().find("[ui5-popover]").should("have.attr", "open");
+		expectTruncatedToWholeVisibleLines();
+	});
+
+	it("re-truncates when the viewport shrinks while open", () => {
+		cy.viewport(360, 400);
+		cy.mount(
+			<>
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt">Open</button>
+				<Tooltip id="tt">{"word ".repeat(400)}</Tooltip>
+			</>
+		);
+
+		cy.get("#tt").then($el => ($el[0] as Tooltip).open = true);
+		expectTruncatedToWholeVisibleLines();
+		cy.viewport(360, 200);
+		expectTruncatedToWholeVisibleLines();
+	});
+
+	it("uses the larger space when reopened in a taller viewport", () => {
+		cy.viewport(360, 200);
+		cy.mount(
+			<>
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt">Open</button>
+				<Tooltip id="tt">{"word ".repeat(150)}</Tooltip>
+			</>
+		);
+
+		cy.get("#tt").then($el => ($el[0] as Tooltip).open = true);
+		expectTruncatedToWholeVisibleLines();
+		cy.get("#tt").then($el => ($el[0] as Tooltip).open = false);
+		cy.get("#tt").shadow().find("[ui5-popover]").should("not.have.attr", "open");
+		cy.viewport(360, 700);
+		cy.get("#tt").then($el => ($el[0] as Tooltip).open = true);
+		cy.get("#tt").shadow().find("[ui5-popover]").should("have.attr", "open");
+		// Let the fit settle; a stale clamp would only show after it.
+		cy.wait(300);
 		cy.get("#tt").shadow().find(".ui5-tooltip-text").should($txt => {
-			const el = $txt[0];
-			const style = getComputedStyle(el);
-			expect(style.overflow, "overflow is hidden, not scrollable").to.equal("hidden");
-			// A finite line-clamp (not "none") was applied to fit the available height.
-			const lines = style.getPropertyValue("--_ui5_tooltip_text_lines").trim();
-			expect(lines, "a finite line-clamp was applied").to.match(/^\d+$/);
-			// Content is genuinely truncated: full text is taller than the clamped box.
-			expect(el.scrollHeight, "content clipped to fewer lines than it needs").to.be.greaterThan(el.clientHeight + 2);
+			expect($txt[0].scrollHeight, "full text shown").to.be.at.most($txt[0].clientHeight + 1);
 		});
-		// The content part must not introduce a scrollbar either.
-		cy.get("#tt").shadow().find(".ui5-tooltip-popover").then($pop => {
-			const content = $pop[0].shadowRoot!.querySelector<HTMLElement>("[part='content']")!;
-			expect(getComputedStyle(content).overflow, "content part clips, no scrollbar").to.equal("hidden");
+	});
+
+	it("shows fitting text in full at a fractional line height", () => {
+		// 15px root font: 0.875rem line-height = 13.125px, so layout sizes are fractional.
+		cy.viewport(600, 600);
+		cy.document().then(doc => { doc.documentElement.style.fontSize = "15px"; });
+		cy.mount(
+			<>
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt">Open</button>
+				<Tooltip id="tt">{"word ".repeat(70)}</Tooltip>
+			</>
+		);
+
+		cy.get("#tt").then($el => ($el[0] as Tooltip).open = true);
+		cy.get("#tt").shadow().find("[ui5-popover]").should("have.attr", "open");
+		cy.wait(300);
+		cy.get("#tt").shadow().find(".ui5-tooltip-text").should($txt => {
+			expect($txt[0].clientHeight, "wraps to several lines").to.be.greaterThan(50);
+			expect($txt[0].scrollHeight, "full text shown").to.be.at.most($txt[0].clientHeight + 1);
 		});
+	});
+
+	it("truncates to whole visible lines at a fractional line height", () => {
+		cy.viewport(360, 200);
+		cy.document().then(doc => { doc.documentElement.style.fontSize = "15px"; });
+		cy.mount(
+			<>
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt">Open</button>
+				<Tooltip id="tt">{"word ".repeat(400)}</Tooltip>
+			</>
+		);
+
+		cy.get("#tt").then($el => ($el[0] as Tooltip).open = true);
+		expectTruncatedToWholeVisibleLines();
 	});
 
 	it("shows the full text (no truncation) when it fits the available space", () => {

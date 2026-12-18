@@ -3,6 +3,7 @@ import jsxRenderer from "@ui5/webcomponents-base/dist/renderer/JsxRenderer.js";
 import customElement from "@ui5/webcomponents-base/dist/decorators/customElement.js";
 import property from "@ui5/webcomponents-base/dist/decorators/property.js";
 import event from "@ui5/webcomponents-base/dist/decorators/event-strict.js";
+import ResizeHandler from "@ui5/webcomponents-base/dist/delegate/ResizeHandler.js";
 import type PopoverPlacement from "./types/PopoverPlacement.js";
 import type PopoverHorizontalAlign from "./types/PopoverHorizontalAlign.js";
 import type PopoverVerticalAlign from "./types/PopoverVerticalAlign.js";
@@ -120,9 +121,7 @@ class Tooltip extends UI5Element implements ITooltipTarget {
 	 */
 	@property({ type: Boolean })
 	set open(value: boolean) {
-		if (this._open === value) {
-			return;
-		}
+		// The @property wrapper only calls this setter when the value changes.
 		if (value && !this.textContent?.trim()) {
 			return;
 		}
@@ -133,9 +132,9 @@ class Tooltip extends UI5Element implements ITooltipTarget {
 			if (this.isConnected && !this.matches(":popover-open")) {
 				this.showPopover();
 			}
-			// Clamp once the bubble has laid out (after the popover renders). rAF is deterministic
-			// even when the popover's open event timing varies; the open handler keeps it in sync.
-			requestAnimationFrame(() => this._applyTextClamp());
+			// Fit the text once the bubble has rendered. Not tied to the popover's open event,
+			// which waits for all pending page renders.
+			requestAnimationFrame(() => this._startClampTracking());
 			this.fireDecoratorEvent("open");
 		} else {
 			if (this.isConnected && this.matches(":popover-open")) {
@@ -155,6 +154,9 @@ class Tooltip extends UI5Element implements ITooltipTarget {
 	 */
 	@property({ type: Boolean, noAttribute: true })
 	_open = false;
+
+	// Popover content part observed for re-fitting the text while open.
+	_clampObserved?: HTMLElement;
 
 	/**
 	 * Whether `node` is this tooltip (host) or sits inside its popover. Used by the
@@ -192,12 +194,7 @@ class Tooltip extends UI5Element implements ITooltipTarget {
 
 	// Recompute the line-clamp when the bubble opens, and keep it in sync while open.
 	_onPopoverOpen = (): void => {
-		// The popover's open event is async; skip if the tooltip closed meanwhile.
-		if (!this.open) {
-			return;
-		}
-		this._applyTextClamp();
-		window.addEventListener("resize", this._applyTextClamp);
+		this._startClampTracking();
 	};
 
 	// The inner popover closed itself (e.g. Escape handled there); reflect it to `open`.
@@ -206,26 +203,51 @@ class Tooltip extends UI5Element implements ITooltipTarget {
 		this.open = false;
 	};
 
-	_stopClampTracking(): void {
-		window.removeEventListener("resize", this._applyTextClamp);
+	_startClampTracking(): void {
+		// Runs async after opening; skip if the tooltip closed meanwhile.
+		if (!this.open) {
+			return;
+		}
+		this._applyTextClamp();
+		window.addEventListener("resize", this._applyTextClamp);
+		// The popover resizes when it repositions (new max-height); re-fit the text then.
+		const content = this._getPopoverContent();
+		if (content && !this._clampObserved) {
+			this._clampObserved = content;
+			ResizeHandler.register(content, this._applyTextClamp);
+		}
 	}
 
-	// Clamp the text to the number of whole lines that fit the available height, so overflow
-	// truncates with an ellipsis instead of clipping mid-line; when the text fits, no clamp is
-	// set and the full text shows.
+	_stopClampTracking(): void {
+		window.removeEventListener("resize", this._applyTextClamp);
+		if (this._clampObserved) {
+			ResizeHandler.deregister(this._clampObserved, this._applyTextClamp);
+			this._clampObserved = undefined;
+		}
+	}
+
+	_getPopoverContent(): HTMLElement | null | undefined {
+		return this.shadowRoot?.querySelector(".ui5-tooltip-popover")?.shadowRoot?.querySelector<HTMLElement>("[part='content']");
+	}
+
+	// Clamp the text to the whole lines that fit the space the bubble actually gets, so overflow
+	// ends with an ellipsis instead of being cut mid-line; no clamp when the text fits.
 	_applyTextClamp = (): void => {
 		const text = this.shadowRoot?.querySelector<HTMLElement>(".ui5-tooltip-text");
-		if (!text) {
+		const content = this._getPopoverContent();
+		if (!text || !content) {
 			return;
 		}
-		const style = getComputedStyle(text);
-		const lineHeight = parseFloat(style.lineHeight);
-		const maxHeight = parseFloat(style.maxHeight);
-		if (!Number.isFinite(lineHeight) || lineHeight <= 0 || !Number.isFinite(maxHeight)) {
-			text.style.removeProperty("--_ui5_tooltip_text_lines");
+		// Measure unclamped; set again below in the same frame, so nothing flickers.
+		text.style.removeProperty("--_ui5_tooltip_text_lines");
+		const lineHeight = parseFloat(getComputedStyle(text).lineHeight);
+		const contentStyle = getComputedStyle(content);
+		// The content part shrinks to the popover's max-height, so this is the room for the text.
+		const available = content.clientHeight - parseFloat(contentStyle.paddingTop) - parseFloat(contentStyle.paddingBottom);
+		if (!(lineHeight > 0) || text.scrollHeight <= available + 0.5) {
 			return;
 		}
-		const lines = Math.max(1, Math.floor(maxHeight / lineHeight));
+		const lines = Math.max(1, Math.floor(available / lineHeight));
 		text.style.setProperty("--_ui5_tooltip_text_lines", `${lines}`);
 	};
 
