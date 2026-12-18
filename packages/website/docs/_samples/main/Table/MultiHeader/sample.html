@@ -1,0 +1,44 @@
+<!-- playground-fold -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Table with grouped column headers</title>
+</head>
+<body style="background-color: var(--sapBackgroundColor)">
+<!-- playground-fold-end -->
+    <ui5-table accessible-name="Contacts" overflow-mode="Scroll" style="height: 18rem">
+        <ui5-table-selection-multi slot="features"></ui5-table-selection-multi>
+        <ui5-table-header-row slot="groupHeaderRow">
+            <ui5-table-header-cell colspan="2">Name</ui5-table-header-cell>
+            <ui5-table-header-cell aria-hidden="true"></ui5-table-header-cell>
+            <ui5-table-header-cell colspan="2">Activity</ui5-table-header-cell>
+        </ui5-table-header-row>
+        <ui5-table-header-row slot="headerRow" sticky>
+            <ui5-table-header-cell width="200px" popin-text="First Name (Name)">First Name</ui5-table-header-cell>
+            <ui5-table-header-cell width="200px" popin-text="Last Name (Name)">Last Name</ui5-table-header-cell>
+            <ui5-table-header-cell width="100px">Age</ui5-table-header-cell>
+            <ui5-table-header-cell width="150px" popin-text="Visits (Activity)">Visits</ui5-table-header-cell>
+            <ui5-table-header-cell width="150px" popin-text="Status (Activity)">Status</ui5-table-header-cell>
+        </ui5-table-header-row>
+        <ui5-table-row row-key="john">
+            <ui5-table-cell>John</ui5-table-cell>
+            <ui5-table-cell>Doe</ui5-table-cell>
+            <ui5-table-cell>13</ui5-table-cell>
+            <ui5-table-cell>124</ui5-table-cell>
+            <ui5-table-cell>Single</ui5-table-cell>
+        </ui5-table-row>
+        <ui5-table-row row-key="jane">
+            <ui5-table-cell>Jane</ui5-table-cell>
+            <ui5-table-cell>Smith</ui5-table-cell>
+            <ui5-table-cell>35</ui5-table-cell>
+            <ui5-table-cell>48</ui5-table-cell>
+            <ui5-table-cell>Married</ui5-table-cell>
+        </ui5-table-row>
+    </ui5-table>
+<!-- playground-fold -->
+    <script type="module" src="main.js"></script>
+</body>
+</html>
+<!-- playground-fold-end -->

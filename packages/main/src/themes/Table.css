@@ -30,11 +30,21 @@
 	}
 }
 
-#rows, #spacer {
+#header, #rows, #spacer {
 	display: grid;
 	grid-template-rows: min-content;
 	grid-template-columns: subgrid;
 	grid-column: 1 / -1;
+}
+
+#header.sticky {
+	position: sticky;
+	top: var(--ui5_grid_sticky_top, 0);
+	z-index: 3;
+}
+
+#header.popin slot[name="groupHeaderRow"] {
+	display: none;
 }
 
 #no-data-cell {

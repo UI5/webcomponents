@@ -4,6 +4,7 @@ import type Table from "./Table.js";
 import type TableRow from "./TableRow.js";
 import type TableCell from "./TableCell.js";
 import type TableHeaderRow from "./TableHeaderRow.js";
+import type TableHeaderCell from "./TableHeaderCell.js";
 import type TableGroupRow from "./TableGroupRow.js";
 import {
 	TABLE_ROW,
@@ -66,20 +67,25 @@ class TableCustomAnnouncement extends TableExtension {
 			this.i18nBundle.getText(TABLE_COLUMN_HEADER_ROW),
 		];
 
-		if (headerRow._hasSelector) {
+		if (headerRow._hasSelector && !headerRow._isGroupHeaderRow) {
 			descriptions.push(headerRow._isMultiSelect ? headerRow._selectionCellAriaDescription! : headerRow._i18nSelection);
 		}
 
-		headerRow._visibleCells.forEach(headerCell => {
+		headerRow._visibleCells.filter(headerCell => headerCell.ariaHidden !== "true").forEach(headerCell => {
 			const cellDescription = getCustomAnnouncement(headerCell, { lessDetails: true });
 			descriptions.push(cellDescription);
 		});
 
-		if (headerRow._rowActionCount > 0) {
+		if (headerRow._rowActionCount > 0 && !headerRow._isGroupHeaderRow) {
 			descriptions.push(headerRow._i18nRowActions);
 		}
 
 		applyCustomAnnouncement(headerRow, descriptions);
+	}
+
+	_handleTableHeaderCellFocusin(headerCell: TableHeaderCell) {
+		const groupHeaders = this._getGroupHeaderCells(headerCell).map(cell => getCustomAnnouncement(cell, { lessDetails: true }));
+		applyCustomAnnouncement(headerCell, [...groupHeaders, getCustomAnnouncement(headerCell)]);
 	}
 
 	_handleTableRowFocusin(row: TableRow) {
@@ -115,7 +121,7 @@ class TableCustomAnnouncement extends TableExtension {
 
 		const cells = [...row._visibleCells, ...row._popinCells];
 		cells.flatMap(cell => {
-			return cell._popin ? [cell._popinHeader!, cell._popinContent!] : [cell._headerCell!, cell];
+			return cell._popin ? [cell._popinHeader!, cell._popinContent!] : [...this._getGroupHeaderCells(cell._headerCell), cell._headerCell!, cell];
 		}).forEach(node => {
 			const nodeDescription = getCustomAnnouncement(node, { lessDetails: true });
 			descriptions.push(nodeDescription);
@@ -142,8 +148,20 @@ class TableCustomAnnouncement extends TableExtension {
 			});
 			applyCustomAnnouncement(cell, descriptions);
 		} else {
-			this._handleTableElementFocusin(cell);
+			const groups = this._getGroupHeaderCells(cell._headerCell);
+			const headers = groups.length ? [...groups, cell._headerCell!] : [];
+			applyCustomAnnouncement(cell, [...headers.map(headerCell => getCustomAnnouncement(headerCell, { lessDetails: true })), getCustomAnnouncement(cell)]);
 		}
+	}
+
+	private _getGroupHeaderCells(cell?: TableHeaderCell | null) {
+		const rows = this._table.groupHeaderRow;
+		const rowIndex = rows.indexOf(cell?.parentElement as TableHeaderRow);
+		const colIndex = Number(cell?.ariaColIndex);
+		return this._table._hasPopin ? [] : rows.slice(0, rowIndex < 0 ? rows.length : rowIndex).flatMap(row => row.cells.filter(groupCell => {
+			const start = Number(groupCell.ariaColIndex);
+			return groupCell.ariaHidden !== "true" && start <= colIndex && colIndex < start + groupCell.colspan;
+		}));
 	}
 
 	private _findGroupRow(row: TableRow): TableGroupRow | undefined {

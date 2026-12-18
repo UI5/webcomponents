@@ -181,11 +181,11 @@ class TableVirtualizer extends UI5Element implements ITableFeature {
 	}
 
 	_onScroll(): void {
-		const headerRow = this._table!.headerRow[0];
-		const headerHeight = headerRow.offsetHeight;
+		const table = this._table!;
+		const headerHeight = table._headerElement.offsetHeight;
 		let scrollTop = this._scrollContainer.scrollTop;
 		let scrollableHeight = this._scrollContainer.clientHeight;
-		if (headerRow.sticky) {
+		if (table.headerRow[0]?.sticky) {
 			scrollableHeight = Math.max(0, scrollableHeight - headerHeight);
 		} else {
 			scrollTop = Math.max(0, scrollTop - headerHeight);

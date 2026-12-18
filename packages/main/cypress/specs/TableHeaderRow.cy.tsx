@@ -29,7 +29,9 @@ describe("TableHeaderRow - Rendering", () => {
 
 describe("TableHeaderRow - Sticky", () => {
 	function check(topOffset: number, lastRow: string) {
-		cy.get("[ui5-table-header-row]")
+		cy.get("[ui5-table]")
+			.shadow()
+			.find("#header")
 			.should("have.css", "position", "sticky")
 			.should("have.css", "top", `${topOffset}px`);
 

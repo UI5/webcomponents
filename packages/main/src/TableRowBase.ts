@@ -32,6 +32,9 @@ abstract class TableRowBase<TCell extends TableCellBase = TableCellBase, TStatus
 	@property({ type: Number, noAttribute: true })
 	_rowActionCount = 0;
 
+	@property({ type: Number, noAttribute: true })
+	_headerRowCount = 1;
+
 	@property({ type: Boolean, noAttribute: true })
 	_renderNavigated = false;
 
