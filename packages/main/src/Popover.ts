@@ -188,7 +188,7 @@ class Popover extends Popup {
 	 * ```
 	 * @default 0
 	 * @public
-	 * @since 2.30.0
+	 * @since 2.31.0
 	 */
 	@property({ type: Number })
 	distance = 0;
