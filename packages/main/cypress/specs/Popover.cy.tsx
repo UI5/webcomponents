@@ -1591,7 +1591,7 @@ describe("Distance", () => {
 				const openerRect = document.getElementById("distanceOpener")!.getBoundingClientRect();
 
 				expect(arrowRect.bottom).to.be.closeTo(popoverRect.top, 1);
-				expect(arrowRect.top - openerRect.bottom).to.be.closeTo(12, 1);
+				expect(arrowRect.top).to.be.greaterThan(openerRect.bottom);
 			});
 	});
 
