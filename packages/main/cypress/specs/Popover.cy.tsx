@@ -1500,6 +1500,208 @@ describe("Placement", () => {
 	});
 });
 
+describe("Distance", () => {
+	const ARROW_SIZE = 8;
+
+	const getGap = (placement: string, popoverRect: DOMRect, openerRect: DOMRect) => {
+		switch (placement) {
+		case "Top":
+			return openerRect.top - popoverRect.bottom;
+		case "Start":
+			return openerRect.left - popoverRect.right;
+		case "End":
+			return popoverRect.left - openerRect.right;
+		default:
+			return popoverRect.top - openerRect.bottom;
+		}
+	};
+
+	const mountAndOpen = (popoverProps: Record<string, unknown>, openerStyle = "position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);", content = <div style="width: 150px; height: 60px;">Content</div>) => {
+		cy.mount(
+			<>
+				<Button id="distanceOpener" style={openerStyle}>Open</Button>
+				<Popover id="distancePopover" opener="distanceOpener" {...popoverProps}>
+					{content}
+				</Popover>
+			</>
+		);
+
+		cy.get<Popover>("[ui5-popover]").invoke("prop", "open", true);
+		cy.get("[ui5-popover]").should("be.visible");
+	};
+
+	const expectGap = (placement: string, expected: number) => {
+		cy.get("[ui5-popover]").should($popover => {
+			const popoverRect = $popover[0].getBoundingClientRect();
+			const openerRect = document.getElementById("distanceOpener")!.getBoundingClientRect();
+
+			expect(getGap(placement, popoverRect, openerRect)).to.be.closeTo(expected, 1);
+		});
+	};
+
+	it("keeps only the arrow gap by default", () => {
+		mountAndOpen({ placement: "Bottom" });
+
+		cy.get("[ui5-popover]").should("have.prop", "distance", 0);
+		expectGap("Bottom", ARROW_SIZE);
+	});
+
+	["Top", "Bottom", "Start", "End"].forEach(placement => {
+		it(`adds the distance to the arrow gap for placement=${placement}`, () => {
+			mountAndOpen({ placement, distance: 12 });
+
+			expectGap(placement, ARROW_SIZE + 12);
+		});
+	});
+
+	it("reflects the distance attribute", () => {
+		cy.mount(
+			<>
+				<Button id="distanceOpener">Open</Button>
+				<div id="host"></div>
+			</>
+		);
+
+		cy.get("#host").then($host => {
+			$host[0].innerHTML = `<ui5-popover opener="distanceOpener" placement="Bottom" distance="15"><div style="width: 150px; height: 60px;">Content</div></ui5-popover>`;
+		});
+
+		cy.get<Popover>("[ui5-popover]").should("have.prop", "distance", 15);
+		cy.get<Popover>("[ui5-popover]").invoke("prop", "open", true);
+		cy.get("[ui5-popover]").should("be.visible");
+
+		expectGap("Bottom", ARROW_SIZE + 15);
+	});
+
+	it("applies the distance when the arrow is hidden", () => {
+		mountAndOpen({ placement: "Bottom", distance: 12, hideArrow: true });
+
+		expectGap("Bottom", 12);
+	});
+
+	it("keeps the arrow attached to the popover", () => {
+		mountAndOpen({ placement: "Bottom", distance: 12 });
+
+		cy.get("[ui5-popover]")
+			.shadow()
+			.find(".ui5-popover-arrow")
+			.should($arrow => {
+				const arrowRect = $arrow[0].getBoundingClientRect();
+				const popoverRect = document.getElementById("distancePopover")!.getBoundingClientRect();
+				const openerRect = document.getElementById("distanceOpener")!.getBoundingClientRect();
+
+				expect(arrowRect.bottom).to.be.closeTo(popoverRect.top, 1);
+				expect(arrowRect.top - openerRect.bottom).to.be.closeTo(12, 1);
+			});
+	});
+
+	it("treats a negative distance as 0", () => {
+		mountAndOpen({ placement: "Bottom", distance: -20 });
+
+		expectGap("Bottom", ARROW_SIZE);
+	});
+
+	it("treats a non-numeric distance attribute as 0", () => {
+		mountAndOpen({ placement: "Bottom", distance: 12 });
+		expectGap("Bottom", ARROW_SIZE + 12);
+
+		cy.get("[ui5-popover]").invoke("attr", "distance", "abc");
+
+		expectGap("Bottom", ARROW_SIZE);
+	});
+
+	it("repositions when the distance changes while open", () => {
+		mountAndOpen({ placement: "Bottom" });
+
+		expectGap("Bottom", ARROW_SIZE);
+
+		cy.get("[ui5-popover]").invoke("prop", "distance", 20);
+		expectGap("Bottom", ARROW_SIZE + 20);
+
+		cy.get("[ui5-popover]").invoke("prop", "distance", 4);
+		expectGap("Bottom", ARROW_SIZE + 4);
+	});
+
+	it("repositions when hideArrow changes while open", () => {
+		mountAndOpen({ placement: "Bottom", distance: 10 });
+
+		expectGap("Bottom", ARROW_SIZE + 10);
+
+		cy.get("[ui5-popover]").invoke("prop", "hideArrow", true);
+		expectGap("Bottom", 10);
+	});
+
+	it("applies the new distance on reopen", () => {
+		mountAndOpen({ placement: "Bottom" });
+
+		cy.get<Popover>("[ui5-popover]").invoke("prop", "open", false);
+		cy.get("[ui5-popover]").should("not.be.visible");
+
+		cy.get("[ui5-popover]").invoke("prop", "distance", 16);
+		cy.get<Popover>("[ui5-popover]").invoke("prop", "open", true);
+		cy.get("[ui5-popover]").should("be.visible");
+
+		expectGap("Bottom", ARROW_SIZE + 16);
+	});
+
+	it("flips to Top when the distance leaves no room below", () => {
+		cy.viewport(600, 600);
+		// 600 - 10 (viewport margin) - 400 (opener bottom) = 190 free below; content is 120px high
+		const openerStyle = "position: absolute; left: 200px; top: 370px; height: 30px; box-sizing: border-box;";
+		const content = <div style="width: 150px; height: 120px;">Content</div>;
+
+		mountAndOpen({ placement: "Bottom", distance: 10 }, openerStyle, content);
+		expectGap("Bottom", ARROW_SIZE + 10);
+
+		cy.get("[ui5-popover]").invoke("prop", "distance", 60);
+		expectGap("Top", ARROW_SIZE + 60);
+	});
+
+	// places the opener so that exactly `freeSpace` px are left on the placement side
+	const placeOpenerWithFreeSpace = (side: "Start" | "End", freeSpace: number) => {
+		cy.get("[ui5-popover]").should($popover => {
+			expect($popover[0].getBoundingClientRect().width).to.be.greaterThan(0);
+		}).then($popover => {
+			const popoverWidth = $popover[0].getBoundingClientRect().width;
+			const opener = document.getElementById("distanceOpener")!;
+			const openerWidth = opener.getBoundingClientRect().width;
+			const left = side === "End"
+				? document.documentElement.clientWidth - popoverWidth - freeSpace - openerWidth
+				: popoverWidth + freeSpace;
+
+			opener.style.left = `${left}px`;
+		});
+	};
+
+	[["End", "Start"], ["Start", "End"]].forEach(([placement, fallback]) => {
+		it(`falls back from ${placement} when the distance leaves no room on the side`, () => {
+			cy.viewport(1000, 600);
+			const openerStyle = "position: absolute; left: 400px; top: 300px;";
+
+			mountAndOpen({ placement, distance: 10 }, openerStyle);
+			// free space fits the popover + 10px, but not + 60px
+			placeOpenerWithFreeSpace(placement as "Start" | "End", 30);
+			expectGap(placement, ARROW_SIZE + 10);
+
+			cy.get("[ui5-popover]").invoke("prop", "distance", 60);
+			expectGap(fallback, ARROW_SIZE + 60);
+		});
+	});
+
+	it("limits the height to the space left after the distance", () => {
+		cy.viewport(600, 600);
+		const openerStyle = "position: absolute; left: 200px; top: 100px;";
+		const content = <div style="width: 150px; height: 2000px;">Tall content</div>;
+
+		mountAndOpen({ placement: "Bottom", distance: 50 }, openerStyle, content);
+
+		expectGap("Bottom", ARROW_SIZE + 50);
+		cy.get("[ui5-popover]").should($popover => {
+			expect($popover[0].getBoundingClientRect().bottom).to.be.at.most(600 - 10 + 1);
+		});
+	});
+});
+
 describe("Alignment", () => {
 	describe("Horizontal Alignment", () => {
 		it("Center", () => {
