@@ -35,6 +35,7 @@ const {
 	TABLE_COLUMNHEADER_CLEARALL_DESCRIPTION: { defaultText: CLEAR_ALL_BUTTON },
 	TABLE_SELECTION: { defaultText: SELECTION },
 	TABLE_COLUMN_HEADER_ROW: { defaultText: COLUMN_HEADER_ROW },
+	TABLE_ROW_INDEX: { defaultText: TABLE_ROW_INDEX_TEXT },
 	TABLE_ROW_SELECTED: { defaultText: SELECTED },
 	TABLE_ROW_NAVIGATED: { defaultText: NAVIGATED },
 	TABLE_ROW_ACTIVE: { defaultText: ACTIVE },
@@ -457,6 +458,15 @@ describe("Row Custom Announcement - Less details", () => {
 		cy.focused().click();
 		cy.realPress("ArrowDown"); // nodata row focused
 		checkAnnouncement("");
+	});
+
+	it("should announce row header content and row position when focusing a row", () => {
+		cy.get("@row1").find("ui5-table-cell").first()
+			.invoke("prop", "rowHeader", true)
+			.should("have.attr", "role", "rowheader");
+
+		cy.get("@row1").realClick();
+		checkAnnouncement(`R1C1 . ${TABLE_ROW_INDEX_TEXT.replace("{0}", "2").replace("{1}", "2")}`, false, "equal");
 	});
 
 	it("should announce table header row", () => {
