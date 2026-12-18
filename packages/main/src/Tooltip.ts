@@ -1,7 +1,9 @@
 import UI5Element from "@ui5/webcomponents-base/dist/UI5Element.js";
+import type { DefaultSlot } from "@ui5/webcomponents-base/dist/UI5Element.js";
 import jsxRenderer from "@ui5/webcomponents-base/dist/renderer/JsxRenderer.js";
 import customElement from "@ui5/webcomponents-base/dist/decorators/customElement.js";
 import property from "@ui5/webcomponents-base/dist/decorators/property.js";
+import slot from "@ui5/webcomponents-base/dist/decorators/slot-strict.js";
 import event from "@ui5/webcomponents-base/dist/decorators/event-strict.js";
 import ResizeHandler from "@ui5/webcomponents-base/dist/delegate/ResizeHandler.js";
 import type PopoverPlacement from "./types/PopoverPlacement.js";
@@ -154,6 +156,15 @@ class Tooltip extends UI5Element implements ITooltipTarget {
 	 */
 	@property({ type: Boolean, noAttribute: true })
 	_open = false;
+
+	/**
+	 * Defines the text of the tooltip.
+	 *
+	 * **Note:** Only the text is shown; HTML elements in the slot are rendered as their plain text.
+	 * @public
+	 */
+	@slot({ type: Node, "default": true })
+	text!: DefaultSlot<Node>;
 
 	// Popover content part observed for re-fitting the text while open.
 	_clampObserved?: HTMLElement;

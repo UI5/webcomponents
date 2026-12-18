@@ -309,9 +309,42 @@ describe("Tooltip", () => {
 
 		cy.get("#tt").then($el => ($el[0] as Tooltip).open = true);
 		cy.get("#tt").shadow().find(".ui5-tooltip-text").should("have.text", "Initial");
+		// Edit after the bubble has settled, so no pending render picks it up by chance.
+		cy.wait(300);
 
 		cy.get("#tt").then($el => { $el[0].textContent = "Edited live"; });
 		cy.get("#tt").shadow().find(".ui5-tooltip-text").should("have.text", "Edited live");
+	});
+
+	it("reflects edits inside nested elements of its text", () => {
+		cy.mount(
+			<>
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt">Open</button>
+				<Tooltip id="tt">Save <span id="inner">draft</span></Tooltip>
+			</>
+		);
+
+		cy.get("#tt").then($el => ($el[0] as Tooltip).open = true);
+		cy.get("#tt").shadow().find(".ui5-tooltip-text").should("have.text", "Save draft");
+		cy.wait(300);
+
+		cy.get("#inner").then($inner => { $inner[0].firstChild!.nodeValue = "document"; });
+		cy.get("#tt").shadow().find(".ui5-tooltip-text").should("have.text", "Save document");
+	});
+
+	it("renders HTML in its text as plain text", () => {
+		cy.mount(
+			<>
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt">Open</button>
+				<Tooltip id="tt"><b>Bold</b> and <i>italic</i></Tooltip>
+			</>
+		);
+
+		cy.get("#tt").then($el => ($el[0] as Tooltip).open = true);
+		cy.get("#tt").shadow().find(".ui5-tooltip-text").should($txt => {
+			expect($txt.text()).to.equal("Bold and italic");
+			expect($txt[0].children.length, "no markup rendered").to.equal(0);
+		});
 	});
 
 	it("fires no extra open event when open is set to true again", () => {
@@ -841,6 +874,40 @@ describe("Tooltip", () => {
 		expectTruncatedToWholeVisibleLines();
 	});
 
+	it("re-truncates when the text grows while open", () => {
+		cy.viewport(360, 200);
+		cy.mount(
+			<>
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt">Open</button>
+				<Tooltip id="tt">Short</Tooltip>
+			</>
+		);
+
+		cy.get("#tt").then($el => ($el[0] as Tooltip).open = true);
+		cy.get("#tt").shadow().find("[ui5-popover]").should("have.attr", "open");
+		cy.wait(300);
+		cy.get("#tt").then($el => { $el[0].textContent = "word ".repeat(400); });
+		expectTruncatedToWholeVisibleLines();
+	});
+
+	it("shows the full text again when it shrinks to fit while open", () => {
+		cy.viewport(360, 200);
+		cy.mount(
+			<>
+				<button data-ui5-has-tooltip="tt" aria-describedby="tt">Open</button>
+				<Tooltip id="tt">{"word ".repeat(400)}</Tooltip>
+			</>
+		);
+
+		cy.get("#tt").then($el => ($el[0] as Tooltip).open = true);
+		expectTruncatedToWholeVisibleLines();
+		cy.get("#tt").then($el => { $el[0].textContent = "Now a short text that wraps onto a few lines of the bubble."; });
+		cy.get("#tt").shadow().find(".ui5-tooltip-text").should($txt => {
+			expect($txt.text()).to.contain("Now a short text");
+			expect($txt[0].scrollHeight, "full text shown").to.be.at.most($txt[0].clientHeight + 1);
+		});
+	});
+
 	it("uses the larger space when reopened in a taller viewport", () => {
 		cy.viewport(360, 200);
 		cy.mount(
@@ -1052,6 +1119,8 @@ describe("Tooltip", () => {
 				'<span data-ui5-has-tooltip="t-sh" aria-describedby="t-sh">Deep</span>'
 				+ '<ui5-tooltip id="t-sh">Nested tooltip</ui5-tooltip>';
 		});
+		// Wait until the tooltip is rendered (and so registered with the delegation).
+		cy.get("#shadow-host").shadow().find("#t-sh").shadow().find(".ui5-tooltip-popover").should("exist");
 
 		cy.get("#shadow-host").then($host => {
 			const root = $host[0].shadowRoot!;
