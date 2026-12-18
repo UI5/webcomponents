@@ -12,8 +12,6 @@
  * stops theming.
  */
 .ui5-tooltip-popover {
-	/* Interactive so the pointer can rest on the bubble to hover/select its text. */
-	pointer-events: auto;
 	--_ui5_popover_background: var(--sapIndicationColor_9_Background);
 	--_ui5_popover_box_shadow: var(--sapContent_Lite_Shadow);
 	min-width: unset;
