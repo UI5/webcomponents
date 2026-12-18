@@ -4,24 +4,17 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>Tooltip test page</title>
-	<!-- Register all theme parameters under @ui5/webcomponents (dist has the JSON bundles the
-	     src json-imports lack) so themes can be switched at runtime. -->
+	<script src="%VITE_BUNDLE_PATH%" type="module"></script>
 	<script type="module">
-		import "@ui5/webcomponents/dist/Assets.js";
-		import "@ui5/webcomponents/dist/SegmentedButton.js";
-		import "@ui5/webcomponents/dist/SegmentedButtonItem.js";
-		import { setTheme, getTheme } from "@ui5/webcomponents-base/dist/config/Theme.js";
-		window.addEventListener("DOMContentLoaded", () => {
-			const sb = document.getElementById("theme-switch");
-			sb.querySelectorAll("[data-ui5-theme-name]").forEach(item => {
-				item.selected = item.getAttribute("data-ui5-theme-name") === getTheme();
-			});
-			sb.addEventListener("selection-change", e => {
-				setTheme(e.detail.selectedItems[0].getAttribute("data-ui5-theme-name"));
-			});
+		const { getTheme, setTheme } = window["sap-ui-webcomponents-bundle"].configuration;
+		const sb = document.getElementById("theme-switch");
+		sb.querySelectorAll("[data-ui5-theme-name]").forEach(item => {
+			item.selected = item.getAttribute("data-ui5-theme-name") === getTheme();
+		});
+		sb.addEventListener("ui5-selection-change", e => {
+			setTheme(e.detail.selectedItems[0].getAttribute("data-ui5-theme-name"));
 		});
 	</script>
-	<script type="module" src="../../src/Tooltip.ts"></script>
 	<style>
 		/* Page chrome uses SAP theming parameters so switching theme gives a real
 		   light / dark / HC page. The tooltip INVOKERS stay plain (square) HTML. */
