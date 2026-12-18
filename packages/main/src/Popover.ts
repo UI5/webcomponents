@@ -179,7 +179,6 @@ class Popover extends Popup {
 
 	/**
 	 * Defines an additional distance, in pixels, between the component and its opener.
-	 * The arrow (if shown) stays attached to the component.
 	 *
 	 * **Note:** Negative values are treated as `0`.
 	 *
