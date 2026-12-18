@@ -1,98 +1,295 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
 	<meta charset="utf-8">
-
-	<title>Table (in development)</title>
-	<meta name="viewport"
-		content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-	<meta charset="utf-8">
-
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Table Virtualizer</title>
 	<script src="%VITE_BUNDLE_PATH%" type="module"></script>
-
 	<style>
+		html, body {
+			margin: 0;
+			height: 100%;
+		}
+
+		body {
+			display: flex;
+			flex-direction: column;
+			height: 100dvh;
+			background-color: var(--sapBackgroundColor);
+			font-family: var(--sapFontFamily);
+		}
+
+		.toolbar {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 0.5rem 1rem;
+			padding: 0.5rem 1rem;
+		}
+
+		main {
+			flex: 1;
+			min-height: 0;
+			padding: 0 1rem 1rem;
+		}
+
+		#table {
+			height: 100%;
+		}
+
+		.sub,
+		.details {
+			color: var(--sapContent_LabelColor);
+			font-size: var(--sapFontSmallSize);
+		}
+
+		.details {
+			margin-top: 0.25rem;
+		}
+
+		.order {
+			font-weight: bold;
+		}
+
+		.chip {
+			display: inline-block;
+			margin: 0 0.25rem 0.25rem 0;
+			padding: 0 0.5rem;
+			border-radius: 0.75rem;
+			background: var(--sapNeutralBackground);
+			font-size: var(--sapFontSmallSize);
+			line-height: 1.375rem;
+		}
 	</style>
 </head>
 
-<body style="background-color: var(--sapBackgroundColor)" class="ui5-content-density-compact">
-    <div class="section">
-		<ui5-table id="table" loading-delay="100" style="height: 150px;">
-			<ui5-table-virtualizer id="virtualizer" slot="features" row-count="1000" row-height="32"></ui5-table-virtualizer>
-			<ui5-table-selection slot="features"></ui5-table-selection>
-			<ui5-table-header-row slot="headerRow" sticky>
-				<ui5-table-header-cell width="300px">Product Name</ui5-table-header-cell>
-				<ui5-table-header-cell>Dimensions</ui5-table-header-cell>
-				<ui5-table-header-cell>Weight</ui5-table-header-cell>
-				<ui5-table-header-cell horizontal-align="Right">Price</ui5-table-header-cell>
-			</ui5-table-header-row>
-		</ui5-table>
-		<template id="rowTemplate">
-			<ui5-table-row position="-1" row-key="-1">
-				<ui5-table-cell data="name"></ui5-table-cell>
-				<ui5-table-cell data="height"></ui5-table-cell>
-				<ui5-table-cell data="weight"></ui5-table-cell>
-				<ui5-table-cell data="price"></ui5-table-cell>
-			</ui5-table-row>
-		</template>
+<body>
+	<div class="toolbar">
+		<ui5-label for="row-count">Rows</ui5-label>
+		<ui5-select id="row-count">
+			<ui5-option value="1000">1,000</ui5-option>
+			<ui5-option value="10000" selected>10,000</ui5-option>
+			<ui5-option value="100000">100,000</ui5-option>
+			<ui5-option value="1000000">1,000,000</ui5-option>
+		</ui5-select>
+		<ui5-label for="delay">Server delay</ui5-label>
+		<ui5-select id="delay">
+			<ui5-option value="0" selected>None</ui5-option>
+			<ui5-option value="300">300 ms</ui5-option>
+			<ui5-option value="1500">1,500 ms</ui5-option>
+		</ui5-select>
+		<ui5-checkbox id="popin" text="Pop-in"></ui5-checkbox>
+		<ui5-checkbox id="grouping" text="Grouping"></ui5-checkbox>
+		<ui5-checkbox id="alternate" text="Alternate row colors"></ui5-checkbox>
+		<ui5-input id="index" type="Number" value="5000" accessible-name="Row index" style="width: 7rem"></ui5-input>
+		<ui5-button id="scroll">Scroll to row</ui5-button>
+		<ui5-button id="reset">Reset</ui5-button>
 	</div>
 
-	<script>
+	<main>
+		<ui5-table id="table" accessible-name="Sales orders" overflow-mode="Scroll">
+			<ui5-table-virtualizer id="virtualizer" slot="features" row-count="10000" row-height="64"></ui5-table-virtualizer>
+			<ui5-table-selection-multi slot="features"></ui5-table-selection-multi>
+			<ui5-table-header-row slot="headerRow" sticky>
+				<ui5-table-header-cell width="8rem" importance="3" popin-text="Order">Order</ui5-table-header-cell>
+				<ui5-table-header-cell width="11rem" importance="1" popin-text="Customer">Customer</ui5-table-header-cell>
+				<ui5-table-header-cell min-width="16rem" importance="2" popin-text="Description">Description</ui5-table-header-cell>
+				<ui5-table-header-cell width="11rem" popin-text="Tags">Tags</ui5-table-header-cell>
+				<ui5-table-header-cell width="8rem" importance="2" popin-text="Status">Status</ui5-table-header-cell>
+				<ui5-table-header-cell width="9rem" importance="1" horizontal-align="End" popin-text="Amount">Amount</ui5-table-header-cell>
+				<ui5-table-header-cell width="6rem" popin-text="Details">Details</ui5-table-header-cell>
+			</ui5-table-header-row>
+		</ui5-table>
+	</main>
 
-		class ProductStore {
-			constructor() {
-				this.products = [];
-			}
+	<template id="row-template">
+		<ui5-table-row>
+			<ui5-table-cell><div><div class="order" data-order></div><div class="sub" data-date></div></div></ui5-table-cell>
+			<ui5-table-cell><div><div data-customer></div><div class="sub" data-contact></div></div></ui5-table-cell>
+			<ui5-table-cell>
+				<div>
+					<span data-description></span>
+					<div class="details" data-details hidden>Delivery to the regional warehouse. The customer will be notified once the order has been shipped.</div>
+				</div>
+			</ui5-table-cell>
+			<ui5-table-cell><div data-tags></div></ui5-table-cell>
+			<ui5-table-cell><ui5-tag data-status hide-state-icon></ui5-tag></ui5-table-cell>
+			<ui5-table-cell><div><span class="order" data-amount></span> <span class="sub">EUR</span></div></ui5-table-cell>
+			<ui5-table-cell><ui5-button design="Transparent" data-toggle></ui5-button></ui5-table-cell>
+		</ui5-table-row>
+	</template>
 
-			async fetchProducts(first, last) {
-				const products = [];
-				for (let i = first; i < last; i++) {
-					this.products[i] ??= await this.fetchProduct(i);
-					products.push(this.products[i]);
-				}
-				return products;
-			}
+	<script type="module">
+		const table = document.getElementById("table");
+		const virtualizer = document.getElementById("virtualizer");
+		const template = document.getElementById("row-template");
+		const $ = id => document.getElementById(id);
 
-			async fetchProduct(index) {
-				return new Promise(resolve => {
-					setTimeout(() => {
-						resolve({
-							key: `P${index}`,
-							name: `Product ${index}`,
-							height: `${(Math.random() * 100).toFixed(0)} cm`,
-							weight: `${(Math.random() * 100).toFixed(1)} KG`,
-							price: `${(Math.random() * 1000).toFixed(2)} EUR`
-						});
-					}, Math.random() * 10); // Simulate network delay
-				});
+		// one group row followed by 19 orders, every row count option is a multiple of it
+		const GROUP_SIZE = 20;
+		const PAGE_SIZE = 100;
+		const SENTENCES = [
+			"Office supplies for the regional sales team, including paper, envelopes and printer cartridges.",
+			"Please deliver the order to the reception of building B during regular working hours.",
+			"The customer asked to combine this order with the next monthly delivery to reduce shipping costs.",
+			"Two of the packages contain fragile goods and must be transported upright.",
+			"The invoice is sent separately once all items have been delivered and checked.",
+		];
+		const STATUSES = [["Delivered", "Positive"], ["Pending", "Critical"], ["In process", "Information"], ["Cancelled", "Negative"]];
+		const CUSTOMERS = ["Acme Logistics", "Blue Ridge Foods", "Contoso Retail", "Delta Components", "Evergreen Pharma", "Fabrikam Industries", "Globex Energy", "Northwind Traders"];
+		const CONTACTS = ["A. Fischer", "B. Okafor · Lyon", "C. Rossi", "D. Kowalski · Gdansk", "E. Nakamura · Osaka", "F. Dubois"];
+		const TAGS = ["Priority", "Export", "Fragile", "Express", "Temperature controlled", "Key account", "Backorder"];
+		const amount = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2 });
+		const date = new Intl.DateTimeFormat("en-CA", { timeZone: "UTC" });
+
+		let grouping = false;
+		let serverDelay = 0;
+		let range = { first: 0, last: 0 };
+		const loadedPages = new Set();
+		const requestedPages = new Set();
+		const expanded = new Set();
+		const rows = []; // row elements, reused for other positions
+
+		const isGroupRow = index => grouping && index % GROUP_SIZE === 0;
+		const orderIndex = index => (grouping ? index - Math.floor(index / GROUP_SIZE) - 1 : index);
+		const isLoaded = order => !serverDelay || loadedPages.has(Math.floor(order / PAGE_SIZE));
+
+		function setText(element, text) {
+			if (element.textContent !== text) {
+				element.textContent = text;
 			}
 		}
 
-		const productStore = new ProductStore();
-		const table = document.getElementById("table");
-		const rowTemplate = document.getElementById("rowTemplate");
-		const virtualizer = document.getElementById("virtualizer");
-
-		virtualizer.addEventListener("range-change", async (e) => {
-			const { first, last } = e.detail;
-			const products = await productStore.fetchProducts(first, last);
-			for (let i = first; i < last; i++) {
-				const rowIndex = i - first;
-				const product = products[rowIndex];
-				const row = table.rows[rowIndex] || table.appendChild(rowTemplate.content.firstElementChild.cloneNode(true));
-				row.setAttribute("position", i);
-				row.setAttribute("row-key", product.key);
-				row.querySelectorAll("[data]").forEach(el => {
-					el.textContent = product[el.getAttribute("data")];
-				});
+		function setTags(element, tags) {
+			const key = tags.join("|");
+			if (element.dataset.key !== key) {
+				element.dataset.key = key;
+				element.replaceChildren(...tags.map(tag => Object.assign(document.createElement("span"), { className: "chip", textContent: tag })));
 			}
-			for (let i = last; i < table.rows.length; i++) {
-				table.rows[i].remove();
+		}
+
+		// simulates a server that delivers the orders in pages
+		function loadOrders(first, last) {
+			if (!serverDelay) {
+				return;
+			}
+			for (let page = Math.floor(Math.max(0, orderIndex(first)) / PAGE_SIZE); page <= Math.floor(orderIndex(Math.max(first, last - 1)) / PAGE_SIZE); page++) {
+				if (!requestedPages.has(page)) {
+					requestedPages.add(page);
+					setTimeout(() => {
+						loadedPages.add(page);
+						render();
+					}, serverDelay);
+				}
+			}
+		}
+
+		function createRow(group) {
+			return group ? document.createElement("ui5-table-group-row") : template.content.firstElementChild.cloneNode(true);
+		}
+
+		function bindRow(row, index) {
+			row.position = index;
+			if (isGroupRow(index)) {
+				setText(row, `Week ${index / GROUP_SIZE + 1}`);
+				return;
+			}
+
+			const order = orderIndex(index);
+			row.rowKey = `SO-${100000 + order}`;
+			row.loading = !isLoaded(order);
+			if (row.loading) {
+				return;
+			}
+
+			const [statusText, statusDesign] = STATUSES[order % STATUSES.length];
+			setText(row.querySelector("[data-order]"), row.rowKey);
+			setText(row.querySelector("[data-date]"), date.format(Date.UTC(2026, 0, 1 + order % 330)));
+			setText(row.querySelector("[data-customer]"), CUSTOMERS[order % CUSTOMERS.length]);
+			setText(row.querySelector("[data-contact]"), CONTACTS[(order * 5) % CONTACTS.length]);
+			setText(row.querySelector("[data-description]"), SENTENCES.slice(0, 1 + (order * 7) % SENTENCES.length).join(" "));
+			setTags(row.querySelector("[data-tags]"), TAGS.filter((_, i) => (order * 11 + i * 3) % 7 < (order % 5)));
+			setText(row.querySelector("[data-toggle]"), expanded.has(order) ? "Less" : "More");
+			row.querySelector("[data-details]").hidden = !expanded.has(order);
+			row.querySelector("[data-status]").design = statusDesign;
+			setText(row.querySelector("[data-status]"), statusText);
+			setText(row.querySelector("[data-amount]"), amount.format((2500 + (order * 3719) % 1000000) / 100));
+		}
+
+		// The row elements are kept in the DOM and reused, which keeps momentum scrolling smooth on touch devices.
+		// The pool only grows, so it might render some rows more than requested. With grouping, the rendered
+		// rows start at a group row, so that every element keeps its type.
+		function render() {
+			const step = grouping ? GROUP_SIZE : 1;
+			const rowCount = virtualizer.rowCount;
+			let first = Math.floor(range.first / step) * step;
+			const size = Math.min(rowCount, Math.ceil(Math.max(rows.length, range.last - first) / step) * step);
+			first = Math.max(0, Math.min(first, rowCount - size));
+
+			while (rows.length < size) {
+				rows.push(table.appendChild(createRow(isGroupRow(first + rows.length))));
+			}
+			while (rows.length > size) {
+				rows.pop().remove();
+			}
+			rows.forEach((row, slot) => bindRow(row, first + slot));
+		}
+
+		function rebuild() {
+			rows.splice(0).forEach(row => row.remove());
+			loadedPages.clear();
+			requestedPages.clear();
+			virtualizer.reset();
+		}
+
+		virtualizer.addEventListener("range-change", event => {
+			range = event.detail;
+			loadOrders(range.first, range.last);
+			render();
+		});
+
+		table.addEventListener("click", event => {
+			const toggle = event.target.closest?.("[data-toggle]");
+			if (toggle) {
+				const order = orderIndex(toggle.closest("[ui5-table-row]").position);
+				expanded.has(order) ? expanded.delete(order) : expanded.add(order);
+				render();
 			}
 		});
 
-	</script>
+		$("row-count").addEventListener("change", event => {
+			virtualizer.rowCount = Number(event.detail.selectedOption.value);
+			rebuild();
+		});
 
+		$("delay").addEventListener("change", event => {
+			serverDelay = Number(event.detail.selectedOption.value);
+			rebuild();
+		});
+
+		$("popin").addEventListener("change", event => {
+			table.overflowMode = event.target.checked ? "Popin" : "Scroll";
+		});
+
+		$("grouping").addEventListener("change", event => {
+			grouping = event.target.checked;
+			rebuild();
+		});
+
+		$("alternate").addEventListener("change", event => {
+			table.alternateRowColors = event.target.checked;
+		});
+
+		$("scroll").addEventListener("click", () => {
+			virtualizer.scrollToIndex(Number($("index").value) || 0, "Start");
+		});
+
+		$("reset").addEventListener("click", rebuild);
+
+		// the first range might have been requested before the listener was attached
+		customElements.whenDefined("ui5-table-virtualizer").then(() => virtualizer.reset());
+	</script>
 </body>
 
 </html>

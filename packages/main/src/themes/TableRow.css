@@ -6,16 +6,16 @@
 	background: var(--_ui5_table_row_alternating_background);
 }
 
-:host([position]) {
-	height: var(--_ui5_table_row-height);
-}
-
-:host(:first-of-type) > [ui5-table-cell],
-:host(:first-of-type) > ::slotted([ui5-table-cell]) {
+/* Positioned rows (with the virtualizer) are styled by their position, so that a reused row keeps its height regardless of its DOM order. */
+:host(:first-of-type:not([position])) > [ui5-table-cell],
+:host(:first-of-type:not([position])) > ::slotted([ui5-table-cell]),
+:host([position="0"]) > [ui5-table-cell],
+:host([position="0"]) > ::slotted([ui5-table-cell]) {
 	border-top: none;
 }
 
-:host(:last-of-type) {
+/* Positioned rows get the footer border from the table, as any of them can be the last rendered row. */
+:host(:last-of-type:not([position])) {
 	border-bottom: var(--sapList_BorderWidth) solid var(--sapList_TableFooterBorder);
 }
 
@@ -122,4 +122,40 @@
 
 #selection-cell ~ #popin-cell {
 	padding-inline-start: var(--_ui5_table_cell_horizontal_padding);
+}
+
+/* Loading rows are skeletons with exactly the estimated row height, so the virtualizer does not need to measure them. */
+:host([loading]) {
+	position: relative;
+	min-height: var(--_ui5_table_row_loading_height, var(--_ui5_list_item_base_height));
+
+	&::before {
+		content: "";
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		background-image: var(--_ui5_table_placeholder_lines);
+		background-size: 50% 100%, 20% 100%;
+		background-position: var(--_ui5_first_table_cell_horizontal_padding) 0;
+		background-repeat: no-repeat;
+		animation: ui5-table-placeholder 1.2s ease-in-out infinite alternate;
+	}
+
+	> [ui5-table-cell],
+	> ::slotted([ui5-table-cell]) {
+		content-visibility: hidden;
+		min-height: var(--_ui5_table_row_loading_height, var(--_ui5_list_item_base_height));
+	}
+
+	> #popin-cell {
+		display: none;
+	}
+}
+
+@keyframes ui5-table-placeholder {
+	to { opacity: 0.45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:host([loading])::before { animation: none; }
 }

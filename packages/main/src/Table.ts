@@ -490,11 +490,13 @@ class Table extends UI5Element {
 		this._renderNavigated = this.rows.some(row => row.navigated);
 		[...this.headerRow, ...this.rows].forEach(row => {
 			if (!row.isGroupRow()) {
+				const position = (row as TableRow).position;
 				row._rowActionCount = rowActionCount;
 				row._renderDummyCell = !hasFlexibleColumns;
 				row._renderNavigated = this._renderNavigated;
 				row._renderStatus = this._renderStatus;
-				row._alternate = this.alternateRowColors && alternateIndex++ % 2 === 0;
+				// virtualized rows alternate based on their logical position, so that recycling does not flip the colors
+				row._alternate = this.alternateRowColors && (position !== undefined ? position % 2 === 0 : alternateIndex++ % 2 === 0);
 				if (headerStatus && !row.isHeaderRow()) {
 					const rowStatus = (row as TableRow)._status;
 					rowStatus && (rowStatus._design = headerStatus.design);
@@ -593,7 +595,8 @@ class Table extends UI5Element {
 	}
 
 	_onfocusin(e: FocusEvent) {
-		if (e.target === this) {
+		// the element that moves the focus without scrolling (e.g. the virtualizer) scrolls it into view itself
+		if (e.target === this || this._tableNavigation?._preventScrollIntoView) {
 			return;
 		}
 
@@ -672,7 +675,6 @@ class Table extends UI5Element {
 	}
 
 	get styles() {
-		const virtualizer = this._getVirtualizer();
 		const headerStatus = this.headerRow[0]?._status;
 		const headerStyleMap: Record<string, string> = {};
 		this.headerRow[0]?.cells.forEach(headerCell => {
@@ -681,14 +683,9 @@ class Table extends UI5Element {
 		return {
 			table: {
 				"grid-template-columns": this._gridTemplateColumns,
-				"--_ui5_table_row-height": virtualizer ? `${virtualizer.rowHeight}px` : "auto",
 				"--_ui5_table_status_width": headerStatus ? headerStatus._width : "0px",
 				"--_ui5_table_group_header_sticky": this.headerRow[0]?.cells[0]?.rowHeader ? "var(--_ui5_table_row_header_sticky)" : " ",
 				...headerStyleMap,
-			},
-			spacer: {
-				"transform": virtualizer?._getTransform(),
-				"will-change": virtualizer && "transform",
 			},
 		};
 	}
@@ -776,7 +773,9 @@ class Table extends UI5Element {
 	}
 
 	get _ariaRowCount() {
-		return this._getVirtualizer()?.rowCount || this.rows.length + 1;
+		// the header row is the first row, so the last of the virtualized rows has the index `rowCount + 1`
+		const virtualizer = this._getVirtualizer();
+		return (virtualizer ? virtualizer.rowCount : this.rows.length) + 1;
 	}
 
 	get _ariaColCount() {
