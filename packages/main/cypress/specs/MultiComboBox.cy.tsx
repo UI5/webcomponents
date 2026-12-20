@@ -3013,6 +3013,46 @@ describe("MultiComboBox RTL/LTR Arrow Navigation", () => {
 	});
 });
 
+describe("MultiComboBox bidirectional text", () => {
+	it("resolves the direction of the item and token texts from their content in RTL", () => {
+		cy.mount(
+			<div dir="rtl">
+				<MultiComboBox>
+					<MultiComboBoxItem selected text="1.FSV Mainz 05" additionalText="1.Bundesliga"></MultiComboBoxItem>
+					<MultiComboBoxItem selected text="نادي الزمالك"></MultiComboBoxItem>
+				</MultiComboBox>
+			</div>
+		);
+
+		const direction = (el: Element | null) => el && getComputedStyle(el).direction;
+
+		cy.get("[ui5-multi-combobox]")
+			.as("mcb")
+			.shadow()
+			.find("[ui5-token]")
+			.should($tokens => {
+				const texts = $tokens.toArray().map(token => token.shadowRoot!.querySelector(".ui5-token--text"));
+				expect(texts.map(direction)).to.deep.equal(["ltr", "rtl"]);
+			});
+
+		cy.get("@mcb").invoke("prop", "open", true);
+
+		cy.get("@mcb")
+			.shadow()
+			.find("[ui5-responsive-popover]")
+			.should("have.prop", "open", true);
+
+		cy.get("[ui5-mcb-item]")
+			.should($items => {
+				const [latin, arabic] = $items.toArray().map(item => item.shadowRoot!);
+
+				expect(direction(latin.querySelector(".ui5-li-title"))).to.equal("ltr");
+				expect(direction(latin.querySelector(".ui5-li-additional-text"))).to.equal("ltr");
+				expect(direction(arabic.querySelector(".ui5-li-title"))).to.equal("rtl");
+			});
+	});
+});
+
 describe("Accessibility", () => {
 	it("should announce the associated label when MultiComboBox is focused", () => {
 		const label = "MultiComboBox aria-label";
