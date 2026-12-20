@@ -87,6 +87,24 @@ class SliderScale extends UI5Element {
 	showTickmarks = false;
 
 	/**
+	 * When labels collapse to the minimum and maximum values, also keep the current
+	 * value's label visible.
+	 * @default false
+	 * @private
+	 */
+	@property({ type: Boolean })
+	showCurrentLabelOnOverflow = false;
+
+	/**
+	 * When set, the scale has two handles (range mode), so both the start and the end
+	 * value labels are treated as current and kept visible on overflow.
+	 * @default false
+	 * @private
+	 */
+	@property({ type: Boolean })
+	startValueCurrent = false;
+
+	/**
 	 * Defines the orientation of the scale.
 	 * @default "Horizontal"
 	 * @private
@@ -196,8 +214,19 @@ class SliderScale extends UI5Element {
 	@property({ type: Boolean })
 	_hiddenTickmarks = false;
 
+	// Reactive so a resize that keeps _labelsOverlapping unchanged still re-renders and
+	// re-evaluates the current-vs-min/max collision against the new width.
+	@property({ type: Number })
+	_containerSize = 0;
+
 	_resizeHandler: ResizeObserverCallback;
-	_notResized = true;
+	// Widest rendered label, and the summed width of the full label set. Measured from the
+	// DOM so overlap math reflects the real label text. Cached so the values survive once
+	// labels collapse and are no longer all in the DOM.
+	_maxLabelWidth = 0;
+	_allLabelsWidth = 0;
+	// Becomes true once the labels have been measured at least once.
+	_labelsMeasured = false;
 
 	/**
 	 * Defines the component items.
@@ -217,6 +246,12 @@ class SliderScale extends UI5Element {
 		return 8;
 	}
 
+	// Parts the scale forwards out of its shadow root, shared by Slider and RangeSlider so
+	// both expose the same scale and tickmark-label parts.
+	static get EXPORT_PARTS() {
+		return "inner: scale-inner, progress: progress-bar, tickmark-label, current-tickmark-label, min-max-tickmark-label";
+	}
+
 	constructor() {
 		super();
 		this._resizeHandler = this._handleResize.bind(this);
@@ -231,7 +266,10 @@ class SliderScale extends UI5Element {
 	}
 
 	onAfterRendering() {
-		if (this._notResized) {
+		// The first render always shows every label (overlap defaults to false), so the
+		// labels are in the DOM and can be measured here. Once measured, overlap is driven
+		// by the real widths; later resizes are handled by the ResizeHandler.
+		if (!this._labelsMeasured) {
 			this._handleResize();
 		}
 	}
@@ -247,12 +285,11 @@ class SliderScale extends UI5Element {
 			return;
 		}
 
-		// Mark resizing to avoid unnecessary calls to that function after rendering
-		this._notResized = false;
-
 		const containerSize = this.orientation === SliderScaleOrientation.Horizontal
 			? this.getBoundingClientRect().width
 			: this.getBoundingClientRect().height;
+
+		this._containerSize = containerSize;
 
 		const tickmarksCount = this._tickmarksCount;
 
@@ -267,12 +304,45 @@ class SliderScale extends UI5Element {
 		// Check if labels should be hidden due to insufficient space or overlapping
 		if (this.labelInterval <= 0 || this._hiddenTickmarks) {
 			this._labelsOverlapping = true;
+			return;
+		}
+
+		const visibleLabelCount = Math.floor(tickmarksCount / this.labelInterval) + 1;
+		this._measureLabels(visibleLabelCount);
+
+		if (this._labelsMeasured) {
+			this._labelsOverlapping = containerSize < this._allLabelsWidth;
 		} else {
-			// Calculate if labels would overlap based on their estimated width
-			const visibleLabelCount = Math.ceil((tickmarksCount - 1) / this.labelInterval) + 1;
-			const estimatedLabelWidth = 32; // Estimated width in pixels for a label (2rem = ~32px)
-			const requiredWidth = visibleLabelCount * estimatedLabelWidth;
-			this._labelsOverlapping = containerSize < requiredWidth;
+			// Not measured yet: keep every label visible so they are present in the DOM and
+			// can be measured on the next rendering pass.
+			this._labelsOverlapping = false;
+		}
+	}
+
+	/**
+	 * Measures the rendered tickmark labels and caches their total and widest width. Only
+	 * refreshes the cache while the full set of labels is in the DOM, so the values stay
+	 * meaningful after labels collapse down to the min/max/current subset.
+	 * @private
+	 */
+	_measureLabels(visibleLabelCount: number) {
+		const labels = this.shadowRoot?.querySelectorAll(".ui5-slider-scale-tickmark-label");
+		if (!labels || labels.length !== visibleLabelCount) {
+			return;
+		}
+
+		let sum = 0;
+		let max = 0;
+		labels.forEach(label => {
+			const width = Math.ceil(label.getBoundingClientRect().width);
+			sum += width;
+			max = Math.max(max, width);
+		});
+
+		if (sum > 0) {
+			this._allLabelsWidth = sum;
+			this._maxLabelWidth = max;
+			this._labelsMeasured = true;
 		}
 	}
 
@@ -385,9 +455,25 @@ class SliderScale extends UI5Element {
 			return [];
 		}
 
+		// Pixel offset of each current value's label along the track, used to decide when a
+		// current value's label would overlap the first (min) or last (max) label. In range
+		// mode both handles count as current, so either one can push out a min/max label.
+		const range = (this.max - this.min) || 1;
+		const offsetPx = (value: number) => Math.min(Math.max((value - this.min) / range, 0), 1) * this._containerSize;
+		const currentOffsets = [offsetPx(this.endValue)];
+		if (this.startValueCurrent) {
+			currentOffsets.push(offsetPx(this.startValue));
+		}
+		const currentOverlapsFirst = this.showCurrentLabelOnOverflow && currentOffsets.some(offset => offset < this._maxLabelWidth);
+		const currentOverlapsLast = this.showCurrentLabelOnOverflow && currentOffsets.some(offset => (this._containerSize - offset) < this._maxLabelWidth);
+
 		return allTickmarks.map((tm, index) => {
 			const value = tm.value;
-			const isFirstOrLast = index === 0 || index === allTickmarks.length - 1;
+			const isFirst = index === 0;
+			const isLast = index === allTickmarks.length - 1;
+			const isFirstOrLast = isFirst || isLast;
+			const isCurrent = value.toFixed(formatLabelPrecision) === this.endValue.toFixed(formatLabelPrecision)
+				|| (this.startValueCurrent && value.toFixed(formatLabelPrecision) === this.startValue.toFixed(formatLabelPrecision));
 			const position = ((value - this.min) / (this.max - this.min)) * 100;
 
 			// Determine if this tickmark should be visible
@@ -402,14 +488,28 @@ class SliderScale extends UI5Element {
 					showLabel = true;
 				}
 			} else if (shouldShowTickmark && this._labelsOverlapping && this.labelInterval > 0) {
-				// When labels overlap, only show first and last
-				showLabel = isFirstOrLast;
+				if (this.showCurrentLabelOnOverflow) {
+					// Keep the current value's label visible. The min and max labels are a pair: if
+					// the current value's label would overlap either of them, both are hidden.
+					if (isCurrent) {
+						showLabel = true;
+					} else if (isFirst) {
+						showLabel = !currentOverlapsFirst && !currentOverlapsLast;
+					} else if (isLast) {
+						showLabel = !currentOverlapsLast && !currentOverlapsFirst;
+					}
+				} else {
+					// When labels overlap, keep only the first and last labels.
+					showLabel = isFirstOrLast;
+				}
 			}
 
 			return {
 				value,
 				label: tm.label || value.toFixed(formatLabelPrecision),
 				isInRange: value >= this.startValue && value <= this.endValue,
+				isCurrent,
+				isMinMax: isFirstOrLast,
 				position,
 				showLabel,
 				visible: shouldShowTickmark,
