@@ -23,6 +23,7 @@ export default function TextAreaPopoverTemplate(this: TextArea) {
 				preventFocusRestore={true}
 				hideArrow={true}
 				preventInitialFocus={true}
+				accessibleRole="None"
 				class="ui5-valuestatemessage-popover"
 				style={{ "max-width": `${this._width!}px` }}
 				placement="Bottom"
