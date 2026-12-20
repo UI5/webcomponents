@@ -194,6 +194,15 @@ class SearchItem extends ListItemBase {
 	}
 
 	/**
+	 * The actions and the delete button are reached with F2,
+	 * so Tab from the item itself moves the focus out of the list.
+	 * @override
+	 */
+	shouldForwardTabAfter() {
+		return true;
+	}
+
+	/**
 	 * Handles manual tab navigation between action items and delete button with focus looping
 	 */
 	_handleTabNavigation(e: KeyboardEvent): boolean {
