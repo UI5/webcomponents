@@ -42,6 +42,10 @@ const createAnnouncementSpans = (): AnnouncementSpans => {
 	return { polite: politeSpan, assertive: assertiveSpan };
 };
 
+if (!customElements.get("ui5-announcement-area")) {
+	customElements.define("ui5-announcement-area", class extends HTMLElement {});
+}
+
 attachBoot(() => {
 	if (defaultSpans) {
 		return;
