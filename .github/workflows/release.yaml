@@ -100,6 +100,10 @@ jobs:
               body: changelog,
             });
 
+      # npm >= 11.5.1 is required for OIDC trusted publishing (provenance)
+      - name: Upgrade npm
+        run: npm install -g npm@latest
+
       - name: Publish
         run: node .github/scripts/publish.mjs
 
@@ -225,6 +229,10 @@ jobs:
               prerelease: true,
             });
 
+      # npm >= 11.5.1 is required for OIDC trusted publishing (provenance)
+      - name: Upgrade npm
+        run: npm install -g npm@latest
+
       - name: Publish
         run: node .github/scripts/publish.mjs
 
@@ -325,6 +333,10 @@ jobs:
               make_latest: 'false',
             });
 
+      # npm >= 11.5.1 is required for OIDC trusted publishing (provenance)
+      - name: Upgrade npm
+        run: npm install -g npm@latest
+
       - name: Publish
         run: |
           major_minor=$(echo "${{ github.event.inputs.new_version }}" | cut -d. -f1,2)
@@ -369,6 +381,10 @@ jobs:
 
       - name: Build
         run: yarn ci:releasebuild
+
+      # npm >= 11.5.1 is required for OIDC trusted publishing (provenance)
+      - name: Upgrade npm
+        run: npm install -g npm@latest
 
       - name: Publish
         run: node .github/scripts/publish.mjs --dist-tag experimental --pre-dist-tag experimental
@@ -419,6 +435,10 @@ jobs:
 
       - name: Build
         run: yarn ci:releasebuild
+
+      # npm >= 11.5.1 is required for OIDC trusted publishing (provenance)
+      - name: Upgrade npm
+        run: npm install -g npm@latest
 
       - name: Publish
         run: node .github/scripts/publish.mjs --dist-tag "v1"
@@ -498,6 +518,10 @@ jobs:
 
       - name: Build
         run: yarn ci:releasebuild
+
+      # npm >= 11.5.1 is required for OIDC trusted publishing (provenance)
+      - name: Upgrade npm
+        run: npm install -g npm@latest
 
       - name: Publish
         run: node .github/scripts/publish.mjs
