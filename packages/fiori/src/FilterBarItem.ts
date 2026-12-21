@@ -199,8 +199,8 @@ class FilterBarItem extends UI5Element {
 	_warnedMissingKey = false;
 
 	onBeforeRendering() {
-		// Keep the CSS-facing attribute in sync with the (non-reflecting) property so a
-		// stale attribute from re-parsed/serialized HTML can't force adapt-filters layout.
+		// Keeps the CSS-facing attribute in sync with the non-reflecting property, so a stale
+		// attribute from re-parsed/serialized HTML can't force the adapt-filters layout.
 		this.toggleAttribute("_adapt-filters-item", this._adaptFiltersItem);
 
 		if (!this.filterKey && !this._warnedMissingKey) {

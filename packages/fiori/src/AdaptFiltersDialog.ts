@@ -114,13 +114,10 @@ type AdaptFiltersDialogResetEventDetail = {
 	reorderedKeys: Array<string>;
 }
 
-// A `groupName` of "default" means "no group". It doubles as the stable id of the ungrouped
-// bucket in the Groups view, so it can never clash with an explicit group's name.
+// "default" means no group; it is also the id of the ungrouped bucket, so it can't clash with a group name.
 const UNGROUPED_ID = "default";
 
-// Minimal structural shapes of the filter controls the dialog introspects.
-// Controls are matched by capability (duck-typed) rather than tag name so the
-// logic works regardless of which concrete web component is slotted.
+// Filter controls are matched by capability (duck-typed), not by tag name.
 type ControlWithValue = { value: string };
 type ControlWithChecked = { checked: boolean };
 type ControlWithTokens = { tokens: Array<{ text: string }> };
@@ -396,8 +393,7 @@ class AdaptFiltersDialog extends UI5Element {
 	@property({ noAttribute: true })
 	_removedItems: Array<FilterBarItem> = [];
 
-	// Cache invalidated in onBeforeRendering; avoids repeated linear scans of _removedKeys
-	// and _removedItems inside hot rendering getters like _filteredItems.
+	// Lazy cache; set to null whenever _removedKeys or _removedItems change.
 	_removedKeySet: Set<string> | null = null;
 
 	get _removedKeySetCurrent(): Set<string> {
@@ -461,12 +457,8 @@ class AdaptFiltersDialog extends UI5Element {
 	onBeforeRendering() {
 		this._removedKeySet = null;
 
-		// Detect external open=false (e.g. <AdaptFiltersDialog open={false}> or test setting .open).
-		// Roll back state silently and fire programmaticClose (same as close(), but open is already false).
-		// NOTE: _closingInternally is set to true here and cleared by _handleDialogBeforeClose when
-		// the inner Dialog fires before-close. If the Dialog was never rendered (e.g. the component
-		// was unmounted before it upgraded), before-close never fires and the flag stays true until
-		// the next show() call resets it. This is an acceptable edge case for an unrendered dialog.
+		// An external open=false rolls back like Cancel; _handleDialogBeforeClose clears _closingInternally.
+		// If the inner Dialog never rendered, before-close never fires and the flag stays true until the next show().
 		if (this._renderedOpen && !this.open && !this._closingInternally) {
 			this._closingInternally = true;
 			this._submitting = false;
@@ -475,9 +467,7 @@ class AdaptFiltersDialog extends UI5Element {
 			this._removedKeys = [...this._openRemovedKeysSnapshot];
 			this._removedItems = [];
 			this._sortMode = false;
-			// Only restore edit mode if the dialog was opened via show(), which sets it.
-			// A dialog opened via open=true without show() starts with _editMode=false (view mode);
-			// resetting it to true here would contradict the app's intent.
+			// Only a dialog opened via show() starts in edit mode.
 			if (this._openedViaShow) {
 				this._editMode = true;
 			}
@@ -496,9 +486,7 @@ class AdaptFiltersDialog extends UI5Element {
 			item._adaptFiltersItem = true;
 		});
 
-		// Only mark pool items when the dialog is open — pool items may be rendered
-		// in other contexts before show() is ever called and must not receive
-		// dialog-specific CSS until they are actually used by the dialog.
+		// Pool items get the dialog styling only while the dialog is open.
 		if (this.open) {
 			this.availableFilters?.forEach(item => {
 				item._adaptFiltersItem = true;
@@ -817,10 +805,9 @@ class AdaptFiltersDialog extends UI5Element {
 		this._removedKeys = this._removedKeys.filter(key => key !== filterKey);
 		this._removedKeySet = null;
 
-		// Mark as visible when added back
 		this._visibility = { ...this._visibility, [filterKey]: true };
 
-		// Promote pool items into the default slot so they appear in _effectiveItems
+		// Removing the slot moves a pool item into the default slot.
 		const pooled = this.availableFilters?.find(item => this._getFilterKey(item) === filterKey);
 		if (pooled) {
 			pooled.removeAttribute("slot");
@@ -854,15 +841,11 @@ class AdaptFiltersDialog extends UI5Element {
 	}
 
 	_handleDialogBeforeClose(e: CustomEvent) {
-		// Let internally-initiated closes (OK/Filter/Cancel buttons) pass through.
 		if (this._closingInternally) {
-			// Clear the flag here so it doesn't linger past the close sequence.
 			this._closingInternally = false;
 			return;
 		}
-		// Prevent the inner Dialog from closing natively (Escape / backdrop click).
-		// _handleCancel runs our rollback and calls _close(), which sets open=false
-		// and drives the close through the template instead.
+		// Escape / backdrop: route through Cancel instead of closing natively.
 		e.preventDefault();
 		const escapeKey = !!(e.detail?.escPressed);
 		this._handleCancel(escapeKey);
@@ -944,9 +927,7 @@ class AdaptFiltersDialog extends UI5Element {
 		this._removedItems.forEach(item => {
 			visibilityMap[this._getFilterKey(item)] = false;
 		});
-		// Only force committed-removed keys to false when the item is still absent from the
-		// active list (not re-added via app or Add Filter). If the app placed the item back in
-		// the slot, its visibility is already captured in _visibility above.
+		// A committed-removed key stays false unless the item is back in the active list.
 		const activeKeys = new Set(this._effectiveItems.map(item => this._getFilterKey(item)));
 		this._removedKeys.forEach(key => {
 			if (!activeKeys.has(key)) {
@@ -954,7 +935,7 @@ class AdaptFiltersDialog extends UI5Element {
 			}
 		});
 
-		// Include all non-removed items (visible and hidden) so hidden items retain their position
+		// Hidden items are included too, so they keep their position.
 		const reorderedKeys = orderedNonRemoved.map(item => this._getFilterKey(item));
 
 		return { selectedFilters, visibilityMap, reorderedKeys };
@@ -979,8 +960,7 @@ class AdaptFiltersDialog extends UI5Element {
 		if (this._submitting) { return; }
 		this._submitting = true;
 		this._syncControlsToFilterBar();
-		// Build payload before committing removed keys so _removedItems and _removedKeys
-		// don't overlap and cause duplicate false entries in visibilityMap.
+		// Build the payload before committing, so staged and committed removals don't overlap.
 		const payload = this._buildResultPayload();
 		this._removedItems.forEach(item => {
 			this.fireDecoratorEvent("filter-remove", { filter: item });
@@ -1032,8 +1012,7 @@ class AdaptFiltersDialog extends UI5Element {
 		this._searchValue = "";
 		this._restoreControlsFromSnapshot();
 		this._demotePromotedPoolItems();
-		// Compute selectedFilters from the open-snapshot key set so that pool items
-		// still in this.items (MutationObserver fires async) are excluded from the report.
+		// Use the open snapshot: pool items can still be in this.items (async slot update).
 		const openKeySet = new Set(this._openItemOrderSnapshot);
 		const selectedFilters = this._orderedItems().filter(item => {
 			const key = this._getFilterKey(item);
@@ -1068,8 +1047,7 @@ class AdaptFiltersDialog extends UI5Element {
 			if (!snapshot || !control) {
 				return;
 			}
-			// Replace every child (slotted and slotless, e.g. ui5-select options) to
-			// avoid leaving or duplicating the slotless ones.
+			// Clear all children (slotted and slotless), otherwise slotless ones like ui5-option get duplicated.
 			[...control.children].forEach(child => child.remove());
 			snapshot.children.forEach(child => this._appendWithBaseSlot(control, child.cloneNode(true) as Element));
 
@@ -1099,9 +1077,7 @@ class AdaptFiltersDialog extends UI5Element {
 	 * Handle Reset button
 	 */
 	_handleReset() {
-		// previousSelectedFilterKeys = what was visible at the moment Reset was pressed,
-		// but excluding session-added filters (not in the open-time snapshot) so consumers
-		// don't see them appear in "previous" and disappear from "current".
+		// Exclude session-added filters, so they don't appear only in "previous".
 		const openKeySet = new Set(this._openItemOrderSnapshot);
 		const previousSelectedFilterKeys = this._visibleKeys().filter(k => openKeySet.has(k));
 
@@ -1111,15 +1087,13 @@ class AdaptFiltersDialog extends UI5Element {
 		this._removedItems = [];
 		this._removedKeySet = null;
 		this._searchValue = "";
-		// Restore the open-time interaction state: edit on, sort off
 		this._sortMode = false;
 		this._editMode = true;
 		this._restoreControlsFromSnapshot();
 		this._demotePromotedPoolItems();
 
 		this.fireDecoratorEvent("reset", {
-			// Filter both by the open snapshot so pool items still in this.items
-			// (pending async MutationObserver) don't appear in either field.
+			// Same open-snapshot filter as previousSelectedFilterKeys.
 			selectedFilterKeys: this._visibleKeys().filter(k => openKeySet.has(k)),
 			previousSelectedFilterKeys,
 			reorderedKeys: [...this._itemOrder],
@@ -1162,7 +1136,6 @@ class AdaptFiltersDialog extends UI5Element {
 		const { source, destination } = e.detail;
 		if (!source || !destination) { return; }
 
-		// Group-header items are not draggable filter items — skip if either endpoint is one.
 		if (source.element.dataset.groupHeader || destination.element.dataset.groupHeader) { return; }
 
 		const sourceKey = source.element.getAttribute("data-key") as string;
@@ -1233,7 +1206,6 @@ class AdaptFiltersDialog extends UI5Element {
 		this._syncControlsFromFilterBar(filterBar);
 		this._openControlSnapshot = this._snapshotControls();
 
-		// Initialize expanded state for any groups not yet tracked
 		const newGroups = this._getGroupNames().filter(group => !(group in this._expandedGroups));
 		if (newGroups.length > 0) {
 			const additions: Record<string, boolean> = {};
@@ -1246,7 +1218,7 @@ class AdaptFiltersDialog extends UI5Element {
 		this._openRemovedKeysSnapshot = [...this._removedKeys];
 
 		this.open = true;
-		// Fire after open=true so a consumer calling close() inside this handler actually works.
+		// Fire after open=true, so a close() call inside a handler works.
 		this.fireDecoratorEvent("filters-dialog-open");
 	}
 
@@ -1271,8 +1243,7 @@ class AdaptFiltersDialog extends UI5Element {
 		const visibility: Record<string, boolean> = {};
 		this.items.forEach(item => {
 			const key = this._getFilterKey(item);
-			// hidden=true means excluded everywhere (including this dialog); start invisible.
-			// Committed-removed items are also not-visible.
+			// hidden and removed items start invisible.
 			visibility[key] = this._isRemovedKey(key) || item.hidden ? false : !item.hiddenInFilterBar;
 		});
 		filterBar?.querySelectorAll<FilterBarItem>(":scope > [ui5-filterbar-item]").forEach(filterBarItem => {
@@ -1308,8 +1279,7 @@ class AdaptFiltersDialog extends UI5Element {
 			if (!control) {
 				return;
 			}
-			// Slotted children (tokens, options, combobox items) are captured by cloning;
-			// value/checked are scalar props not reflected in the DOM, so snapshot them too.
+			// Slotted children are cloned; value/checked aren't in the DOM, so snapshot them separately.
 			const snapshot: ControlSnapshot = {
 				children: [...control.children].map(child => child.cloneNode(true)),
 			};
@@ -1332,16 +1302,13 @@ class AdaptFiltersDialog extends UI5Element {
 		if (!this.open) {
 			return;
 		}
-		// Roll back state silently (same as cancel but no cancel event)
 		this._visibility = { ...this._openVisibilitySnapshot };
 		this._itemOrder = [...this._openItemOrderSnapshot];
 		this._removedKeys = [...this._openRemovedKeysSnapshot];
 		this._removedItems = [];
 		this._removedKeySet = null;
 		this._sortMode = false;
-		// Mirror the onBeforeRendering rollback: only restore edit mode if opened via show().
-		// A dialog opened with open=true (not show()) starts with _editMode=false; forcing it
-		// to true here would contradict the app's intent.
+		// Same as the external-close path: only a show()-opened dialog goes back to edit mode.
 		if (this._openedViaShow) {
 			this._editMode = true;
 		}
@@ -1359,8 +1326,7 @@ class AdaptFiltersDialog extends UI5Element {
 	 * @private
 	 */
 	_close(closeTrigger: "okButtonPressed" | "filterButtonPressed" | "cancelButtonPressed" | "escPressed" | "programmaticClose") {
-		// Keep _closingInternally=true until before-close fires (async template re-render path).
-		// _handleDialogBeforeClose clears the flag when it sees it set.
+		// Stays true until before-close fires; _handleDialogBeforeClose clears it.
 		this._closingInternally = true;
 		this.open = false;
 		this._afterOpenFired = false;

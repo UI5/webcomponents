@@ -142,7 +142,6 @@ export default function AdaptFiltersDialogTemplate(this: Readonly<AdaptFiltersDi
 							))}
 						</List>
 
-						{/* Add Filter pinned below scrollable list */}
 						{addFilterRow}
 					</div>
 				</Tab>
@@ -198,13 +197,12 @@ export default function AdaptFiltersDialogTemplate(this: Readonly<AdaptFiltersDi
 							))}
 						</List>
 
-						{/* Add Filter pinned below scrollable list */}
 						{addFilterRow}
 					</div>
 				</Tab>}
 			</TabContainer>
 
-			{/* Footer — rendered inside content to avoid Dialog's border-top on the footer slot wrapper */}
+			{/* Plain div: a Bar here would add the Dialog's footer border */}
 			<div slot="footer" class="ui5-adapt-filters-footer">
 				<Button design="Emphasized" onClick={this._handleOK}>
 					{this._okButtonText}

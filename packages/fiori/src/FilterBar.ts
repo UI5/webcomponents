@@ -59,7 +59,7 @@ import FilterBarCss from "./generated/themes/FilterBar.css.js";
  *
  * The "Filters" button opens a built-in dialog (`ui5-adapt-filters-dialog`) in which users can show, hide,
  * remove, re-add and reorder filters. Set `hideAdaptFiltersDialog` to manage the filter area yourself
- * and listen to the `toggle-filters` event instead.
+ * and listen to the `filters-press` event instead.
  *
  * ### Filter item visibility
  *
@@ -460,18 +460,11 @@ class FilterBar extends UI5Element {
 
 		this._dialogOpenPending = true;
 		try {
-			// Remove previously cloned items (direct children only — :scope > prevents
-			// accidentally removing nested [ui5-filterbar-item] elements inside controls)
+			// Drop old clones (direct children only, not items nested inside controls).
 			[...dialog.querySelectorAll(":scope > [ui5-filterbar-item]")].forEach(el => el.remove());
 
-			// Clone each item (skip items with hidden=true — those are hidden everywhere).
-			// Items with hiddenInFilterBar=true are intentionally included: the dialog is exactly
-			// where users toggle their visibility. The dialog's _collectVisibility will read the
-			// item's hiddenInFilterBar state and show it as unchecked in the list.
-			// Set filter-key on each clone to match the original's effectiveKey so that
-			// clones without an explicit filterKey don't get a different auto-generated _id.
-			// cloneNode(true) copies only HTML attributes; manually copy JS-only accessor
-			// functions so custom controls keep their getValue/setValue in the dialog.
+			// Hidden items are excluded everywhere. hiddenInFilterBar items are cloned: the dialog is where users re-enable them.
+			// filter-key is pinned to effectiveKey (a clone would get a new _id); cloneNode drops the JS-only getValue/setValue.
 			this.items.filter(item => !item.hidden).forEach(item => {
 				const clone = item.cloneNode(true) as FilterBarItem;
 				clone.removeAttribute("slot");
@@ -485,18 +478,15 @@ class FilterBar extends UI5Element {
 				dialog.appendChild(clone);
 			});
 
-			// Establish a back-reference on the dialog so it can sync controls back to the bar.
-			// This is an intentional internal bridge — not a rendered property — so setting it
-			// imperatively here is correct; it must be set before show() runs _syncControlsFromFilterBar.
+			// Back-reference so the dialog can sync control values back to the bar; set before show().
 			dialog._filterBarElement = this;
 
-			// Snapshot the key order before the await so that any reactive item change
-			// during renderFinished() doesn't diverge the clone set from the keyOrder.
+			// Snapshot before the await, so item changes during rendering can't diverge from the clones.
 			const keyOrder = this.items.filter(item => !item.hidden).map(item => item.effectiveKey);
 
 			await renderFinished();
 			dialog.show(keyOrder);
-			// Reset the guard only after show() so dialog.open=true before the next click can enter
+			// Reset after show(), so a second click can't enter while the dialog is still opening.
 			this._dialogOpenPending = false;
 		} catch (err) {
 			this._dialogOpenPending = false;
@@ -510,20 +500,18 @@ class FilterBar extends UI5Element {
 	 * @private
 	 */
 	_applyDialogResult(detail: AdaptFiltersDialogSaveEventDetail | AdaptFiltersDialogFilterEventDetail): typeof detail {
-		// Snapshot items before any DOM mutations (this.items is a live collection)
+		// this.items is live; snapshot it before mutating the DOM.
 		const items = [...this.items];
 		const itemByKey = new Map(items.map(i => [i.effectiveKey, i]));
 
-		// Apply visibility: the dialog manages hiddenInFilterBar (not hidden)
+		// The dialog manages hiddenInFilterBar, never hidden.
 		itemByKey.forEach((item, key) => {
 			if (key in detail.visibilityMap) {
 				item.hiddenInFilterBar = !detail.visibilityMap[key];
 			}
 		});
 
-		// Reorder: reorderedKeys contains all dialog-managed items in their new order.
-		// Items not present (hidden=true everywhere, or removed via dialog) go last.
-		// Only mutate the DOM when the order actually changed to avoid spurious re-appends.
+		// Items missing from reorderedKeys go last; only touch the DOM if the order changed.
 		const reorderedSet = new Set(detail.reorderedKeys);
 		const allKnownKeys = items.map(i => i.effectiveKey);
 		const trailingItems = allKnownKeys.filter(k => !reorderedSet.has(k));
@@ -538,7 +526,6 @@ class FilterBar extends UI5Element {
 			});
 		}
 
-		// Remap selectedFilters from clones to originals.
 		const selectedFilters = detail.selectedFilters
 			.map(clone => itemByKey.get(clone.effectiveKey))
 			.filter((i): i is FilterBarItem => !!i);
@@ -566,7 +553,6 @@ class FilterBar extends UI5Element {
 
 	_handleInternalDialogCancel(e: CustomEvent) {
 		const detail = e.detail as AdaptFiltersDialogCancelEventDetail;
-		// Remap selectedFilters from dialog clones to original FilterBar items
 		const selectedFilters = detail.selectedFilters
 			.map(clone => this.items.find(i => i.effectiveKey === clone.effectiveKey))
 			.filter((i): i is FilterBarItem => !!i);
@@ -575,7 +561,6 @@ class FilterBar extends UI5Element {
 
 	_handleInternalDialogSelectionChange(e: CustomEvent) {
 		const detail = e.detail as AdaptFiltersDialogSelectionChangeEventDetail;
-		// Remap filter from dialog clone to original FilterBar item
 		const original = this.items.find(i => i.effectiveKey === detail.filter.effectiveKey);
 		this.fireDecoratorEvent("filters-dialog-selection-change", { ...detail, filter: original ?? detail.filter });
 	}
@@ -602,7 +587,6 @@ class FilterBar extends UI5Element {
 
 	_handleInternalDialogFilterRemove(e: CustomEvent) {
 		const detail = e.detail as AdaptFiltersDialogFilterRemoveEventDetail;
-		// Remap clone to original
 		const original = this.items.find(i => i.effectiveKey === detail.filter.effectiveKey);
 		this.fireDecoratorEvent("filter-remove", { filter: original ?? detail.filter });
 	}
