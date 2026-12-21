@@ -101,10 +101,7 @@ jobs:
             });
 
       - name: Publish
-        env:
-          NPM_CONFIG_PROVENANCE: false
-        run: |
-          yarn lerna publish from-git --yes
+        run: node .github/scripts/publish.mjs
 
       - name: Merge Release Changelog
         uses: actions/github-script@v7
@@ -229,10 +226,7 @@ jobs:
             });
 
       - name: Publish
-        env:
-          NPM_CONFIG_PROVENANCE: false
-        run: |
-          yarn lerna publish from-git --yes
+        run: node .github/scripts/publish.mjs
 
       - name: Pre-Deploy
         run: |
@@ -332,11 +326,9 @@ jobs:
             });
 
       - name: Publish
-        env:
-          NPM_CONFIG_PROVENANCE: false
-        run:  |
+        run: |
           major_minor=$(echo "${{ github.event.inputs.new_version }}" | cut -d. -f1,2)
-          yarn lerna publish from-git --yes --dist-tag "hotfix-${major_minor}"
+          node .github/scripts/publish.mjs --dist-tag "hotfix-${major_minor}"
 
   # ✅ Job 4: Experimental Release Flow
   experimental-release:
@@ -379,10 +371,7 @@ jobs:
         run: yarn ci:releasebuild
 
       - name: Publish
-        env:
-          NPM_CONFIG_PROVENANCE: false
-        run: |
-          yarn lerna publish from-git --yes --dist-tag experimental --pre-dist-tag experimental
+        run: node .github/scripts/publish.mjs --dist-tag experimental --pre-dist-tag experimental
 
   # ✅ Job 5: V1 Release Flow
   v1-release:
@@ -432,10 +421,7 @@ jobs:
         run: yarn ci:releasebuild
 
       - name: Publish
-        env:
-          NPM_CONFIG_PROVENANCE: false
-        run: |
-          yarn lerna publish from-git --yes --dist-tag "v1"
+        run: node .github/scripts/publish.mjs --dist-tag "v1"
 
   # ✅ Job 6: Cypress CT Release Flow
   # Publishes ONLY the @ui5/cypress-ct-ui5-webc package to npm.
@@ -514,7 +500,4 @@ jobs:
         run: yarn ci:releasebuild
 
       - name: Publish
-        env:
-          NPM_CONFIG_PROVENANCE: false
-        run: |
-          yarn lerna publish from-git --yes
+        run: node .github/scripts/publish.mjs
