@@ -1,0 +1,38 @@
+<!-- playground-fold -->
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sample</title>
+</head>
+
+<body style="background-color: var(--sapBackgroundColor)">
+    <!-- playground-fold-end -->
+
+    <ui5-filterbar show-basic-search consider-group-name>
+        <ui5-filterbar-item label="Name" filter-key="name" group-name="General">
+            <ui5-input placeholder="Enter name"></ui5-input>
+        </ui5-filterbar-item>
+        <ui5-filterbar-item label="Status" filter-key="status" group-name="General">
+            <ui5-select>
+                <ui5-option selected>All</ui5-option>
+                <ui5-option>Open</ui5-option>
+                <ui5-option>Closed</ui5-option>
+            </ui5-select>
+        </ui5-filterbar-item>
+        <ui5-filterbar-item label="Created on" filter-key="createdOn" group-name="Dates">
+            <ui5-date-picker></ui5-date-picker>
+        </ui5-filterbar-item>
+        <ui5-filterbar-item label="Country" filter-key="country" group-name="Dates" hidden-in-filter-bar>
+            <ui5-input placeholder="Enter country"></ui5-input>
+        </ui5-filterbar-item>
+    </ui5-filterbar>
+
+    <!-- playground-fold -->
+    <script type="module" src="main.js"></script>
+</body>
+
+</html>
+<!-- playground-fold-end -->

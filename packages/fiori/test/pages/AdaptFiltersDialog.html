@@ -62,7 +62,7 @@
 			</div>
 			<div class="result" id="result1">Click the button to open the dialog</div>
 
-			<ui5-adapt-filters-dialog id="dialog1">
+			<ui5-adapt-filters-dialog enable-reordering id="dialog1">
 				<ui5-filterbar-item label="Product Name" filter-key="afi-product">
 					<ui5-input placeholder="Product"></ui5-input>
 				</ui5-filterbar-item>
@@ -108,7 +108,7 @@
 			</div>
 			<div class="result" id="result2">Click "Adapt Filters" to show/hide filters</div>
 
-			<ui5-adapt-filters-dialog id="dialog2" filter-bar="filterBar">
+			<ui5-adapt-filters-dialog enable-reordering id="dialog2" filter-bar="filterBar">
 				<ui5-filterbar-item label="Product Name" filter-key="filter-product">
 					<ui5-input></ui5-input>
 				</ui5-filterbar-item>
@@ -135,7 +135,7 @@
 			</div>
 			<div class="result" id="result3">Click the button to open dialog with many filters</div>
 
-			<ui5-adapt-filters-dialog id="dialog3">
+			<ui5-adapt-filters-dialog enable-reordering id="dialog3">
 				<!-- Account Group -->
 				<ui5-filterbar-item label="Account Number" filter-key="afi-accountNumber" group-name="Account" group-order="1">
 					<ui5-input placeholder="Enter account number"></ui5-input>
@@ -243,7 +243,7 @@
 			</div>
 			<div class="result" id="result4">Click the button to see grouped filters with custom ordering</div>
 
-			<ui5-adapt-filters-dialog id="dialog4">
+			<ui5-adapt-filters-dialog enable-reordering id="dialog4">
 				<!-- Basic Group (groupOrder=0, always first) -->
 				<ui5-filterbar-item label="Company Code" group-name="Basic" group-order="0" filter-key="companyCode" required>
 					<ui5-multi-input placeholder="e.g., 1984">
@@ -373,7 +373,7 @@
 				<ui5-button id="openDialog5">Open Dialog with Custom Control</ui5-button>
 			</div>
 
-			<ui5-adapt-filters-dialog id="dialog5">
+			<ui5-adapt-filters-dialog enable-reordering id="dialog5">
 				<ui5-filterbar-item label="Name" filter-key="c-name" group-name="Basic" group-order="0">
 					<ui5-input placeholder="Enter name"></ui5-input>
 				</ui5-filterbar-item>
@@ -385,6 +385,9 @@
 	</div>
 
 	<script>
+		// The dialog does not remove tokens itself - the app owns token state.
+		document.addEventListener('token-delete', (e) => e.detail.tokens.forEach(token => token.remove()));
+
 		// Example 1: Basic Dialog
 		const openDialog1 = document.getElementById('openDialog1');
 		const dialog1 = document.getElementById('dialog1');

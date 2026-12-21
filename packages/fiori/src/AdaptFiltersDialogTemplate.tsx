@@ -24,6 +24,7 @@ export default function AdaptFiltersDialogTemplate(this: Readonly<AdaptFiltersDi
 			<ComboBox
 				class="ui5-adapt-filters-add-combobox"
 				placeholder={this._addFilterPlaceholder}
+				value={this._addFilterValue}
 				onSelectionChange={this._handleAddFilter}
 			>
 				{this._availableFiltersToAdd.map((filter: FilterBarItem) => (
@@ -50,12 +51,20 @@ export default function AdaptFiltersDialogTemplate(this: Readonly<AdaptFiltersDi
 				<Button
 					icon="decline"
 					design="Transparent"
+					tooltip={this._removeTooltip}
+					accessibleName={this._removeTooltip}
 					disabled={this._isRequired(item)}
 					onClick={() => this._handleRemove(item)}
 				/>
 			)}
 			{this._sortMode && (
-				<Button icon="grid" design="Transparent" class="ui5-adapt-filter-drag-handle" />
+				<Button
+					icon="grid"
+					design="Transparent"
+					class="ui5-adapt-filter-drag-handle"
+					tooltip={this._reorderTooltip}
+					accessibleName={this._reorderTooltip}
+				/>
 			)}
 			{!this._editMode && !this._sortMode && (
 				<div class="ui5-adapt-filter-action-placeholder" />
@@ -67,6 +76,7 @@ export default function AdaptFiltersDialogTemplate(this: Readonly<AdaptFiltersDi
 		<Dialog
 			open={this.open}
 			class="ui5-adapt-filters-dialog"
+			accessibleName={this._dialogTitle}
 			onBeforeClose={this._handleDialogBeforeClose}
 			onOpen={this._handleDialogOpen}
 		>
@@ -82,7 +92,8 @@ export default function AdaptFiltersDialogTemplate(this: Readonly<AdaptFiltersDi
 				onTabSelect={this._handleTabSelect}
 				collapsed={false}
 			>
-				<Tab text={this._listTabText} selected={this.viewMode === "list"}>
+				<Tab text={this._listTabText} selected={this._effectiveViewMode === "list"}>
+
 					<Toolbar class="ui5-adapt-filters-list-toolbar">
 						<Title level="H5">{this._filterValuesVisibilityText}</Title>
 						<ToolbarSpacer />
@@ -100,12 +111,12 @@ export default function AdaptFiltersDialogTemplate(this: Readonly<AdaptFiltersDi
 						>
 							{this._editText}
 						</Button>
-						<Button
+						{this.enableReordering && <Button
 							design={this._sortMode ? "Emphasized" : "Default"}
 							onClick={this._handleSort}
 						>
 							{this._sortText}
-						</Button>
+						</Button>}
 					</Toolbar>
 
 					<div class="ui5-adapt-filters-tab-body">
@@ -123,7 +134,7 @@ export default function AdaptFiltersDialogTemplate(this: Readonly<AdaptFiltersDi
 									data-active={this._isActive(item) ? "true" : undefined}
 									movable={this._sortMode}
 								>
-									<div class="ui5-adapt-filter-item-content">
+									<div class="ui5-adapt-filter-item-content" data-in-filters-dialog="true" style={{ pointerEvents: this._sortMode ? "none" : "" }}>
 										<slot name={this._getListSlotName(item)}></slot>
 									</div>
 									{filterItemActions(item)}
@@ -136,7 +147,7 @@ export default function AdaptFiltersDialogTemplate(this: Readonly<AdaptFiltersDi
 					</div>
 				</Tab>
 
-				<Tab text={this._groupsTabText} selected={this.viewMode === "groups"}>
+				{this.considerGroupName && <Tab text={this._groupsTabText} selected={this._effectiveViewMode === "groups"}>
 					<Toolbar class="ui5-adapt-filters-list-toolbar">
 						<Input
 							class="ui5-adapt-filters-search-input-fullwidth"
@@ -154,29 +165,30 @@ export default function AdaptFiltersDialogTemplate(this: Readonly<AdaptFiltersDi
 							onMoveOver={this._handleMoveOver}
 							onMove={this._handleMove}
 						>
-							{Array.from(this._groupedFilters.entries()).map(([groupName, items]) => (
+							{this._groupedFilters.map(({ id, label, items }) => (
 								<>
 									<ListItemCustom
 										class="ui5-adapt-filter-group-header"
-										key={`group-${groupName}`}
-										onClick={() => this._toggleGroup(groupName)}
-										onKeyDown={(e: KeyboardEvent) => this._handleGroupHeaderKeyDown(e, groupName)}
+										key={`group-${id}`}
+										data-group-header="true"
+										onClick={() => this._toggleGroup(id)}
+										onKeyDown={(e: KeyboardEvent) => this._handleGroupHeaderKeyDown(e, id)}
 									>
 										<Icon
-											name={this._isGroupExpanded(groupName) ? "navigation-down-arrow" : "navigation-right-arrow"}
+											name={this._isGroupExpanded(id) ? "navigation-down-arrow" : "navigation-right-arrow"}
 											class="ui5-adapt-filter-group-icon"
 										/>
-										<span class="ui5-adapt-filter-group-title">{groupName}</span>
+										<span class="ui5-adapt-filter-group-title">{label}</span>
 									</ListItemCustom>
 
-									{this._isGroupExpanded(groupName) && items.map((item: FilterBarItem) => (
+									{this._isGroupExpanded(id) && items.map((item: FilterBarItem) => (
 										<ListItemCustom
 											class="ui5-adapt-filter-item ui5-adapt-filter-item-grouped"
 											key={this._getFilterKey(item)}
 											data-key={this._getFilterKey(item)}
 											movable={this._sortMode}
 										>
-											<div class="ui5-adapt-filter-item-content">
+											<div class="ui5-adapt-filter-item-content" data-in-filters-dialog="true" style={{ pointerEvents: this._sortMode ? "none" : "" }}>
 												<slot name={this._getGroupsSlotName(item)}></slot>
 											</div>
 											{filterItemActions(item)}
@@ -189,7 +201,7 @@ export default function AdaptFiltersDialogTemplate(this: Readonly<AdaptFiltersDi
 						{/* Add Filter pinned below scrollable list */}
 						{addFilterRow}
 					</div>
-				</Tab>
+				</Tab>}
 			</TabContainer>
 
 			{/* Footer — rendered inside content to avoid Dialog's border-top on the footer slot wrapper */}

@@ -31,8 +31,8 @@ import FilterBarItemCss from "./generated/themes/FilterBarItem.css.js";
  * `import "@ui5/webcomponents-fiori/dist/FilterBarItem.js";`
  * @constructor
  * @extends UI5Element
- * @abstract
  * @public
+ * @since 2.30.0
  */
 @customElement({
 	tag: "ui5-filterbar-item",
@@ -56,7 +56,7 @@ class FilterBarItem extends UI5Element {
 	 *
 	 * @default undefined
 	 * @public
-	 * @since 2.17.0
+	 * @since 2.30.0
 	 */
 	@property()
 	labelTooltip?: string;
@@ -77,7 +77,7 @@ class FilterBarItem extends UI5Element {
 	 *
 	 * @default "default"
 	 * @public
-	 * @since 2.17.0
+	 * @since 2.30.0
 	 */
 	@property()
 	groupName = "default";
@@ -91,7 +91,7 @@ class FilterBarItem extends UI5Element {
 	 *
 	 * @default undefined
 	 * @public
-	 * @since 2.17.0
+	 * @since 2.30.0
 	 */
 	@property({ type: Number })
 	groupOrder?: number;
@@ -102,7 +102,7 @@ class FilterBarItem extends UI5Element {
 	 *
 	 * @default false
 	 * @public
-	 * @since 2.17.0
+	 * @since 2.30.0
 	 */
 	@property({ type: Boolean })
 	hidden = false;
@@ -115,7 +115,7 @@ class FilterBarItem extends UI5Element {
 	 *
 	 * @default false
 	 * @public
-	 * @since 2.17.0
+	 * @since 2.30.0
 	 */
 	@property({ type: Boolean })
 	hiddenInFilterBar = false;
@@ -128,7 +128,7 @@ class FilterBarItem extends UI5Element {
 	 *
 	 * @default false
 	 * @public
-	 * @since 2.17.0
+	 * @since 2.30.0
 	 */
 	@property({ type: Boolean })
 	required = false;
@@ -139,7 +139,7 @@ class FilterBarItem extends UI5Element {
 	 *
 	 * @default false
 	 * @public
-	 * @since 2.17.0
+	 * @since 2.30.0
 	 */
 	@property({ type: Boolean })
 	active = false;
@@ -154,7 +154,7 @@ class FilterBarItem extends UI5Element {
 	 *
 	 * @default undefined
 	 * @public
-	 * @since 2.17.0
+	 * @since 2.30.0
 	 */
 	@property({ type: Object })
 	getValue?: (control: HTMLElement) => unknown;
@@ -166,7 +166,7 @@ class FilterBarItem extends UI5Element {
 	 *
 	 * @default undefined
 	 * @public
-	 * @since 2.17.0
+	 * @since 2.30.0
 	 */
 	@property({ type: Object })
 	setValue?: (control: HTMLElement, value: unknown) => void;
@@ -181,7 +181,7 @@ class FilterBarItem extends UI5Element {
 	 *
 	 * @default undefined
 	 * @public
-	 * @since 2.17.0
+	 * @since 2.30.0
 	 */
 	@property()
 	filterKey?: string;
@@ -214,9 +214,7 @@ class FilterBarItem extends UI5Element {
 	 *
 	 * **Note:** Used internally by AdaptFiltersDialog.
 	 *
-	 * @readonly
-	 * @public
-	 * @since 2.17.0
+	 * @private
 	 */
 	get effectiveText(): string {
 		return this.label || "";
@@ -238,9 +236,7 @@ class FilterBarItem extends UI5Element {
 	 *
 	 * **Note:** Used internally by AdaptFiltersDialog.
 	 *
-	 * @readonly
-	 * @public
-	 * @since 2.17.0
+	 * @private
 	 */
 	get effectiveKey(): string {
 		return this.filterKey || this._id;

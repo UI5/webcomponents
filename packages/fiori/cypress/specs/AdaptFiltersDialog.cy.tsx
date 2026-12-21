@@ -126,7 +126,7 @@ describe("AdaptFiltersDialog - Rendering", () => {
 
 	it("should render tabs for List and Groups views", () => {
 		cy.mount(
-			<AdaptFiltersDialog open={true}>
+			<AdaptFiltersDialog open={true} considerGroupName={true}>
 				<FilterBarItem label="Name" filterKey="name" groupName="Basic">
 					<Input></Input>
 				</FilterBarItem>
@@ -171,7 +171,7 @@ describe("AdaptFiltersDialog - View Mode Switching", () => {
 
 	it("should switch to groups view when the groups tab is selected", () => {
 		cy.mount(
-			<AdaptFiltersDialog open={true}>
+			<AdaptFiltersDialog open={true} considerGroupName={true}>
 				<FilterBarItem label="Name" filterKey="name" groupName="Basic">
 					<Input></Input>
 				</FilterBarItem>
@@ -264,8 +264,8 @@ describe("AdaptFiltersDialog - Events", () => {
 
 		cy.get("[ui5-adapt-filters-dialog]")
 			.shadow()
-			.find(".ui5-adapt-filters-footer [ui5-button]")
-			.eq(2) // Cancel is the 3rd button
+			.find(".ui5-adapt-filters-footer [ui5-button][design='Transparent']")
+			.last() // Cancel is the last Transparent button
 			.realClick();
 
 		cy.get("@cancelEvent")
@@ -305,8 +305,8 @@ describe("AdaptFiltersDialog - Events", () => {
 
 		cy.get("[ui5-adapt-filters-dialog]")
 			.shadow()
-			.find(".ui5-adapt-filters-footer [ui5-button]")
-			.eq(1) // Filter is the 2nd button
+			.find(".ui5-adapt-filters-footer [ui5-button][design='Transparent']")
+			.first() // Filter is the first Transparent button
 			.realClick();
 
 		cy.get("@filterEvent")
@@ -326,8 +326,8 @@ describe("AdaptFiltersDialog - Events", () => {
 
 		cy.get("[ui5-adapt-filters-dialog]")
 			.shadow()
-			.find(".ui5-adapt-filters-footer [ui5-button]")
-			.eq(1)
+			.find(".ui5-adapt-filters-footer [ui5-button][design='Transparent']")
+			.first() // Filter is the first Transparent button
 			.realClick();
 
 		cy.get("@closeEvent")
@@ -693,7 +693,7 @@ describe("AdaptFiltersDialog - Reset", () => {
 describe("AdaptFiltersDialog - Groups View", () => {
 	it("should render filters grouped by groupName", () => {
 		cy.mount(
-			<AdaptFiltersDialog open={true} viewMode="groups">
+			<AdaptFiltersDialog open={true} considerGroupName={true} viewMode="groups">
 				<FilterBarItem label="Name" filterKey="name" groupName="Basic">
 					<Input></Input>
 				</FilterBarItem>
@@ -714,7 +714,7 @@ describe("AdaptFiltersDialog - Groups View", () => {
 
 	it("should treat groupName 'default' as the ungrouped bucket", () => {
 		cy.mount(
-			<AdaptFiltersDialog open={true} viewMode="groups">
+			<AdaptFiltersDialog open={true} considerGroupName={true} viewMode="groups">
 				<FilterBarItem label="Name" filterKey="name" groupName="Advanced">
 					<Input></Input>
 				</FilterBarItem>
@@ -731,9 +731,59 @@ describe("AdaptFiltersDialog - Groups View", () => {
 			.should("have.length", 2);
 	});
 
+	it("should not lose an explicit 'Basic' group when ungrouped items also exist", () => {
+		cy.mount(
+			<AdaptFiltersDialog open={true} considerGroupName={true} viewMode="groups">
+				<FilterBarItem label="Name" filterKey="name" groupName="Basic">
+					<Input></Input>
+				</FilterBarItem>
+				<FilterBarItem label="Ungrouped" filterKey="ungrouped">
+					<Input></Input>
+				</FilterBarItem>
+			</AdaptFiltersDialog>
+		);
+
+		// The explicit "Basic" group and the ungrouped bucket (also labelled "Basic") are
+		// two separate groups; neither may overwrite the other.
+		cy.get("[ui5-adapt-filters-dialog]")
+			.shadow()
+			.find(".ui5-adapt-filter-group-header")
+			.should("have.length", 2);
+
+		cy.get("[ui5-adapt-filters-dialog]")
+			.shadow()
+			.find(".ui5-adapt-filter-item-grouped")
+			.should("have.length", 2);
+	});
+
+	it("should expand/collapse the ungrouped bucket independently of an explicit 'Basic' group", () => {
+		cy.mount(
+			<AdaptFiltersDialog open={true} considerGroupName={true} viewMode="groups">
+				<FilterBarItem label="Name" filterKey="name" groupName="Basic">
+					<Input></Input>
+				</FilterBarItem>
+				<FilterBarItem label="Ungrouped" filterKey="ungrouped">
+					<Input></Input>
+				</FilterBarItem>
+			</AdaptFiltersDialog>
+		);
+
+		// Explicit groups sort before the ungrouped bucket, so the last header is the ungrouped one.
+		cy.get("[ui5-adapt-filters-dialog]")
+			.shadow()
+			.find(".ui5-adapt-filter-group-header")
+			.last()
+			.click();
+
+		cy.get("[ui5-adapt-filters-dialog]")
+			.shadow()
+			.find(".ui5-adapt-filter-item-grouped")
+			.should("have.length", 1);
+	});
+
 	it("should show Basic group first", () => {
 		cy.mount(
-			<AdaptFiltersDialog open={true} viewMode="groups">
+			<AdaptFiltersDialog open={true} considerGroupName={true} viewMode="groups">
 				<FilterBarItem label="Age" filterKey="age" groupName="Advanced" groupOrder={1}>
 					<Input></Input>
 				</FilterBarItem>
@@ -753,7 +803,7 @@ describe("AdaptFiltersDialog - Groups View", () => {
 
 	it("should expand/collapse groups when header is clicked", () => {
 		cy.mount(
-			<AdaptFiltersDialog open={true} viewMode="groups">
+			<AdaptFiltersDialog open={true} considerGroupName={true} viewMode="groups">
 				<FilterBarItem label="Name" filterKey="name" groupName="Basic">
 					<Input></Input>
 				</FilterBarItem>
@@ -775,6 +825,204 @@ describe("AdaptFiltersDialog - Groups View", () => {
 			.shadow()
 			.find(".ui5-adapt-filter-item-grouped")
 			.should("have.length", 0);
+	});
+});
+
+describe("AdaptFiltersDialog - Escape, hidden items and Reset of removals", () => {
+	it("should route Escape to filters-dialog-cancel with escPressed and close trigger", () => {
+		cy.mount(
+			<AdaptFiltersDialog
+				open={true}
+				onFiltersDialogCancel={cy.stub().as("cancelEvent")}
+				onFiltersDialogClose={cy.stub().as("closeEvent")}
+			>
+				<FilterBarItem label="Name" filterKey="name">
+					<Input></Input>
+				</FilterBarItem>
+			</AdaptFiltersDialog>
+		);
+
+		cy.realPress("Escape");
+
+		cy.get("@cancelEvent")
+			.should("be.calledOnce")
+			.its("firstCall.args.0.detail")
+			.should("have.property", "escPressed", true);
+
+		cy.get("@closeEvent")
+			.should("be.calledOnce")
+			.its("firstCall.args.0.detail")
+			.should("have.property", "closeTrigger", "escPressed");
+
+		cy.get("[ui5-adapt-filters-dialog]").should("have.prop", "open", false);
+	});
+
+	it("should list a hidden item in the dialog but start it as not visible", () => {
+		cy.mount(
+			<AdaptFiltersDialog>
+				<FilterBarItem label="Shown" filterKey="shown">
+					<Input></Input>
+				</FilterBarItem>
+				<FilterBarItem label="Hidden" filterKey="hiddenOne" hidden={true}>
+					<Input></Input>
+				</FilterBarItem>
+			</AdaptFiltersDialog>
+		);
+
+		cy.get("[ui5-adapt-filters-dialog]").then($el => {
+			($el[0] as any).show();
+		});
+
+		const rows = () => cy.get("[ui5-adapt-filters-dialog]")
+			.shadow()
+			.find(".ui5-adapt-filter-item:not(.ui5-adapt-filter-item-grouped)");
+
+		rows().should("have.length", 2);
+		rows().eq(0).find(".ui5-adapt-filter-actions [ui5-button]").first().should("have.prop", "icon", "show");
+		rows().eq(1).find(".ui5-adapt-filter-actions [ui5-button]").first().should("have.prop", "icon", "hide");
+	});
+
+	it("should bring a staged removal back when Reset is pressed", () => {
+		cy.mount(
+			<AdaptFiltersDialog>
+				<FilterBarItem label="Name" filterKey="name">
+					<Input></Input>
+				</FilterBarItem>
+				<FilterBarItem label="Age" filterKey="age">
+					<Input></Input>
+				</FilterBarItem>
+			</AdaptFiltersDialog>
+		);
+
+		cy.get("[ui5-adapt-filters-dialog]").then($el => {
+			($el[0] as any).show();
+		});
+
+		const rows = () => cy.get("[ui5-adapt-filters-dialog]")
+			.shadow()
+			.find(".ui5-adapt-filter-item:not(.ui5-adapt-filter-item-grouped)");
+
+		rows().should("have.length", 2);
+
+		cy.get("[ui5-adapt-filters-dialog]")
+			.shadow()
+			.find(".ui5-adapt-filter-actions [ui5-button][icon='decline']")
+			.first()
+			.realClick();
+
+		rows().should("have.length", 1);
+
+		cy.get("[ui5-adapt-filters-dialog]")
+			.shadow()
+			.find(".ui5-adapt-filters-header [ui5-button]")
+			.realClick();
+
+		rows().should("have.length", 2);
+	});
+});
+
+describe("AdaptFiltersDialog - enableReordering", () => {
+	const mountDialog = (enableReordering: boolean) => cy.mount(
+		<AdaptFiltersDialog open={true} enableReordering={enableReordering}>
+			<FilterBarItem label="Name" filterKey="name">
+				<Input></Input>
+			</FilterBarItem>
+		</AdaptFiltersDialog>
+	);
+
+	it("should not offer the Sort button by default", () => {
+		mountDialog(false);
+
+		cy.get("[ui5-adapt-filters-dialog]")
+			.shadow()
+			.find(".ui5-adapt-filters-list-toolbar [ui5-button]")
+			.should("have.length", 1); // Edit only
+	});
+
+	it("should offer the Sort button when enableReordering is set", () => {
+		mountDialog(true);
+
+		cy.get("[ui5-adapt-filters-dialog]")
+			.shadow()
+			.find(".ui5-adapt-filters-list-toolbar [ui5-button]")
+			.should("have.length", 2); // Edit and Sort
+	});
+
+	it("should show drag handles after pressing Sort", () => {
+		mountDialog(true);
+
+		cy.get("[ui5-adapt-filters-dialog]")
+			.shadow()
+			.find(".ui5-adapt-filters-list-toolbar [ui5-button]")
+			.last()
+			.realClick();
+
+		cy.get("[ui5-adapt-filters-dialog]")
+			.shadow()
+			.find(".ui5-adapt-filter-drag-handle")
+			.should("have.length", 1);
+	});
+});
+
+describe("AdaptFiltersDialog - Accessibility", () => {
+	it("should give the inner dialog an accessible name", () => {
+		cy.mount(
+			<AdaptFiltersDialog>
+				<FilterBarItem label="Name" filterKey="name">
+					<Input></Input>
+				</FilterBarItem>
+			</AdaptFiltersDialog>
+		);
+
+		cy.get("[ui5-adapt-filters-dialog]").then(($el) => {
+			($el[0] as any).show();
+		});
+
+		cy.get("[ui5-adapt-filters-dialog]")
+			.shadow()
+			.find("[ui5-dialog]")
+			.should("have.prop", "accessibleName", "Adapt Filters");
+	});
+
+	it("should give the remove button a tooltip and accessible name", () => {
+		cy.mount(
+			<AdaptFiltersDialog>
+				<FilterBarItem label="Name" filterKey="name">
+					<Input></Input>
+				</FilterBarItem>
+			</AdaptFiltersDialog>
+		);
+
+		cy.get("[ui5-adapt-filters-dialog]").then(($el) => {
+			($el[0] as any).show();
+		});
+
+		cy.get("[ui5-adapt-filters-dialog]")
+			.shadow()
+			.find(".ui5-adapt-filter-actions [ui5-button][icon='decline']")
+			.should("have.prop", "tooltip", "Remove Filter")
+			.and("have.prop", "accessibleName", "Remove Filter");
+	});
+
+	it("should give the drag handle a tooltip and accessible name in sort mode", () => {
+		cy.mount(
+			<AdaptFiltersDialog>
+				<FilterBarItem label="Name" filterKey="name">
+					<Input></Input>
+				</FilterBarItem>
+			</AdaptFiltersDialog>
+		);
+
+		cy.get("[ui5-adapt-filters-dialog]").then(($el) => {
+			($el[0] as any).show();
+			($el[0] as any)._handleSort();
+		});
+
+		cy.get("[ui5-adapt-filters-dialog]")
+			.shadow()
+			.find(".ui5-adapt-filter-drag-handle")
+			.should("have.prop", "tooltip", "Reorder Filter")
+			.and("have.prop", "accessibleName", "Reorder Filter");
 	});
 });
 
@@ -854,7 +1102,7 @@ describe("AdaptFiltersDialog - custom getValue/setValue accessors", () => {
 		cy.mount(
 			<AdaptFiltersDialog open={true}>
 				<FilterBarItem label="Custom" filterKey="custom" required={true}>
-					<Input></Input>
+					<Input value="x"></Input>
 				</FilterBarItem>
 			</AdaptFiltersDialog>
 		);
@@ -914,22 +1162,6 @@ describe("AdaptFiltersDialog - custom getValue/setValue accessors", () => {
 				const dialogInput = dialog.items[0].control[0] as HTMLElement & { value: string };
 				expect(dialogInput.value).to.equal("from-bar");
 			});
-	});
-
-	it("should fall back to built-in detection when no accessor is set", () => {
-		cy.mount(
-			<AdaptFiltersDialog open={true}>
-				<FilterBarItem label="Known" filterKey="known" required={true}>
-					<Input value="x"></Input>
-				</FilterBarItem>
-			</AdaptFiltersDialog>
-		);
-
-		cy.get("[ui5-adapt-filters-dialog]")
-			.shadow()
-			.find(".ui5-adapt-filter-actions [ui5-button]")
-			.first()
-			.should("not.have.attr", "disabled");
 	});
 });
 
@@ -1259,6 +1491,15 @@ describe("AdaptFiltersDialog - FilterBar integration", () => {
 			.shadow()
 			.find(".ui5-adapt-filter-item:not(.ui5-adapt-filter-item-grouped)")
 			.should("have.length", 2);
+
+		// The item with hiddenInFilterBar=true should show as not-visible (hide icon)
+		// meaning its toggle renders with icon="show" (the action to make it visible)
+		cy.get("[ui5-adapt-filters-dialog]")
+			.then($el => {
+				const dialog = $el[0] as any;
+				const age = dialog.items.find((i: any) => i.filterKey === "age");
+				expect(dialog._isVisible(age), "age should be initially not-visible").to.equal(false);
+			});
 	});
 
 	it("should sync a linked item whose filterKey contains CSS-special characters", () => {
@@ -1291,5 +1532,75 @@ describe("AdaptFiltersDialog - FilterBar integration", () => {
 				const dlgInput = dialog.items[0].control[0];
 				expect(dlgInput.value, "synced value").to.equal("from-bar");
 			});
+	});
+});
+
+describe("AdaptFiltersDialog - Cancel rollbacks", () => {
+	it("should not include committed-removed items in filters-dialog-cancel selectedFilters", () => {
+		cy.mount(
+			<AdaptFiltersDialog onFiltersDialogCancel={cy.stub().as("cancelEvent")}>
+				<FilterBarItem label="Name" filterKey="name">
+					<Input></Input>
+				</FilterBarItem>
+				<FilterBarItem label="Age" filterKey="age">
+					<Input></Input>
+				</FilterBarItem>
+			</AdaptFiltersDialog>
+		);
+
+		cy.get("[ui5-adapt-filters-dialog]")
+			.as("dialog")
+			.then($el => {
+				const dialog = $el[0] as any;
+				// Session 1: remove 'age' and confirm
+				dialog.show();
+				dialog._handleRemove(dialog.items.find((i: any) => i.filterKey === "age"));
+				dialog._handleOK();
+			});
+
+		// Session 2: open and cancel — 'age' must not appear in selectedFilters
+		cy.get("@dialog")
+			.then($el => { ($el[0] as any).show(); });
+
+		cy.get("@dialog")
+			.then($el => { ($el[0] as any)._handleCancel(false); });
+
+		cy.get("@cancelEvent")
+			.its("lastCall.args.0.detail.selectedFilters")
+			.then((selectedFilters: FilterBarItem[]) => {
+				expect(selectedFilters.map(f => f.filterKey)).to.not.include("age");
+			});
+	});
+
+	it("should restore pool items to availableFilters slot when cancel is clicked after adding them", () => {
+		cy.mount(
+			<AdaptFiltersDialog>
+				<FilterBarItem label="Name" filterKey="name">
+					<Input></Input>
+				</FilterBarItem>
+				<FilterBarItem slot="availableFilters" label="Country" filterKey="country">
+					<Input></Input>
+				</FilterBarItem>
+			</AdaptFiltersDialog>
+		);
+
+		cy.get("[ui5-adapt-filters-dialog]")
+			.as("dialog")
+			.then($el => {
+				const dialog = $el[0] as any;
+				dialog.show();
+				dialog._handleAddFilter({ detail: { item: { getAttribute: () => "country" } } });
+			});
+
+		// 'country' was promoted — slot attribute removed
+		cy.get("[ui5-filterbar-item][filter-key='country']")
+			.should("not.have.attr", "slot");
+
+		// Cancel must demote 'country' back to availableFilters slot
+		cy.get("@dialog").then($el => { ($el[0] as any)._handleCancel(false); });
+
+		cy.get("[ui5-filterbar-item][filter-key='country']")
+			.invoke("attr", "slot")
+			.should("match", /^availableFilters/);
 	});
 });

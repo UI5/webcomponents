@@ -30,6 +30,14 @@
 			}
 		]
 	},
+	"FilterBar": {
+		"samples": [
+			{
+				"name": "Basic",
+				"description": "A filter bar with a search field, grouped filters and a filter that is hidden in the bar but still available in the filter configuration dialog."
+			}
+		]
+	},
 	"FlexibleColumnLayout": {
 		"samples": [
 			{

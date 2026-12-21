@@ -23,8 +23,8 @@
 
 .ui5-filterbar-basic-search,
 .ui5-filterbar-item {
-	flex: 0 0 var(--_ui5-filterbar-item-width, 13.125rem);
-	width: var(--_ui5-filterbar-item-width, 13.125rem);
+	flex: 0 0 var(--_ui5_filterbar_item_width, 13.125rem);
+	width: var(--_ui5_filterbar_item_width, 13.125rem);
 	overflow: visible;
 }
 

@@ -5,9 +5,8 @@ import slot from "@ui5/webcomponents-base/dist/decorators/slot.js";
 import event from "@ui5/webcomponents-base/dist/decorators/event-strict.js";
 import i18n from "@ui5/webcomponents-base/dist/decorators/i18n.js";
 import jsxRenderer from "@ui5/webcomponents-base/dist/renderer/JsxRenderer.js";
+import { renderFinished } from "@ui5/webcomponents-base/dist/Render.js";
 import type I18nBundle from "@ui5/webcomponents-base/dist/i18nBundle.js";
-import type Dialog from "@ui5/webcomponents/dist/Dialog.js";
-import query from "@ui5/webcomponents-base/dist/decorators/query.js";
 
 import "@ui5/webcomponents/dist/Dialog.js";
 import "@ui5/webcomponents/dist/Button.js";
@@ -32,10 +31,11 @@ import "@ui5/webcomponents-icons/dist/hide.js";
 import "@ui5/webcomponents-icons/dist/show.js";
 import "@ui5/webcomponents-icons/dist/navigation-down-arrow.js";
 import "@ui5/webcomponents-icons/dist/navigation-right-arrow.js";
-import "@ui5/webcomponents-icons/dist/sort.js";
+import "@ui5/webcomponents-icons/dist/decline.js";
 import "@ui5/webcomponents-icons/dist/grid.js";
 
 import type FilterBarItem from "./FilterBarItem.js";
+import type Input from "@ui5/webcomponents/dist/Input.js";
 
 import {
 	ADAPT_FILTERS_DIALOG_TITLE,
@@ -53,6 +53,7 @@ import {
 	ADAPT_FILTERS_DIALOG_RESET_BUTTON,
 	ADAPT_FILTERS_DIALOG_UNGROUPED,
 	ADAPT_FILTERS_DIALOG_VISIBILITY_TOOLTIP,
+	ADAPT_FILTERS_DIALOG_REMOVE_TOOLTIP,
 	ADAPT_FILTERS_DIALOG_REORDER_TOOLTIP,
 } from "./generated/i18n/i18n-defaults.js";
 
@@ -100,7 +101,7 @@ type AdaptFiltersDialogReorderEventDetail = {
 }
 
 type AdaptFiltersDialogCloseEventDetail = {
-	closeTrigger: "okButtonPressed" | "filterButtonPressed" | "cancelButtonPressed" | "escPressed";
+	closeTrigger: "okButtonPressed" | "filterButtonPressed" | "cancelButtonPressed" | "escPressed" | "programmaticClose";
 }
 
 type AdaptFiltersDialogSearchEventDetail = {
@@ -112,6 +113,10 @@ type AdaptFiltersDialogResetEventDetail = {
 	previousSelectedFilterKeys: Array<string>;
 	reorderedKeys: Array<string>;
 }
+
+// A `groupName` of "default" means "no group". It doubles as the stable id of the ungrouped
+// bucket in the Groups view, so it can never clash with an explicit group's name.
+const UNGROUPED_ID = "default";
 
 // Minimal structural shapes of the filter controls the dialog introspects.
 // Controls are matched by capability (duck-typed) rather than tag name so the
@@ -134,6 +139,7 @@ type ControlSnapshot = {
 };
 
 /**
+ * @class
  *
  * ### Overview
  *
@@ -158,7 +164,7 @@ type ControlSnapshot = {
  * @constructor
  * @extends UI5Element
  * @public
- * @since 2.17.0
+ * @since 2.30.0
  */
 @customElement({
 	tag: "ui5-adapt-filters-dialog",
@@ -298,12 +304,35 @@ class AdaptFiltersDialog extends UI5Element {
 	filterBar = "";
 
 	/**
+	 * Direct reference to an owning FilterBar element (integrated mode).
+	 * Takes precedence over the `filterBar` string ID when set.
+	 * @private
+	 */
+	_filterBarElement: HTMLElement | null = null;
+
+	/**
 	 * Defines if the dialog is opened.
 	 * @default false
 	 * @public
 	 */
 	@property({ type: Boolean })
 	open = false;
+
+	/**
+	 * When set, the Groups tab is shown allowing filters to be browsed by group name.
+	 * @default false
+	 * @public
+	 */
+	@property({ type: Boolean })
+	considerGroupName = false;
+
+	/**
+	 * Defines whether users can reorder the filters (shows the "Sort" button).
+	 * @default false
+	 * @public
+	 */
+	@property({ type: Boolean })
+	enableReordering = false;
 
 	/**
 	 * Defines the current view mode.
@@ -338,6 +367,13 @@ class AdaptFiltersDialog extends UI5Element {
 	_searchValue = "";
 
 	/**
+	 * Value bound to the Add Filter combobox; reset after each selection.
+	 * @private
+	 */
+	@property()
+	_addFilterValue = "";
+
+	/**
 	 * Visibility state per filter key
 	 * @private
 	 */
@@ -359,6 +395,20 @@ class AdaptFiltersDialog extends UI5Element {
 
 	@property({ noAttribute: true })
 	_removedItems: Array<FilterBarItem> = [];
+
+	// Cache invalidated in onBeforeRendering; avoids repeated linear scans of _removedKeys
+	// and _removedItems inside hot rendering getters like _filteredItems.
+	_removedKeySet: Set<string> | null = null;
+
+	get _removedKeySetCurrent(): Set<string> {
+		if (!this._removedKeySet) {
+			this._removedKeySet = new Set([
+				...this._removedKeys,
+				...this._removedItems.map(item => this._getFilterKey(item)),
+			]);
+		}
+		return this._removedKeySet;
+	}
 
 	/**
 	 * Keys of filters that have been removed and committed (via OK/Filter).
@@ -390,54 +440,74 @@ class AdaptFiltersDialog extends UI5Element {
 
 	_warnedLinkMissingKey = false;
 
-	/**
-	 * Reference to the internal dialog
-	 * @private
-	 */
-	@query("[ui5-dialog]")
-	_dialog?: Dialog;
+	/** Set before programmatic close so before-close handler knows not to intercept it. */
+	_closingInternally = false;
+
+	/** Tracks the last rendered value of `open` to detect external open=false assignments. */
+	_renderedOpen = false;
+
+	/** Set by show() to indicate the dialog was properly initialised; used by the external
+	 * open=false rollback path to know whether edit mode should be restored. */
+	_openedViaShow = false;
+
+	/** Set to true the first time show() is called; never reset. Used by _demotePromotedPoolItems
+	 * to distinguish a never-opened dialog (no pool promotions possible) from one opened with
+	 * zero default-slot items (pool items may still have been added and need demotion). */
+	_showCalled = false;
 
 	@i18n("@ui5/webcomponents-fiori")
 	public static readonly i18nBundle: I18nBundle;
 
-	onEnterDOM() {
-		this.addEventListener("token-delete", this._handleTokenDelete as EventListener);
-	}
-
-	onExitDOM() {
-		this.removeEventListener("token-delete", this._handleTokenDelete as EventListener);
-	}
-
-	_handleTokenDelete = (e: CustomEvent) => {
-		const tokens: Array<Element> = e.detail?.tokens || [];
-		tokens.forEach(token => token.parentNode?.removeChild(token));
-	};
-
 	onBeforeRendering() {
+		this._removedKeySet = null;
+
+		// Detect external open=false (e.g. <AdaptFiltersDialog open={false}> or test setting .open).
+		// Roll back state silently and fire programmaticClose (same as close(), but open is already false).
+		// NOTE: _closingInternally is set to true here and cleared by _handleDialogBeforeClose when
+		// the inner Dialog fires before-close. If the Dialog was never rendered (e.g. the component
+		// was unmounted before it upgraded), before-close never fires and the flag stays true until
+		// the next show() call resets it. This is an acceptable edge case for an unrendered dialog.
+		if (this._renderedOpen && !this.open && !this._closingInternally) {
+			this._closingInternally = true;
+			this._submitting = false;
+			this._visibility = { ...this._openVisibilitySnapshot };
+			this._itemOrder = [...this._openItemOrderSnapshot];
+			this._removedKeys = [...this._openRemovedKeysSnapshot];
+			this._removedItems = [];
+			this._sortMode = false;
+			// Only restore edit mode if the dialog was opened via show(), which sets it.
+			// A dialog opened via open=true without show() starts with _editMode=false (view mode);
+			// resetting it to true here would contradict the app's intent.
+			if (this._openedViaShow) {
+				this._editMode = true;
+			}
+			this._openedViaShow = false;
+			this._searchValue = "";
+			this._restoreControlsFromSnapshot();
+			this._demotePromotedPoolItems();
+			this._afterOpenFired = false;
+			renderFinished().then(() => {
+				this.fireDecoratorEvent("filters-dialog-close", { closeTrigger: "programmaticClose" });
+			});
+		}
+		this._renderedOpen = this.open;
+
 		this._effectiveItems.forEach(item => {
 			item._adaptFiltersItem = true;
-			const key = this._getFilterKey(item);
-			this._visibility[key] ??= !item.hidden;
-			// Disable pointer events on items in sort mode so drag works
-			item.style.pointerEvents = this._sortMode ? "none" : "";
 		});
 
-		this.availableFilters?.forEach(item => {
-			item._adaptFiltersItem = true;
-		});
-
-		const groups = this._getGroupNames();
-		groups.forEach(group => {
-			this._expandedGroups[group] ??= true;
-		});
+		// Only mark pool items when the dialog is open — pool items may be rendered
+		// in other contexts before show() is ever called and must not receive
+		// dialog-specific CSS until they are actually used by the dialog.
+		if (this.open) {
+			this.availableFilters?.forEach(item => {
+				item._adaptFiltersItem = true;
+			});
+		}
 	}
 
 	/**
 	 * Returns the items the dialog operates on — the dialog's own default-slot items.
-	 *
-	 * **Note:** The `filterBar` property links the dialog to a FilterBar for control-value
-	 * and visibility sync (see `show()` / `_syncControlsToFilterBar()`); it does NOT source
-	 * the item set. Items must be provided in this dialog's own default slot.
 	 */
 	get _effectiveItems(): Array<FilterBarItem> {
 		return this.items;
@@ -451,12 +521,22 @@ class AdaptFiltersDialog extends UI5Element {
 	}
 
 	/**
+	 * The view that is actually rendered. The Groups view only exists while `considerGroupName`
+	 * is set, so without it the dialog always shows the list - without rewriting the public
+	 * `viewMode` property, which stays whatever the app (or the user's tab selection) set.
+	 * @private
+	 */
+	get _effectiveViewMode(): "list" | "groups" {
+		return this.considerGroupName ? this.viewMode : "list";
+	}
+
+	/**
 	 * Get the slot name for an item in the list view.
 	 * If we're in groups view, the list slots are disabled.
 	 */
 	_getListSlotName(item: FilterBarItem): string {
 		const slotName = item._individualSlot || "";
-		if (this.viewMode === "groups") {
+		if (this._effectiveViewMode === "groups") {
 			return `_disabled_list_${slotName}`;
 		}
 		return slotName;
@@ -468,7 +548,7 @@ class AdaptFiltersDialog extends UI5Element {
 	 */
 	_getGroupsSlotName(item: FilterBarItem): string {
 		const slotName = item._individualSlot || "";
-		if (this.viewMode === "list") {
+		if (this._effectiveViewMode === "list") {
 			return `_disabled_groups_${slotName}`;
 		}
 		return slotName;
@@ -513,7 +593,7 @@ class AdaptFiltersDialog extends UI5Element {
 	 */
 	_isVisible(item: FilterBarItem): boolean {
 		const key = this._getFilterKey(item);
-		return this._visibility[key] ?? !item.hidden;
+		return this._visibility[key] ?? !item.hiddenInFilterBar;
 	}
 
 	/**
@@ -562,7 +642,7 @@ class AdaptFiltersDialog extends UI5Element {
 	 * @private
 	 */
 	_isUngrouped(item: FilterBarItem): boolean {
-		return !item.groupName || item.groupName === "default";
+		return !item.groupName || item.groupName === UNGROUPED_ID;
 	}
 
 	/**
@@ -591,9 +671,14 @@ class AdaptFiltersDialog extends UI5Element {
 	/**
 	 * Filtered items arranged into groups for the Groups view, each group sorted
 	 * alphabetically, in group order, with ungrouped items appended last.
+	 *
+	 * Each group has a stable `id` (the `groupName`, or `"default"` for the ungrouped bucket,
+	 * which can never be an explicit group name) separate from its display `label`. Keeping
+	 * them apart means an explicit group named like the ungrouped label (e.g. "Basic") can't
+	 * collide with the ungrouped bucket.
 	 * @private
 	 */
-	get _groupedFilters(): Map<string, Array<FilterBarItem>> {
+	get _groupedFilters(): Array<{ id: string, label: string, items: Array<FilterBarItem> }> {
 		const byText = (a: FilterBarItem, b: FilterBarItem) => this._getFilterText(a).localeCompare(this._getFilterText(b));
 
 		const itemsByGroup = new Map<string, Array<FilterBarItem>>();
@@ -608,17 +693,17 @@ class AdaptFiltersDialog extends UI5Element {
 			itemsByGroup.set(item.groupName, group);
 		});
 
-		const result = new Map<string, Array<FilterBarItem>>();
+		const groups: Array<{ id: string, label: string, items: Array<FilterBarItem> }> = [];
 		this._getGroupNames().forEach(name => {
 			const group = itemsByGroup.get(name);
 			if (group) {
-				result.set(name, group.sort(byText));
+				groups.push({ id: name, label: name, items: group.sort(byText) });
 			}
 		});
 		if (ungrouped.length > 0) {
-			result.set(this._ungroupedText, ungrouped.sort(byText));
+			groups.push({ id: UNGROUPED_ID, label: this._ungroupedText, items: ungrouped.sort(byText) });
 		}
-		return result;
+		return groups;
 	}
 
 	/**
@@ -662,7 +747,7 @@ class AdaptFiltersDialog extends UI5Element {
 	 * Handle tab selection change from TabContainer
 	 */
 	_handleTabSelect(e: CustomEvent) {
-		this.viewMode = e.detail.tabIndex === 0 ? "list" : "groups";
+		this.viewMode = e.detail?.tabIndex === 1 ? "groups" : "list";
 		this._sortMode = false;
 	}
 
@@ -670,7 +755,7 @@ class AdaptFiltersDialog extends UI5Element {
 	 * Handle search input
 	 */
 	_handleSearch(e: CustomEvent) {
-		const input = e.target as any;
+		const input = e.target as Input;
 		this._searchValue = input.value || "";
 		this.fireDecoratorEvent("filters-dialog-search", { value: this._searchValue });
 	}
@@ -685,7 +770,7 @@ class AdaptFiltersDialog extends UI5Element {
 
 		const key = this._getFilterKey(item);
 		const previousSelectedFilterKeys = this._visibleKeys();
-		const newVisibility = !this._visibility[key];
+		const newVisibility = !this._isVisible(item);
 		this._visibility = { ...this._visibility, [key]: newVisibility };
 
 		this.fireDecoratorEvent("filters-dialog-selection-change", {
@@ -701,11 +786,11 @@ class AdaptFiltersDialog extends UI5Element {
 	 * Handle remove filter — deferred until OK/Filter confirm
 	 */
 	_handleRemove(item: FilterBarItem) {
-		if (this._isRequired(item)) {
+		if (this._isRequired(item) || this._isRemoved(item)) {
 			return;
 		}
-		// Track as pending removal; committed on OK/Filter
 		this._removedItems = [...this._removedItems, item];
+		this._removedKeySet = null;
 	}
 
 	/**
@@ -719,21 +804,27 @@ class AdaptFiltersDialog extends UI5Element {
 		this._restoreFilter(filterKey);
 		this.fireDecoratorEvent("filter-add", { filterKey });
 
-		const comboBox = e.target as HTMLInputElement;
-		comboBox.value = "";
+		this._addFilterValue = "";
 	}
 
 	/**
 	 * Brings a filter back into the active list: undoes any staged/committed removal,
-	 * moves it out of the availableFilters pool, and gives it a spot in the order.
+	 * promotes pool items into the default slot, and gives it a spot in the order.
 	 * @private
 	 */
 	_restoreFilter(filterKey: string) {
 		this._removedItems = this._removedItems.filter(item => this._getFilterKey(item) !== filterKey);
 		this._removedKeys = this._removedKeys.filter(key => key !== filterKey);
+		this._removedKeySet = null;
 
+		// Mark as visible when added back
+		this._visibility = { ...this._visibility, [filterKey]: true };
+
+		// Promote pool items into the default slot so they appear in _effectiveItems
 		const pooled = this.availableFilters?.find(item => this._getFilterKey(item) === filterKey);
-		pooled?.removeAttribute("slot");
+		if (pooled) {
+			pooled.removeAttribute("slot");
+		}
 
 		if (!this._itemOrder.includes(filterKey)) {
 			this._itemOrder = [...this._itemOrder, filterKey];
@@ -746,7 +837,7 @@ class AdaptFiltersDialog extends UI5Element {
 	_toggleGroup(groupName: string) {
 		this._expandedGroups = {
 			...this._expandedGroups,
-			[groupName]: !this._expandedGroups[groupName],
+			[groupName]: !this._isGroupExpanded(groupName),
 		};
 	}
 
@@ -763,15 +854,27 @@ class AdaptFiltersDialog extends UI5Element {
 	}
 
 	_handleDialogBeforeClose(e: CustomEvent) {
-		// Intercept Escape/external close — treat as cancel to restore snapshot
-		const escapeKey = (e.detail)?.escPressed;
-		if (escapeKey) {
-			e.preventDefault();
-			this._handleCancel(true);
+		// Let internally-initiated closes (OK/Filter/Cancel buttons) pass through.
+		if (this._closingInternally) {
+			// Clear the flag here so it doesn't linger past the close sequence.
+			this._closingInternally = false;
+			return;
 		}
+		// Prevent the inner Dialog from closing natively (Escape / backdrop click).
+		// _handleCancel runs our rollback and calls _close(), which sets open=false
+		// and drives the close through the template instead.
+		e.preventDefault();
+		const escapeKey = !!(e.detail?.escPressed);
+		this._handleCancel(escapeKey);
 	}
 
+	_afterOpenFired = false;
+
 	_handleDialogOpen() {
+		if (this._afterOpenFired) {
+			return;
+		}
+		this._afterOpenFired = true;
 		this.fireDecoratorEvent("after-filters-dialog-open");
 	}
 
@@ -781,7 +884,7 @@ class AdaptFiltersDialog extends UI5Element {
 	 * @private
 	 */
 	_findFilterBarItemByKey(fb: HTMLElement, key: string): FilterBarItem | undefined {
-		const items = [...fb.querySelectorAll<FilterBarItem>(":scope > ui5-filterbar-item")];
+		const items = [...fb.querySelectorAll<FilterBarItem>(":scope > [ui5-filterbar-item]")];
 		return items.find(item => this._getFilterKey(item) === key);
 	}
 
@@ -812,14 +915,14 @@ class AdaptFiltersDialog extends UI5Element {
 	}
 
 	_syncControlsToFilterBar() {
-		const filterBar = this.filterBar ? document.getElementById(this.filterBar) : null;
+		const filterBar = this._filterBarElement ?? (this.filterBar ? document.getElementById(this.filterBar) : null);
 		if (!filterBar) {
 			return;
 		}
 		this.items.forEach(item => {
-			const dialogItem = this._findFilterBarItemByKey(filterBar, this._getFilterKey(item));
+			const filterBarItem = this._findFilterBarItemByKey(filterBar, this._getFilterKey(item));
 			const dialogControl = item.control?.[0];
-			const filterBarControl = dialogItem?.control?.[0];
+			const filterBarControl = filterBarItem?.control?.[0];
 			if (dialogControl && filterBarControl) {
 				this._copyControlState(item, dialogControl, filterBarControl);
 			}
@@ -834,18 +937,25 @@ class AdaptFiltersDialog extends UI5Element {
 	 * @private
 	 */
 	_buildResultPayload(): { selectedFilters: Array<FilterBarItem>, visibilityMap: Record<string, boolean>, reorderedKeys: Array<string> } {
-		const selectedFilters = this._orderedItems()
-			.filter(item => this._isVisible(item) && !this._isRemoved(item));
+		const orderedNonRemoved = this._orderedItems().filter(item => !this._isRemoved(item));
+		const selectedFilters = orderedNonRemoved.filter(item => this._isVisible(item));
 
 		const visibilityMap = { ...this._visibility };
 		this._removedItems.forEach(item => {
 			visibilityMap[this._getFilterKey(item)] = false;
 		});
+		// Only force committed-removed keys to false when the item is still absent from the
+		// active list (not re-added via app or Add Filter). If the app placed the item back in
+		// the slot, its visibility is already captured in _visibility above.
+		const activeKeys = new Set(this._effectiveItems.map(item => this._getFilterKey(item)));
 		this._removedKeys.forEach(key => {
-			visibilityMap[key] = false;
+			if (!activeKeys.has(key)) {
+				visibilityMap[key] = false;
+			}
 		});
 
-		const reorderedKeys = selectedFilters.map(item => this._getFilterKey(item));
+		// Include all non-removed items (visible and hidden) so hidden items retain their position
+		const reorderedKeys = orderedNonRemoved.map(item => this._getFilterKey(item));
 
 		return { selectedFilters, visibilityMap, reorderedKeys };
 	}
@@ -862,23 +972,34 @@ class AdaptFiltersDialog extends UI5Element {
 		return [...this._effectiveItems].sort((a, b) => orderIndex(a) - orderIndex(b));
 	}
 
+	/** Set to true between first button click and re-render to prevent double-fire from rapid clicks. */
+	_submitting = false;
+
 	_handleOK() {
+		if (this._submitting) { return; }
+		this._submitting = true;
 		this._syncControlsToFilterBar();
+		// Build payload before committing removed keys so _removedItems and _removedKeys
+		// don't overlap and cause duplicate false entries in visibilityMap.
+		const payload = this._buildResultPayload();
 		this._removedItems.forEach(item => {
 			this.fireDecoratorEvent("filter-remove", { filter: item });
 		});
-		this.fireDecoratorEvent("filters-dialog-save", this._buildResultPayload());
 		this._commitRemovedKeys();
+		this.fireDecoratorEvent("filters-dialog-save", payload);
 		this._close("okButtonPressed");
 	}
 
 	_handleFilter() {
+		if (this._submitting) { return; }
+		this._submitting = true;
 		this._syncControlsToFilterBar();
+		const payload = this._buildResultPayload();
 		this._removedItems.forEach(item => {
 			this.fireDecoratorEvent("filter-remove", { filter: item });
 		});
-		this.fireDecoratorEvent("filter", this._buildResultPayload());
 		this._commitRemovedKeys();
+		this.fireDecoratorEvent("filter", payload);
 		this._close("filterButtonPressed");
 	}
 
@@ -896,6 +1017,7 @@ class AdaptFiltersDialog extends UI5Element {
 			}
 		});
 		this._removedKeys = merged;
+		this._removedKeySet = null;
 	}
 
 	_handleCancel(escPressed = false) {
@@ -903,11 +1025,40 @@ class AdaptFiltersDialog extends UI5Element {
 		this._itemOrder = [...this._openItemOrderSnapshot];
 		this._removedKeys = [...this._openRemovedKeysSnapshot];
 		this._removedItems = [];
+		this._removedKeySet = null;
 		this._sortMode = false;
+		this._editMode = true;
+		this._openedViaShow = false;
+		this._searchValue = "";
 		this._restoreControlsFromSnapshot();
-		const selectedFilters = this._effectiveItems.filter(item => this._isVisible(item));
+		this._demotePromotedPoolItems();
+		// Compute selectedFilters from the open-snapshot key set so that pool items
+		// still in this.items (MutationObserver fires async) are excluded from the report.
+		const openKeySet = new Set(this._openItemOrderSnapshot);
+		const selectedFilters = this._orderedItems().filter(item => {
+			const key = this._getFilterKey(item);
+			return openKeySet.has(key) && this._isVisible(item) && !this._isRemovedKey(key);
+		});
 		this.fireDecoratorEvent("filters-dialog-cancel", { selectedFilters, escPressed });
 		this._close(escPressed ? "escPressed" : "cancelButtonPressed");
+	}
+
+	/** Demotes pool items added this session (not in the open-time snapshot) back to the availableFilters slot.
+	 * Skips entirely if show() was never called: before first open there can be no promoted pool items,
+	 * and the empty snapshot would falsely match all pre-populated default-slot items as "added this session".
+	 * When show() has been called with zero items (_openItemOrderSnapshot=[]), demotion runs correctly —
+	 * any item now in the default slot was promoted during this session and must be sent back. */
+	_demotePromotedPoolItems() {
+		if (!this._showCalled) {
+			return;
+		}
+		const openKeys = new Set(this._openItemOrderSnapshot);
+		this.items.forEach(item => {
+			const key = this._getFilterKey(item);
+			if (!openKeys.has(key)) {
+				item.setAttribute("slot", "availableFilters");
+			}
+		});
 	}
 
 	_restoreControlsFromSnapshot() {
@@ -948,19 +1099,28 @@ class AdaptFiltersDialog extends UI5Element {
 	 * Handle Reset button
 	 */
 	_handleReset() {
-		const previousSelectedFilterKeys = this._visibleKeys();
+		// previousSelectedFilterKeys = what was visible at the moment Reset was pressed,
+		// but excluding session-added filters (not in the open-time snapshot) so consumers
+		// don't see them appear in "previous" and disappear from "current".
+		const openKeySet = new Set(this._openItemOrderSnapshot);
+		const previousSelectedFilterKeys = this._visibleKeys().filter(k => openKeySet.has(k));
 
 		this._visibility = { ...this._openVisibilitySnapshot };
 		this._itemOrder = [...this._openItemOrderSnapshot];
 		this._removedKeys = [...this._openRemovedKeysSnapshot];
 		this._removedItems = [];
+		this._removedKeySet = null;
+		this._searchValue = "";
 		// Restore the open-time interaction state: edit on, sort off
 		this._sortMode = false;
 		this._editMode = true;
 		this._restoreControlsFromSnapshot();
+		this._demotePromotedPoolItems();
 
 		this.fireDecoratorEvent("reset", {
-			selectedFilterKeys: this._visibleKeys(),
+			// Filter both by the open snapshot so pool items still in this.items
+			// (pending async MutationObserver) don't appear in either field.
+			selectedFilterKeys: this._visibleKeys().filter(k => openKeySet.has(k)),
 			previousSelectedFilterKeys,
 			reorderedKeys: [...this._itemOrder],
 		});
@@ -990,8 +1150,9 @@ class AdaptFiltersDialog extends UI5Element {
 	 * Handle list item move (drag and drop reorder)
 	 */
 	_handleMoveOver(e: CustomEvent) {
-		const { destination } = e.detail;
-		if (!destination) { return; }
+		const { source, destination } = e.detail;
+		if (!source || !destination) { return; }
+		if (source.element.dataset.groupHeader || destination.element.dataset.groupHeader) { return; }
 		if (destination.placement === "Before" || destination.placement === "After") {
 			e.preventDefault();
 		}
@@ -999,10 +1160,15 @@ class AdaptFiltersDialog extends UI5Element {
 
 	_handleMove(e: CustomEvent) {
 		const { source, destination } = e.detail;
-		if (!destination) { return; }
+		if (!source || !destination) { return; }
+
+		// Group-header items are not draggable filter items — skip if either endpoint is one.
+		if (source.element.dataset.groupHeader || destination.element.dataset.groupHeader) { return; }
 
 		const sourceKey = source.element.getAttribute("data-key") as string;
 		const destinationKey = destination.element.getAttribute("data-key") as string;
+		if (!sourceKey || !destinationKey) { return; }
+
 		const placeAfter = destination.placement === "After";
 
 		this._itemOrder = this._moveKey(this._itemOrder, sourceKey, destinationKey, placeAfter);
@@ -1036,26 +1202,30 @@ class AdaptFiltersDialog extends UI5Element {
 
 	/**
 	 * Whether a key is staged for or committed to removal.
+	 * Uses a Set built once per render cycle for O(1) hot-path lookups.
 	 * @private
 	 */
 	_isRemovedKey(key: string): boolean {
-		return this._removedKeys.includes(key)
-			|| this._removedItems.some(item => this._getFilterKey(item) === key);
+		return this._removedKeySetCurrent.has(key);
 	}
 
 	/**
 	 * Opens the dialog.
 	 * @public
 	 */
-	show(keyOrder?: Array<string>) {
-		this.fireDecoratorEvent("filters-dialog-open");
-
+	show(keyOrder?: Array<string>): void {
+		this._showCalled = true;
+		this._closingInternally = false;
+		this._submitting = false;
+		this._openedViaShow = true;
 		this._sortMode = false;
 		this._editMode = true;
 		this._searchValue = "";
 		this._removedItems = [];
+		this._removedKeySet = null;
+		this._afterOpenFired = false;
 
-		const filterBar = this.filterBar ? document.getElementById(this.filterBar) : null;
+		const filterBar = this._filterBarElement ?? (this.filterBar ? document.getElementById(this.filterBar) : null);
 		this._warnIfLinkedWithoutKeys(filterBar);
 
 		this._itemOrder = keyOrder?.length ? [...keyOrder] : this.items.map(item => this._getFilterKey(item));
@@ -1063,11 +1233,21 @@ class AdaptFiltersDialog extends UI5Element {
 		this._syncControlsFromFilterBar(filterBar);
 		this._openControlSnapshot = this._snapshotControls();
 
+		// Initialize expanded state for any groups not yet tracked
+		const newGroups = this._getGroupNames().filter(group => !(group in this._expandedGroups));
+		if (newGroups.length > 0) {
+			const additions: Record<string, boolean> = {};
+			newGroups.forEach(group => { additions[group] = true; });
+			this._expandedGroups = { ...this._expandedGroups, ...additions };
+		}
+
 		this._openItemOrderSnapshot = [...this._itemOrder];
 		this._openVisibilitySnapshot = { ...this._visibility };
 		this._openRemovedKeysSnapshot = [...this._removedKeys];
 
 		this.open = true;
+		// Fire after open=true so a consumer calling close() inside this handler actually works.
+		this.fireDecoratorEvent("filters-dialog-open");
 	}
 
 	/**
@@ -1090,21 +1270,20 @@ class AdaptFiltersDialog extends UI5Element {
 	_collectVisibility(filterBar: HTMLElement | null): Record<string, boolean> {
 		const visibility: Record<string, boolean> = {};
 		this.items.forEach(item => {
-			visibility[this._getFilterKey(item)] = !item.hidden;
+			const key = this._getFilterKey(item);
+			// hidden=true means excluded everywhere (including this dialog); start invisible.
+			// Committed-removed items are also not-visible.
+			visibility[key] = this._isRemovedKey(key) || item.hidden ? false : !item.hiddenInFilterBar;
 		});
-		filterBar?.querySelectorAll<FilterBarItem>(":scope > ui5-filterbar-item").forEach(filterBarItem => {
+		filterBar?.querySelectorAll<FilterBarItem>(":scope > [ui5-filterbar-item]").forEach(filterBarItem => {
 			const key = this._getFilterKey(filterBarItem);
-			if (key in visibility) {
-				visibility[key] = !filterBarItem.hidden;
+			if (key in visibility && !this._isRemovedKey(key)) {
+				visibility[key] = !filterBarItem.hiddenInFilterBar;
 			}
 		});
 		return visibility;
 	}
 
-	/**
-	 * Copies control values from the linked FilterBar into the matching dialog items.
-	 * @private
-	 */
 	_syncControlsFromFilterBar(filterBar: HTMLElement | null) {
 		if (!filterBar) {
 			return;
@@ -1146,21 +1325,52 @@ class AdaptFiltersDialog extends UI5Element {
 	}
 
 	/**
-	 * Closes the dialog.
+	 * Closes the dialog, rolling back any in-progress changes without firing filters-dialog-cancel.
 	 * @public
 	 */
-	close() {
-		this._close("cancelButtonPressed");
+	close(): void {
+		if (!this.open) {
+			return;
+		}
+		// Roll back state silently (same as cancel but no cancel event)
+		this._visibility = { ...this._openVisibilitySnapshot };
+		this._itemOrder = [...this._openItemOrderSnapshot];
+		this._removedKeys = [...this._openRemovedKeysSnapshot];
+		this._removedItems = [];
+		this._removedKeySet = null;
+		this._sortMode = false;
+		// Mirror the onBeforeRendering rollback: only restore edit mode if opened via show().
+		// A dialog opened with open=true (not show()) starts with _editMode=false; forcing it
+		// to true here would contradict the app's intent.
+		if (this._openedViaShow) {
+			this._editMode = true;
+		}
+		this._openedViaShow = false;
+		this._searchValue = "";
+		this._restoreControlsFromSnapshot();
+		this._demotePromotedPoolItems();
+		this._close("programmaticClose");
 	}
 
 	/**
 	 * Internal close that also fires the close event with the trigger reason.
+	 * The close event is fired after renderFinished so the inner Dialog has already
+	 * been removed from the DOM when the consumer's handler runs.
 	 * @private
 	 */
-	_close(closeTrigger: "okButtonPressed" | "filterButtonPressed" | "cancelButtonPressed" | "escPressed") {
+	_close(closeTrigger: "okButtonPressed" | "filterButtonPressed" | "cancelButtonPressed" | "escPressed" | "programmaticClose") {
+		// Keep _closingInternally=true until before-close fires (async template re-render path).
+		// _handleDialogBeforeClose clears the flag when it sees it set.
+		this._closingInternally = true;
 		this.open = false;
+		this._afterOpenFired = false;
 		this._removedItems = [];
-		this.fireDecoratorEvent("filters-dialog-close", { closeTrigger });
+		this._removedKeySet = null;
+		this._submitting = false;
+		this._searchValue = "";
+		renderFinished().then(() => {
+			this.fireDecoratorEvent("filters-dialog-close", { closeTrigger });
+		});
 	}
 
 	get _dialogTitle() {
@@ -1223,6 +1433,10 @@ class AdaptFiltersDialog extends UI5Element {
 		return AdaptFiltersDialog.i18nBundle.getText(ADAPT_FILTERS_DIALOG_VISIBILITY_TOOLTIP);
 	}
 
+	get _removeTooltip() {
+		return AdaptFiltersDialog.i18nBundle.getText(ADAPT_FILTERS_DIALOG_REMOVE_TOOLTIP);
+	}
+
 	get _reorderTooltip() {
 		return AdaptFiltersDialog.i18nBundle.getText(ADAPT_FILTERS_DIALOG_REORDER_TOOLTIP);
 	}
@@ -1241,4 +1455,5 @@ export type {
 	AdaptFiltersDialogReorderEventDetail,
 	AdaptFiltersDialogCloseEventDetail,
 	AdaptFiltersDialogSearchEventDetail,
+	AdaptFiltersDialogResetEventDetail,
 };
