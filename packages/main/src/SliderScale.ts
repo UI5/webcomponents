@@ -87,6 +87,23 @@ class SliderScale extends UI5Element {
 	showTickmarks = false;
 
 	/**
+	 * Displays only the label of the current value (or values, in range mode) instead of all labels.
+	 * @default false
+	 * @private
+	 */
+	@property({ type: Boolean })
+	showOnlyCurrentValueLabel = false;
+
+	/**
+	 * When set, the scale has two handles (range mode), so both the start and the end
+	 * values are treated as current.
+	 * @default false
+	 * @private
+	 */
+	@property({ type: Boolean })
+	startValueCurrent = false;
+
+	/**
 	 * Defines the orientation of the scale.
 	 * @default "Horizontal"
 	 * @private
@@ -388,14 +405,22 @@ class SliderScale extends UI5Element {
 		return allTickmarks.map((tm, index) => {
 			const value = tm.value;
 			const isFirstOrLast = index === 0 || index === allTickmarks.length - 1;
+			const isCurrent = value.toFixed(formatLabelPrecision) === this.endValue.toFixed(formatLabelPrecision)
+				|| (this.startValueCurrent && value.toFixed(formatLabelPrecision) === this.startValue.toFixed(formatLabelPrecision));
 			const position = ((value - this.min) / (this.max - this.min)) * 100;
 
-			// Determine if this tickmark should be visible
-			const shouldShowTickmark = this._hiddenTickmarks ? isFirstOrLast : true;
+			// Determine if this tickmark should be visible. In current-value-label mode the current
+			// tickmark is kept, as it carries the label.
+			const shouldShowTickmark = this._hiddenTickmarks
+				? isFirstOrLast || (this.showOnlyCurrentValueLabel && isCurrent)
+				: true;
 
 			// Determine if the label should be visible
 			let showLabel = false;
-			if (shouldShowTickmark && !this._labelsOverlapping) {
+			if (this.showOnlyCurrentValueLabel) {
+				// Only the current value's label, regardless of labelInterval and overlapping
+				showLabel = isCurrent;
+			} else if (shouldShowTickmark && !this._labelsOverlapping) {
 				if (this.labelInterval > 0) {
 					showLabel = index % this.labelInterval === 0;
 				} else {

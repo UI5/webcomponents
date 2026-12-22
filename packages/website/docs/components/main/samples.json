@@ -1130,6 +1130,11 @@
 				"name": "CustomTickmarks",
 				"title": "Custom Tickmarks",
 				"description": "Custom tickmarks with labels can be displayed at specific positions on the Range Slider scale. When a handle's current value matches a tickmark value, the tickmark's label is shown in the tooltip."
+			},
+			{
+				"name": "CurrentValueLabel",
+				"title": "Only the Current Values Labeled",
+				"description": "Set `show-only-current-value-label` to display only the labels of the start and end values on the scale, instead of all tickmark labels. Useful with long custom labels, such as month names, that would not fit side by side."
 			}
 		]
 	},
@@ -1230,6 +1235,11 @@
 				"name": "CustomTickmarks",
 				"title": "Custom Tickmarks",
 				"description": "Custom tickmarks with labels can be displayed at specific positions on the slider scale. When the current value matches a tickmark value, the tickmark's label is shown in the tooltip."
+			},
+			{
+				"name": "CurrentValueLabel",
+				"title": "Only the Current Value Labeled",
+				"description": "Set `show-only-current-value-label` to display only the label of the current value on the scale, instead of all tickmark labels. Useful with long custom labels, such as month names, that would not fit side by side."
 			}
 		]
 	},
