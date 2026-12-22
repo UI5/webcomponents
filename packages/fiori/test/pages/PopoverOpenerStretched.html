@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8">
+	<title>SideNavigation Overlay with Title Button</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+	<script src="%VITE_BUNDLE_PATH%" type="module"></script>
+	<style>
+		body {
+			margin: 0;
+		}
+
+		#myPopover::part(content) {
+			padding: 0;
+			overflow-x: visible;
+			overflow-y: hidden
+		}
+
+		#myPopover {
+			border-radius: 0;
+		}
+
+		.myButton {
+			width: 100%;
+		}
+
+		.mySideNavigation {
+			width: 100%;
+		}
+	</style>
+</head>
+
+<body>
+	<ui5-button
+		class="myButton"
+		id="navBtn"
+		design="Transparent"
+		icon="home"
+		end-icon="slim-arrow-down"
+		accessible-name="Main Navigation"
+	>Home</ui5-button>
+	<ui5-popover id="myPopover"
+				 opener="navBtn"
+				 placement="Bottom"
+				 hide-arrow="true"
+				 horizontal-align="Stretch"
+				 accessible-name="Main Navigation">
+		<ui5-side-navigation class="mySideNavigation" id="nl1">
+			<ui5-side-navigation-item text="Home" href="#home" icon="home" selected></ui5-side-navigation-item>
+			<ui5-side-navigation-item text="Courses" icon="course-book" expanded unselectable>
+				<ui5-side-navigation-sub-item text="Beginner" href="#beginner"></ui5-side-navigation-sub-item>
+				<ui5-side-navigation-sub-item text="Intermediate" href="#intermediate"></ui5-side-navigation-sub-item>
+				<ui5-side-navigation-sub-item text="Advanced" href="#advanced"></ui5-side-navigation-sub-item>
+			</ui5-side-navigation-item>
+		</ui5-side-navigation>
+	</ui5-popover>
+
+	<script>
+		const navBtn = document.getElementById("navBtn");
+		const myPopover = document.getElementById("myPopover");
+		const nl1 = document.getElementById("nl1");
+
+		navBtn.addEventListener("click", function () {
+			myPopover.open = !myPopover.open;
+		});
+
+		myPopover.addEventListener("open", function () {
+			navBtn.endIcon = "slim-arrow-up";
+		});
+
+		myPopover.addEventListener("close", function () {
+			navBtn.endIcon = "slim-arrow-down";
+		});
+
+		nl1.addEventListener("selection-change", function (event) {
+			const item = event.detail.item;
+			// sub-items have no icon - fall back to the parent item's icon
+			const icon = item.icon || (item.parentElement && item.parentElement.icon) || "";
+
+			navBtn.textContent = item.text;
+			navBtn.icon = icon;
+			myPopover.open = false;
+		});
+	</script>
+</body>
+</html>
