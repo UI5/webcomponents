@@ -13,7 +13,16 @@ export default function TableHeaderRowTemplate(this: TableHeaderRow, ariaColInde
 				</TableHeaderCell>
 			}
 
-			{ this._hasSelector &&
+			{ this._hasSelector && this._isGroupHeaderRow &&
+				<TableHeaderCell id="selection-cell"
+					role="none"
+					aria-hidden={true}
+					aria-colindex={ariaColIndex++}
+				>
+				</TableHeaderCell>
+			}
+
+			{ this._hasSelector && !this._isGroupHeaderRow &&
 				<TableHeaderCell id="selection-cell"
 					aria-selected={this._isSelected}
 					aria-label={this._i18nSelection}
@@ -34,7 +43,8 @@ export default function TableHeaderRowTemplate(this: TableHeaderRow, ariaColInde
 				}
 
 				cell.role ??= cell.ariaRole;
-				cell.ariaColIndex = (cell.role === cell.ariaRole) ? `${ariaColIndex++}` : null;
+				cell.ariaColIndex = (cell.role === cell.ariaRole) ? `${ariaColIndex}` : null;
+				ariaColIndex += cell.ariaColIndex ? cell.colspan : 0;
 				return [<slot name={cell._individualSlot}></slot>];
 			})}
 
@@ -44,7 +54,15 @@ export default function TableHeaderRowTemplate(this: TableHeaderRow, ariaColInde
 				</TableHeaderCell>
 			}
 
-			{ this._rowActionCount > 0 &&
+			{ this._rowActionCount > 0 && this._isGroupHeaderRow &&
+				<TableHeaderCell id="actions-cell"
+					role="none"
+					aria-hidden={true}
+				>
+				</TableHeaderCell>
+			}
+
+			{ this._rowActionCount > 0 && !this._isGroupHeaderRow &&
 				<TableHeaderCell id="actions-cell" aria-colindex={ariaColIndex++}>
 					<div id="actions-cell-content">{this._i18nRowActions}</div>
 				</TableHeaderCell>

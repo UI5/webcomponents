@@ -300,18 +300,51 @@ class Table extends UI5Element {
 	}
 
 	/**
-	 * Defines the header row of the component.
+	 * Defines the column header row of the component.
 	 *
 	 * **Note:** Use `ui5-table-header-row` for the intended design.
+	 * The header row defines the columns of the table. Its cells must not span multiple columns.
 	 *
 	 * @public
 	 */
 	@slot({
 		type: HTMLElement,
-		invalidateOnChildChange: { properties: false, slots: true },
+		invalidateOnChildChange: { properties: ["sticky"], slots: true },
 	})
 	get headerRow(): Slot<TableHeaderRow> {
 		return this.getSlottedNodes<TableHeaderRow>("headerRow") as Slot<TableHeaderRow>;
+	}
+
+	/**
+	 * Defines the group header rows of the component, which label groups of columns above the `headerRow`.
+	 *
+	 * Use one `ui5-table-header-row` per header level, ordered from top to bottom.
+	 * Set `colspan` on a `ui5-table-header-cell` to define how many columns it spans.
+	 * The spans of each row must add up to the number of cells in the `headerRow`.
+	 * Use an empty header cell with `aria-hidden="true"` to leave a gap.
+	 *
+	 * **Note:** Column widths, sticky behavior and row status are configured in the `headerRow` only.
+	 * Group header rows are hidden when columns are moved to the popin area. Use `popinText` of the
+	 * header cells to provide the group context in the popin.
+	 *
+	 * ```html
+	 * <ui5-table-header-row slot="groupHeaderRow">
+	 *   <ui5-table-header-cell colspan="2">Name</ui5-table-header-cell>
+	 *   <ui5-table-header-cell aria-hidden="true"></ui5-table-header-cell>
+	 * </ui5-table-header-row>
+	 * <ui5-table-header-row slot="headerRow">
+	 *   <ui5-table-header-cell>First Name</ui5-table-header-cell>
+	 *   <ui5-table-header-cell>Last Name</ui5-table-header-cell>
+	 *   <ui5-table-header-cell>Age</ui5-table-header-cell>
+	 * </ui5-table-header-row>
+	 * ```
+	 *
+	 * @since 2.30.0
+	 * @public
+	 */
+	@slot({ type: HTMLElement })
+	get groupHeaderRow(): Slot<TableHeaderRow> {
+		return this.getSlottedNodes<TableHeaderRow>("groupHeaderRow") as Slot<TableHeaderRow>;
 	}
 
 	/**
@@ -440,6 +473,9 @@ class Table extends UI5Element {
 	@query("#table")
 	_tableElement!: HTMLElement;
 
+	@query("#header")
+	_headerElement!: HTMLElement;
+
 	@query("#before")
 	_beforeElement!: HTMLElement;
 
@@ -482,19 +518,25 @@ class Table extends UI5Element {
 	}
 
 	onBeforeRendering(): void {
-		let alternateIndex = 0;
+		const headerRows = this._headerRows;
+		let alternateIndex = Number(this.headerRow.length > 0);
 		const hasFlexibleColumns = this._hasFlexibleColumns;
 		const rowActionCount = this.rowActionCount > 0 && this.rows.length > 0 ? this.rowActionCount : 0;
 		const headerStatus = this.headerRow[0]?._status;
 		this._renderStatus = !!headerStatus;
 		this._renderNavigated = this.rows.some(row => row.navigated);
-		[...this.headerRow, ...this.rows].forEach(row => {
+		headerRows.forEach((row, index) => {
+			row.ariaRowIndex = `${index + 1}`;
+			row._isGroupHeaderRow = row !== this.headerRow[0];
+		});
+		[...headerRows, ...this.rows].forEach(row => {
+			row._headerRowCount = headerRows.length;
 			if (!row.isGroupRow()) {
 				row._rowActionCount = rowActionCount;
 				row._renderDummyCell = !hasFlexibleColumns;
 				row._renderNavigated = this._renderNavigated;
 				row._renderStatus = this._renderStatus;
-				row._alternate = this.alternateRowColors && alternateIndex++ % 2 === 0;
+				row._alternate = this.alternateRowColors && !row.isHeaderRow() && alternateIndex++ % 2 === 0;
 				if (headerStatus && !row.isHeaderRow()) {
 					const rowStatus = (row as TableRow)._status;
 					rowStatus && (rowStatus._design = headerStatus.design);
@@ -601,14 +643,14 @@ class Table extends UI5Element {
 	}
 
 	_scrollElementIntoView(element: HTMLElement) {
-		const verticalStickyElements = this.headerRow.filter(row => row.sticky);
-		if (verticalStickyElements.length) {
+		if (this.headerRow[0]?.sticky) {
+			const verticalStickyElements = this._headerRows.some(row => row.contains(element)) ? [] : [this._headerElement];
 			const verticalScrollContainer = findVerticalScrollContainer(this._tableElement, true);
 			const deltaY = computeAxisScrollDelta(element, verticalScrollContainer, verticalStickyElements, "y");
 			verticalScrollContainer.scrollBy({ top: deltaY });
 		}
 
-		const horizontalStickyElements = this.overflowMode === "Scroll" ? this.headerRow[0]._stickyCells : [];
+		const horizontalStickyElements = this.overflowMode === "Scroll" ? this.headerRow[0]?._stickyCells ?? [] : [];
 		if (horizontalStickyElements.length) {
 			const horizontalScrollContainer = this._tableElement;
 			const deltaX = computeAxisScrollDelta(element, horizontalScrollContainer, horizontalStickyElements, "x");
@@ -747,12 +789,16 @@ class Table extends UI5Element {
 		return widths.join(" ");
 	}
 
+	get _headerRows() {
+		return [...this.groupHeaderRow, ...this.headerRow];
+	}
+
 	get _hasPopin() {
-		return this.overflowMode === TableOverflowMode.Popin && this.headerRow?.[0]?._hasPopin;
+		return this.overflowMode === TableOverflowMode.Popin && this.headerRow[0]?._hasPopin;
 	}
 
 	get _hasFlexibleColumns(): boolean {
-		return this.headerRow?.[0]?._visibleCells.some(cell => !isValidColumnWidth(cell.width));
+		return this.headerRow[0]?._visibleCells.some(cell => !isValidColumnWidth(cell.width));
 	}
 
 	get _isRowSelectorRequired() {
@@ -776,7 +822,7 @@ class Table extends UI5Element {
 	}
 
 	get _ariaRowCount() {
-		return this._getVirtualizer()?.rowCount || this.rows.length + 1;
+		return (this._getVirtualizer()?.rowCount ?? this.rows.length) + this._headerRows.length;
 	}
 
 	get _ariaColCount() {

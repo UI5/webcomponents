@@ -8,10 +8,11 @@ import TableVirtualizer from "../../src/TableVirtualizer.js";
 import type { RangeChangeEventDetail } from "../../src/TableVirtualizer.js";
 
 describe("TableVirtualizer", () => {
-	function mountTable(rowHeight = 50, rowCount = 100, tableHeight = 250) {
+	function mountTable(rowHeight = 50, rowCount = 100, tableHeight = 250, groupedHeaders = false) {
 		cy.mount(
 			<Table style={{ height: `${tableHeight}px` }}>
-				<TableHeaderRow slot="headerRow" hidden>
+				{groupedHeaders && <TableHeaderRow slot="groupHeaderRow"><TableHeaderCell>Group</TableHeaderCell></TableHeaderRow>}
+				<TableHeaderRow slot="headerRow" hidden={!groupedHeaders} sticky={groupedHeaders}>
 					<TableHeaderCell>Column</TableHeaderCell>
 				</TableHeaderRow>
 				<TableVirtualizer slot="features" rowHeight={rowHeight} rowCount={rowCount}></TableVirtualizer>
@@ -68,11 +69,21 @@ describe("TableVirtualizer", () => {
 	}
 
 	describe("Rendering", () => {
+		it("accounts for group header rows in the range and ARIA row count", () => {
+			mountTable(50, 100, 250, true);
+			cy.get("@innerTable").should("have.attr", "aria-rowcount", "102");
+			cy.get("[ui5-table-row]").first().should("have.attr", "aria-rowindex", "3");
+			cy.get("@innerTable").then($table => {
+				const headerHeight = $table[0].querySelector("#header")!.getBoundingClientRect().height;
+				cy.get("[ui5-table-row]").should("have.length", Math.ceil((250 - headerHeight) / 50));
+			});
+		});
+
 		it("should render initially 5 rows", () => {
 			mountTable();
 
 			cy.get("@innerTable")
-				.should("have.attr", "aria-rowcount", "100")
+				.should("have.attr", "aria-rowcount", "101")
 				.should("have.css", "overflow-y", "auto")
 				.then($innerTable => window.getComputedStyle($innerTable[0]))
 				.invoke("getPropertyValue", "--_ui5_table_row-height")
@@ -110,7 +121,7 @@ describe("TableVirtualizer", () => {
 			cy.get("@virtualizer").invoke("attr", "row-count", "200");
 
 			cy.get("@innerTable")
-				.should("have.attr", "aria-rowcount", "200")
+				.should("have.attr", "aria-rowcount", "201")
 				.children("#rows")
 				.should("have.css", "height", "10000px");
 		});

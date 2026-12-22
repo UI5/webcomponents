@@ -162,6 +162,18 @@ class TableHeaderCell extends TableCellBase {
 	interactive = false;
 
 	/**
+	 * Defines the number of columns the header cell spans.
+	 *
+	 * **Note:** This property is only supported for header cells in the `groupHeaderRow` slot of the `ui5-table`.
+	 *
+	 * @default 1
+	 * @since 2.30.0
+	 * @public
+	 */
+	@property({ type: Number })
+	colspan = 1;
+
+	/**
 	 * Defines the action of the column.
 	 *
 	 * **Note:** While multiple actions are technically possible, this is not supported.
@@ -203,6 +215,8 @@ class TableHeaderCell extends TableCellBase {
 		super.onBeforeRendering();
 		this.style.textAlign = this.horizontalAlign || "";
 		this.style.justifyContent = this.horizontalAlign || "";
+		this.style.gridColumn = this.colspan > 1 ? `span ${this.colspan}` : "";
+		toggleAttribute(this, "aria-colspan", this.colspan > 1, `${this.colspan}`);
 		toggleAttribute(this, "aria-sort", this.sortIndicator !== SortOrder.None, this.sortIndicator.toLowerCase());
 	}
 

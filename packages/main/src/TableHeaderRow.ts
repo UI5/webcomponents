@@ -20,6 +20,7 @@ import {
  *
  * It is tightly coupled to the `ui5-table` and should therefore be used in the `ui5-table` only.
  * The header row is placed in the `headerRow` slot of the table.
+ * Additional header rows can be placed in the `groupHeaderRow` slot of the table to label groups of columns.
  *
  * ### ES6 Module Import
  *
@@ -55,7 +56,7 @@ class TableHeaderRow extends TableRowBase<TableHeaderCell, TableHeaderRowStatus>
 		type: HTMLElement,
 		"default": true,
 		invalidateOnChildChange: {
-			properties: ["width", "_popin", "horizontalAlign", "popinHidden", "rowHeader"],
+			properties: ["width", "_popin", "horizontalAlign", "popinHidden", "rowHeader", "colspan"],
 			slots: false,
 		},
 		individualSlots: true,
@@ -65,6 +66,8 @@ class TableHeaderRow extends TableRowBase<TableHeaderCell, TableHeaderRowStatus>
 	/**
 	 * Defines the status configuration of the table.
 	 * Its presence reserves the status column and enables the `ui5-table-row-status` of the rows to be rendered.
+	 *
+	 * **Note:** This slot is only supported for the header row in the `headerRow` slot of the table.
 	 *
 	 * @since 2.30.0
 	 * @public
@@ -79,7 +82,7 @@ class TableHeaderRow extends TableRowBase<TableHeaderCell, TableHeaderRowStatus>
 	status!: Slot<TableHeaderRowStatus>;
 
 	/**
-	 * Sticks the `ui5-table-header-row` to the top of a table.
+	 * Sticks the `ui5-table-header-row` and the group header rows to the top of a table.
 	 *
 	 * Note: If used in combination with overflowMode "Scroll", the table needs a defined height for the sticky header to work as expected.
 	 *
@@ -89,17 +92,12 @@ class TableHeaderRow extends TableRowBase<TableHeaderCell, TableHeaderRowStatus>
 	@property({ type: Boolean })
 	sticky = false;
 
+	@property({ type: Boolean })
+	_isGroupHeaderRow = false;
+
 	onEnterDOM(): void {
 		super.onEnterDOM();
-		this.ariaRowIndex = "1";
 		this.ariaRoleDescription = TableRowBase.i18nBundle.getText(TABLE_COLUMN_HEADER_ROW);
-	}
-
-	onBeforeRendering() {
-		super.onBeforeRendering();
-		if (this._table) {
-			this.style.top = this._table.stickyTop;
-		}
 	}
 
 	isHeaderRow(): boolean {
@@ -107,7 +105,7 @@ class TableHeaderRow extends TableRowBase<TableHeaderCell, TableHeaderRowStatus>
 	}
 
 	get _isSelectable() {
-		return this._isMultiSelect;
+		return this._isMultiSelect && !this._isGroupHeaderRow;
 	}
 
 	get _selectionCellAriaDescription() {

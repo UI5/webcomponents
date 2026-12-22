@@ -82,14 +82,11 @@ class GridWalker {
 	}
 
 	setCurrent(current: unknown) {
-		this.grid.forEach((row, rowIndex) => {
-			row.forEach((cell, colIndex) => {
-				if (cell === current) {
-					this.rowPos = rowIndex;
-					this.colPos = colIndex;
-				}
-			});
-		});
+		const rowIndex = this.grid.findIndex(row => row.includes(current));
+		if (rowIndex !== -1) {
+			this.rowPos = rowIndex;
+			this.colPos = this.grid[rowIndex][this.colPos] === current ? this.colPos : this.grid[rowIndex].indexOf(current);
+		}
 	}
 
 	setRowPos(rowPos: number) {
