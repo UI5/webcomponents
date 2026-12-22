@@ -87,46 +87,57 @@ class TableCustomAnnouncement extends TableExtension {
 			return;
 		}
 
-		const descriptions = [
-			this.i18nBundle.getText(row.isGroupRow() ? TABLE_GROUP_ROW : TABLE_ROW),
-			this.i18nBundle.getText(TABLE_ROW_INDEX, row.ariaRowIndex!, this._table._ariaRowCount),
-		];
+		const rowHeaderCell = row.cells[0];
+		const hasRowHeader = rowHeaderCell?.getAttribute("role") === "rowheader";
+		const descriptions: string[] = [];
 
-		const groupRow = this._findGroupRow(row);
-		if (groupRow) {
-			const groupDescription = getCustomAnnouncement(groupRow._groupCell, { lessDetails: true });
-			descriptions.push(groupDescription);
-		}
+		if (hasRowHeader) {
+			descriptions.push(
+				getCustomAnnouncement(rowHeaderCell, { lessDetails: true }),
+				this.i18nBundle.getText(TABLE_ROW_INDEX, row.ariaRowIndex!, this._table._ariaRowCount),
+			);
+		} else {
+			descriptions.push(
+				this.i18nBundle.getText(row.isGroupRow() ? TABLE_GROUP_ROW : TABLE_ROW),
+				this.i18nBundle.getText(TABLE_ROW_INDEX, row.ariaRowIndex!, this._table._ariaRowCount),
+			);
 
-		if (row._renderStatus) {
-			const statusText = row._status?._accessibleText;
-			statusText && descriptions.push(statusText);
-		}
+			const groupRow = this._findGroupRow(row);
+			if (groupRow) {
+				const groupDescription = getCustomAnnouncement(groupRow._groupCell, { lessDetails: true });
+				descriptions.push(groupDescription);
+			}
 
-		if (row._isSelected) {
-			descriptions.push(this.i18nBundle.getText(TABLE_ROW_SELECTED));
-		}
+			if (row._renderStatus) {
+				const statusText = row._status?._accessibleText;
+				statusText && descriptions.push(statusText);
+			}
 
-		if (row._isNavigable) {
-			descriptions.push(this.i18nBundle.getText(TABLE_ROW_NAVIGABLE));
-		} else if (row.interactive) {
-			descriptions.push(this.i18nBundle.getText(TABLE_ROW_ACTIVE));
-		}
+			if (row._isSelected) {
+				descriptions.push(this.i18nBundle.getText(TABLE_ROW_SELECTED));
+			}
 
-		const cells = [...row._visibleCells, ...row._popinCells];
-		cells.flatMap(cell => {
-			return cell._popin ? [cell._popinHeader!, cell._popinContent!] : [cell._headerCell!, cell];
-		}).forEach(node => {
-			const nodeDescription = getCustomAnnouncement(node, { lessDetails: true });
-			descriptions.push(nodeDescription);
-		});
+			if (row._isNavigable) {
+				descriptions.push(this.i18nBundle.getText(TABLE_ROW_NAVIGABLE));
+			} else if (row.interactive) {
+				descriptions.push(this.i18nBundle.getText(TABLE_ROW_ACTIVE));
+			}
 
-		if (row._availableActionsCount > 0) {
-			descriptions.push(row._actionCellAccText!);
-		}
+			const cells = [...row._visibleCells, ...row._popinCells];
+			cells.flatMap(cell => {
+				return cell._popin ? [cell._popinHeader!, cell._popinContent!] : [cell._headerCell!, cell];
+			}).forEach(node => {
+				const nodeDescription = getCustomAnnouncement(node, { lessDetails: true });
+				descriptions.push(nodeDescription);
+			});
 
-		if (row._renderNavigated && row.navigated) {
-			descriptions.push(this.i18nBundle.getText(TABLE_ROW_NAVIGATED));
+			if (row._availableActionsCount > 0) {
+				descriptions.push(row._actionCellAccText!);
+			}
+
+			if (row._renderNavigated && row.navigated) {
+				descriptions.push(this.i18nBundle.getText(TABLE_ROW_NAVIGATED));
+			}
 		}
 
 		applyCustomAnnouncement(row, descriptions);
