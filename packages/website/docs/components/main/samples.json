@@ -1024,7 +1024,7 @@
 			{
 				"name": "LazyLoading",
 				"title": "Lazy Loaded Suggestions",
-				"description": "Suggestions are loaded on demand via the `load-items` event. While the `loading` property is `true`, the suggestions popover shows a busy indicator,\nArrow Up / Arrow Down are ignored and the value help (F4, Alt + Arrow Down, or the value help icon) cannot be opened.\nThe value help dialog is owned by the application - it shows its own busy indicator while its items are loading. Its initial focus is set to a search field, so the focus is not affected by the loading."
+				"description": "Suggestions are loaded on demand via the `load-items` event. While the `loading` property is `true`, the suggestions popover shows a busy indicator,\nArrow Up / Arrow Down are ignored and the value help (F4, Alt + Arrow Down, or the value help icon) cannot be opened.\nThe value help dialog is owned by the application - it shows its own busy indicator while its items are loading."
 			}
 		]
 	},

@@ -1,7 +1,6 @@
 import createReactComponent from "@ui5/webcomponents-base/dist/createReactComponent.js";
 import type { UI5CustomEvent } from "@ui5/webcomponents-base";
 import MultiInputClass from "@ui5/webcomponents/dist/MultiInput.js";
-import InputClass from "@ui5/webcomponents/dist/Input.js";
 import TokenClass from "@ui5/webcomponents/dist/Token.js";
 import LabelClass from "@ui5/webcomponents/dist/Label.js";
 import SuggestionItemClass from "@ui5/webcomponents/dist/SuggestionItem.js";
@@ -13,7 +12,6 @@ import "@ui5/webcomponents/dist/features/InputSuggestions.js";
 import { useState, useCallback, useRef } from "react";
 
 const MultiInput = createReactComponent(MultiInputClass);
-const Input = createReactComponent(InputClass);
 const Token = createReactComponent(TokenClass);
 const Label = createReactComponent(LabelClass);
 const SuggestionItem = createReactComponent(SuggestionItemClass);
@@ -96,8 +94,7 @@ function App() {
   };
 
   // The value help dialog is owned by the application - it shows its own busy indicator
-  // while the full list of products is being loaded. The initial focus is set to the search field
-  // (initialFocus), so it is not affected by the loading and does not have to be moved afterwards.
+  // while the full list of products is being loaded.
   const handleValueHelpTrigger = async () => {
     setDialogItems([]);
     setDialogLoading(true);
@@ -137,8 +134,7 @@ function App() {
         ))}
       </MultiInput>
 
-      <Dialog headerText="Products" initialFocus="valueHelpSearch" open={dialogOpen} onClose={() => setDialogOpen(false)}>
-        <Input id="valueHelpSearch" placeholder="Search" style={{ width: "100%", marginBottom: "0.5rem" }} />
+      <Dialog headerText="Products" open={dialogOpen} onClose={() => setDialogOpen(false)}>
         <List ref={listRef} selectionMode="Multiple" loading={dialogLoading} loadingDelay={0} style={{ minHeight: "10rem" }}>
           {dialogItems.map((product) => (
             <ListItemStandard key={product}>{product}</ListItemStandard>

@@ -14,8 +14,7 @@
     <ui5-label for="multiInputLazy" show-colon>Products</ui5-label>
     <ui5-multi-input id="multiInputLazy" show-suggestions show-value-help-icon placeholder="Type to search, or press F4"></ui5-multi-input>
 
-    <ui5-dialog id="valueHelpDialog" header-text="Products" initial-focus="valueHelpSearch">
-        <ui5-input id="valueHelpSearch" placeholder="Search" style="width: 100%; margin-bottom: 0.5rem"></ui5-input>
+    <ui5-dialog id="valueHelpDialog" header-text="Products">
         <ui5-list id="valueHelpList" selection-mode="Multiple" loading-delay="0" style="min-height: 10rem"></ui5-list>
         <div slot="footer" style="display: flex; justify-content: flex-end; gap: 0.5rem; width: 100%; padding: 0.5rem 0">
             <ui5-button id="valueHelpSelect" design="Emphasized">Select</ui5-button>

@@ -1,5 +1,4 @@
 import "@ui5/webcomponents/dist/MultiInput.js";
-import "@ui5/webcomponents/dist/Input.js";
 import "@ui5/webcomponents/dist/Token.js";
 import "@ui5/webcomponents/dist/Label.js";
 import "@ui5/webcomponents/dist/SuggestionItem.js";
@@ -84,8 +83,7 @@ multiInput.addEventListener("token-delete", e => {
 });
 
 // The value help dialog is owned by the application - it shows its own busy indicator
-// while the full list of products is being loaded. The initial focus is set to the search field
-// (initial-focus), so it is not affected by the loading and does not have to be moved afterwards.
+// while the full list of products is being loaded.
 multiInput.addEventListener("value-help-trigger", async () => {
     list.innerHTML = "";
     list.loading = true;
