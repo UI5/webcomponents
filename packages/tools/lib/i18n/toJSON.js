@@ -11,6 +11,7 @@ const path = require("path");
 const PropertiesReader = require('properties-reader');
 const fs = require('fs').promises;
 const assets = require('../../assets-meta.js');
+const getBundles = require('./bundles.js');
 
 const allLanguages = assets.languages.all;
 
@@ -52,11 +53,13 @@ const convertToJSON = async (file, distPath) => {
 
 const generate = async (agrv) => {
 	const { globby } = await import("globby");
-	const messagesBundles = path.normalize(`${agrv[2]}/messagebundle_*.properties`);
-	const messagesJSONDist = path.normalize(`${agrv[3]}`);
-	await fs.mkdir(messagesJSONDist, { recursive: true });
-	const files = await globby(messagesBundles.replace(/\\/g, "/"));
-	return Promise.all(files.map(file => convertToJSON(file, messagesJSONDist)))
+	return Promise.all(getBundles(agrv[2]).map(async bundle => {
+		const messagesBundles = path.normalize(`${bundle.dir}/messagebundle_*.properties`);
+		const messagesJSONDist = path.normalize(path.join(agrv[3], bundle.name));
+		await fs.mkdir(messagesJSONDist, { recursive: true });
+		const files = await globby(messagesBundles.replace(/\\/g, "/"));
+		return Promise.all(files.map(file => convertToJSON(file, messagesJSONDist)));
+	}))
 		.then(() => {
 			if (process.env.UI5_VERBOSE === "true") {
 				console.log("Message bundle JSON files generated.");
