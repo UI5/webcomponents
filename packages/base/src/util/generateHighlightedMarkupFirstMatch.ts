@@ -22,15 +22,15 @@ function generateHighlightedMarkupFirstMatch(text: string, textToHighlight: stri
 	const matchLength = textToHighlight.length;
 
 	// Find the first word that starts with textToHighlight (StartsWithPerTerm pattern)
-	let matchIndex = lowerText.search(new RegExp(`(^|\\s)${escapeRegex(filterValue)}`));
-	if (matchIndex !== -1 && lowerText[matchIndex] === " ") {
-		matchIndex++; // Skip the space
-	}
+	const result = new RegExp(`(^|\\s)${escapeRegex(filterValue)}`).exec(lowerText);
 
 	// If no match found, return encoded text
-	if (matchIndex === -1) {
+	if (!result) {
 		return encodeXML(normalizedText) as string;
 	}
+
+	// Skip the whitespace before the word. It can be any \s character (space, tab, no-break space), not only " "
+	const matchIndex = result.index + result[1].length;
 
 	// Build highlighted markup with only the first match
 	const beforeMatch = encodeXML(normalizedText.substring(0, matchIndex)) as string;
