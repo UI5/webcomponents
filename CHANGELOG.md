@@ -3,6 +3,61 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [2.30.0-rc.5](https://github.com/UI5/webcomponents/compare/v2.30.0-rc.4...v2.30.0-rc.5) (2026-12-21)
+
+**Note:** Version bump only for package webcomponents
+
+
+
+
+
+# [2.30.0-rc.4](https://github.com/UI5/webcomponents/compare/v2.30.0-rc.3...v2.30.0-rc.4) (2026-12-21)
+
+**Note:** Version bump only for package webcomponents
+
+
+
+
+
+# [2.30.0-rc.3](https://github.com/UI5/webcomponents/compare/v2.30.0-rc.2...v2.30.0-rc.3) (2026-12-18)
+
+**Note:** Version bump only for package webcomponents
+
+
+
+
+
+# [2.30.0-rc.2](https://github.com/UI5/webcomponents/compare/v2.30.0-rc.1...v2.30.0-rc.2) (2026-12-17)
+
+
+### Features
+
+* **ui5-shared-resources:** expose registeredIconCollections via Runtimes ([#14377](https://github.com/UI5/webcomponents/issues/14377)) ([7937033](https://github.com/UI5/webcomponents/commit/793703391644c6047859ddcd5426076d08d04c5f))
+
+
+
+
+
+# [2.30.0-rc.1](https://github.com/UI5/webcomponents/compare/v2.30.0-rc.0...v2.30.0-rc.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **ui5-daypicker:** aria-roledescription is trasnlatable ([#14364](https://github.com/UI5/webcomponents/issues/14364)) ([9cad2c4](https://github.com/UI5/webcomponents/commit/9cad2c42230839afd8e5f1723a09f5f376cc3d2c))
+* **ui5-input:** align value help icon height with input in Horizon themes ([#14362](https://github.com/UI5/webcomponents/issues/14362)) ([f0dc969](https://github.com/UI5/webcomponents/commit/f0dc969ae094c1468840f9843585b09707bc64f7))
+* **ui5-table:** localize custom announcements ([#14367](https://github.com/UI5/webcomponents/issues/14367)) ([7481827](https://github.com/UI5/webcomponents/commit/74818276cd4d1ffebc2bd7c95e8efcc7ae91f28f)), closes [#14360](https://github.com/UI5/webcomponents/issues/14360)
+* **ui5-time-selection-clocks:** preserve LTR button order in RTL mode ([#14368](https://github.com/UI5/webcomponents/issues/14368)) ([9e76f87](https://github.com/UI5/webcomponents/commit/9e76f874a46599a69c33827ba5f38b89035e4ccb)), closes [#14361](https://github.com/UI5/webcomponents/issues/14361)
+
+
+### Features
+
+* **framework:** add private instance stylesheet contributions ([#14347](https://github.com/UI5/webcomponents/issues/14347)) ([025549a](https://github.com/UI5/webcomponents/commit/025549adf4c112b5489f6c8435c0f4e50f1e7e9f))
+* **ui5-daterange-picker:** refactoring ([#14318](https://github.com/UI5/webcomponents/issues/14318)) ([fea3da8](https://github.com/UI5/webcomponents/commit/fea3da801aac209fafd6c758b1d1fd9e835b50f6))
+
+
+
+
+
 # [2.30.0-rc.0](https://github.com/UI5/webcomponents/compare/v2.29.0...v2.30.0-rc.0) (2026-12-13)
 
 

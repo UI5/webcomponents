@@ -3,6 +3,52 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [2.30.0-rc.5](https://github.com/UI5/webcomponents/compare/v2.30.0-rc.4...v2.30.0-rc.5) (2026-12-21)
+
+**Note:** Version bump only for package @ui5/webcomponents-base
+
+
+
+
+
+# [2.30.0-rc.4](https://github.com/UI5/webcomponents/compare/v2.30.0-rc.3...v2.30.0-rc.4) (2026-12-21)
+
+**Note:** Version bump only for package @ui5/webcomponents-base
+
+
+
+
+
+# [2.30.0-rc.3](https://github.com/UI5/webcomponents/compare/v2.30.0-rc.2...v2.30.0-rc.3) (2026-12-18)
+
+**Note:** Version bump only for package @ui5/webcomponents-base
+
+
+
+
+
+# [2.30.0-rc.2](https://github.com/UI5/webcomponents/compare/v2.30.0-rc.1...v2.30.0-rc.2) (2026-12-17)
+
+
+### Features
+
+* **ui5-shared-resources:** expose registeredIconCollections via Runtimes ([#14377](https://github.com/UI5/webcomponents/issues/14377)) ([7937033](https://github.com/UI5/webcomponents/commit/793703391644c6047859ddcd5426076d08d04c5f))
+
+
+
+
+
+# [2.30.0-rc.1](https://github.com/UI5/webcomponents/compare/v2.30.0-rc.0...v2.30.0-rc.1) (2026-12-17)
+
+
+### Features
+
+* **framework:** add private instance stylesheet contributions ([#14347](https://github.com/UI5/webcomponents/issues/14347)) ([025549a](https://github.com/UI5/webcomponents/commit/025549adf4c112b5489f6c8435c0f4e50f1e7e9f))
+
+
+
+
+
 # [2.30.0-rc.0](https://github.com/UI5/webcomponents/compare/v2.29.0...v2.30.0-rc.0) (2026-12-13)
 
 
