@@ -84,9 +84,14 @@ class DateTimeRange implements IDynamicDateRangeOption {
 	}
 
 	isValidString(value: string): boolean {
-		const splitValue = value.split(DEFAULT_DELIMITER);
-		const startDate = this._parseDate(splitValue[0].trim()) as Date;
-		const endDate = this._parseDate(splitValue[1].trim()) as Date;
+		const [startText, endText] = value?.split(DEFAULT_DELIMITER) ?? [];
+
+		if (!startText || !endText) {
+			return false;
+		}
+
+		const startDate = this._parseDate(startText.trim()) as Date;
+		const endDate = this._parseDate(endText.trim()) as Date;
 
 		if (!startDate || !endDate || Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
 			return false;
