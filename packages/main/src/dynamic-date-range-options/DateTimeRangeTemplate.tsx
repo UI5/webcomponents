@@ -23,8 +23,8 @@ export default function DateTimeRangeTemplate(this: DynamicDateRange) {
 	};
 
 	const handleSelectionChange = () => {
-		const fromPicker = this.shadowRoot?.querySelector("[ui5-datetime-picker]#from-picker") as DateTimePicker;
-		const toPicker = this.shadowRoot?.querySelector("[ui5-datetime-picker]#to-picker") as DateTimePicker;
+		const fromPicker = this.shadowRoot?.querySelector(`[ui5-datetime-picker]#${this._id}-from-picker`) as DateTimePicker;
+		const toPicker = this.shadowRoot?.querySelector(`[ui5-datetime-picker]#${this._id}-to-picker`) as DateTimePicker;
 
 		const fromDateValue = fromPicker.dateValue;
 		const toDateValue = toPicker.dateValue;
@@ -51,15 +51,15 @@ export default function DateTimeRangeTemplate(this: DynamicDateRange) {
 	};
 	return (
 		<div class="ui5-last-next-container ui5-last-next-container-padded">
-			<Label class="ui5-ddr-label">{DynamicDateRange.i18nBundle.getText(DYNAMIC_DATE_TIME_RANGE_TEXT_FROM_LABEL)}</Label>
+			<Label class="ui5-ddr-label" for={`${this._id}-from-picker`}>{DynamicDateRange.i18nBundle.getText(DYNAMIC_DATE_TIME_RANGE_TEXT_FROM_LABEL)}</Label>
 			<DateTimePicker
-				id="from-picker"
+				id={`${this._id}-from-picker`}
 				onChange={handleSelectionChange}
 				value={getDateFromValue()}>
 			</DateTimePicker>
-			<Label class="ui5-ddr-label">{DynamicDateRange.i18nBundle.getText(DYNAMIC_DATE_TIME_RANGE_TEXT_TO_LABEL)}</Label>
+			<Label class="ui5-ddr-label" for={`${this._id}-to-picker`}>{DynamicDateRange.i18nBundle.getText(DYNAMIC_DATE_TIME_RANGE_TEXT_TO_LABEL)}</Label>
 			<DateTimePicker
-				id="to-picker"
+				id={`${this._id}-to-picker`}
 				onChange={handleSelectionChange}
 				value={getDateFromValue(1)}>
 			</DateTimePicker>

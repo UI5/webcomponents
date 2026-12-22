@@ -83,7 +83,7 @@ Cypress.Commands.add("ui5DynamicDateRangeSetDateTime", { prevSubject: true }, (p
 	cy.get("@ddr")
 		.shadow()
 		.find("[ui5-responsive-popover]")
-		.find(`[ui5-datetime-picker]#${pickerId}`)
+		.find(`[ui5-datetime-picker][id$="${pickerId}"]`)
 		.as("picker");
 
 	cy.get("@picker")
