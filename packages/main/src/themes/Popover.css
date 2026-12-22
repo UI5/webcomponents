@@ -5,6 +5,10 @@
 	max-width: calc(100vw - (100vw - 100%) - 2 * var(--_ui5_popup_viewport_margin));
 }
 
+:host([_stretched-to-opener]) {
+	max-width: calc(100vw - (100vw - 100%) - 2 * var(--_ui5_popover_stretch_viewport_margin));
+}
+
 :host([hide-arrow]) {
 	box-shadow: var(--_ui5_popover_no_arrow_box_shadow);
 }

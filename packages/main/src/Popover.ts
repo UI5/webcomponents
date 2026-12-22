@@ -214,6 +214,15 @@ class Popover extends Popup {
 	@property({ type: Number, noAttribute: true })
 	_maxWidth?: number;
 
+	/**
+	 * Indicates that the popover is stretched to the width of an opener,
+	 * which fits horizontally into the viewport. In this case only a small
+	 * viewport margin is applied (just enough to keep the box-shadow visible).
+	 * @private
+	 */
+	@property({ type: Boolean })
+	_stretchedToOpener = false;
+
 	@property({ noAttribute: true })
 	_resizeHandlePlacement?: `${ResizeHandlePlacement}`;
 
@@ -248,6 +257,14 @@ class Popover extends Popup {
 
 	static get VIEWPORT_MARGIN() {
 		return 10; // px
+	}
+
+	/**
+	 * Viewport margin used when the popover is stretched to an opener that fits into the viewport.
+	 * Keeps the box-shadow of the popover visible.
+	 */
+	static get STRETCH_VIEWPORT_MARGIN() {
+		return 2; // px
 	}
 
 	constructor() {
@@ -510,10 +527,11 @@ class Popover extends Popup {
 		this._oldPlacement = placement;
 		this.actualPlacement = placement.actualPlacement;
 
+		const horizontalMargin = this._stretchedToOpener ? Popover.STRETCH_VIEWPORT_MARGIN : Popover.VIEWPORT_MARGIN;
 		let left = clamp(
 			this._left!,
-			Popover.VIEWPORT_MARGIN,
-			document.documentElement.clientWidth - popoverSize.width - Popover.VIEWPORT_MARGIN,
+			horizontalMargin,
+			document.documentElement.clientWidth - popoverSize.width - horizontalMargin,
 		);
 
 		if (this.actualPlacement === PopoverActualPlacement.Right) {
@@ -675,8 +693,21 @@ class Popover extends Popup {
 		const isVertical = actualPlacement === PopoverActualPlacement.Top
 			|| actualPlacement === PopoverActualPlacement.Bottom;
 
+		// the opener fits horizontally into the viewport - the stretched popover is aligned to its edges,
+		// keeping only a small viewport margin, so that the box-shadow remains visible
+		this._stretchedToOpener = !this._popoverResize.isResized
+			&& this.horizontalAlign === PopoverHorizontalAlign.Stretch
+			&& isVertical
+			&& targetRect.left >= 0
+			&& targetRect.right <= clientWidth;
+
 		if (!this._popoverResize.isResized) {
-			if (this.horizontalAlign === PopoverHorizontalAlign.Stretch && isVertical) {
+			if (this._stretchedToOpener) {
+				const stretchedLeft = Math.max(targetRect.left, Popover.STRETCH_VIEWPORT_MARGIN);
+				const stretchedRight = Math.min(targetRect.right, clientWidth - Popover.STRETCH_VIEWPORT_MARGIN);
+				popoverSize.width = stretchedRight - stretchedLeft;
+				this._width = `${popoverSize.width}px`;
+			} else if (this.horizontalAlign === PopoverHorizontalAlign.Stretch && isVertical) {
 				popoverSize.width = targetRect.width;
 				this._width = `${targetRect.width}px`;
 			} else if (this.verticalAlign === PopoverVerticalAlign.Stretch && !isVertical) {
@@ -728,7 +759,9 @@ class Popover extends Popup {
 		}
 
 		// correct popover positions
-		if (isVertical) {
+		if (this._stretchedToOpener) {
+			left = Math.max(targetRect.left, Popover.STRETCH_VIEWPORT_MARGIN);
+		} else if (isVertical) {
 			if (popoverSize.width > clientWidth || left < Popover.VIEWPORT_MARGIN) {
 				left = Popover.VIEWPORT_MARGIN;
 			} else if (left + popoverSize.width > clientWidth - Popover.VIEWPORT_MARGIN) {
@@ -743,7 +776,7 @@ class Popover extends Popup {
 		}
 
 		this._maxHeight = Math.round(maxHeight - Popover.VIEWPORT_MARGIN);
-		this._maxWidth = Math.round(maxWidth - Popover.VIEWPORT_MARGIN);
+		this._maxWidth = Math.round(maxWidth - (this._stretchedToOpener ? 2 * Popover.STRETCH_VIEWPORT_MARGIN : Popover.VIEWPORT_MARGIN));
 
 		const borderRadius = Number.parseInt(window.getComputedStyle(this).getPropertyValue("border-radius"));
 		const arrowPos = this.getArrowPosition(targetRect, popoverSize, left, top, isVertical, borderRadius);

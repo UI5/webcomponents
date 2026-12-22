@@ -1719,6 +1719,31 @@ describe("Alignment", () => {
 				});
 			});
 		});
+
+		it("Stretch with opener that fits the viewport keeps only a small viewport margin", () => {
+			cy.mount(
+				<div style={{ position: "fixed", top: 0, left: 0, width: "100vw" }}>
+					<Button id="stretchFullWidthBtn" style={{ width: "100%", display: "block" }}>Open stretched popover</Button>
+					<Popover id="popoverStretchFullWidth" placement="Bottom" hideArrow={true} opener="stretchFullWidthBtn" horizontalAlign="Stretch">
+						<span>Content</span>
+					</Popover>
+				</div>);
+
+			cy.get("[ui5-popover]").invoke("prop", "open", true);
+
+			cy.get<Popover>("[ui5-popover]").should("be.visible");
+
+			cy.get("#stretchFullWidthBtn").should($opener => {
+				const openerRect = $opener[0].getBoundingClientRect();
+				const popoverRect = Cypress.$("[ui5-popover]")[0].getBoundingClientRect();
+				const margin = Popover.STRETCH_VIEWPORT_MARGIN;
+
+				// only a small viewport margin is kept, so that the box-shadow remains visible
+				expect(Math.abs(openerRect.left)).to.be.lessThan(1);
+				expect(Math.abs(popoverRect.left - margin)).to.be.lessThan(1);
+				expect(Math.abs(popoverRect.width - (openerRect.width - 2 * margin))).to.be.lessThan(1);
+			});
+		});
 	});
 
 	describe("Arrow Horizontal Alignment", () => {
