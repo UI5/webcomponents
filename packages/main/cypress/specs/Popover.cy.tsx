@@ -1828,6 +1828,122 @@ describe("Alignment", () => {
 			});
 		});
 	});
+
+	describe("Arrow edge alignment for Top/Bottom placement", () => {
+		const EDGE_GAP = 8; // 0.5rem
+		const TOLERANCE = 1.5;
+		// Opener wider than the popover's min-width (6.25rem) and positioned away from the
+		// viewport edges, so the aligned popover edge coincides with the opener edge (no clamping).
+		const openerStyle = { width: "300px", marginLeft: "200px", marginTop: "200px" };
+
+		beforeEach(() => {
+			cy.viewport(800, 600);
+		});
+
+		it("Start - arrow sits 0.5rem from the popover's left edge", () => {
+			cy.mount(
+				<>
+					<Button id="edgeAlignBtn" style={openerStyle}>Open</Button>
+					<Popover placement="Bottom" opener="edgeAlignBtn" horizontalAlign="Start">
+						<span>content</span>
+					</Popover>
+				</>
+			);
+
+			cy.get("[ui5-popover]").invoke("prop", "open", "true");
+			cy.get<Popover>("[ui5-popover]").should("be.visible");
+
+			let arrow: JQuery<HTMLElement>;
+			cy.get("[ui5-popover]").shadow().find(".ui5-popover-arrow").then($arrow => {
+				arrow = $arrow;
+			});
+
+			cy.get("[ui5-popover]").should($popover => {
+				const popoverRect = $popover[0].getBoundingClientRect();
+				const arrowRect = arrow[0].getBoundingClientRect();
+
+				expect(Math.abs((arrowRect.left - popoverRect.left) - EDGE_GAP)).to.be.lessThan(TOLERANCE);
+			});
+		});
+
+		it("End - arrow sits 0.5rem from the popover's right edge", () => {
+			cy.mount(
+				<>
+					<Button id="edgeAlignBtn" style={openerStyle}>Open</Button>
+					<Popover placement="Bottom" opener="edgeAlignBtn" horizontalAlign="End">
+						<span>content</span>
+					</Popover>
+				</>
+			);
+
+			cy.get("[ui5-popover]").invoke("prop", "open", "true");
+			cy.get<Popover>("[ui5-popover]").should("be.visible");
+
+			let arrow: JQuery<HTMLElement>;
+			cy.get("[ui5-popover]").shadow().find(".ui5-popover-arrow").then($arrow => {
+				arrow = $arrow;
+			});
+
+			cy.get("[ui5-popover]").should($popover => {
+				const popoverRect = $popover[0].getBoundingClientRect();
+				const arrowRect = arrow[0].getBoundingClientRect();
+
+				expect(Math.abs((popoverRect.right - arrowRect.right) - EDGE_GAP)).to.be.lessThan(TOLERANCE);
+			});
+		});
+
+		it("Start in RTL - arrow sits 0.5rem from the popover's right edge", () => {
+			cy.mount(
+				<div dir="rtl">
+					<Button id="edgeAlignBtn" style={openerStyle}>Open</Button>
+					<Popover placement="Bottom" opener="edgeAlignBtn" horizontalAlign="Start">
+						<span>content</span>
+					</Popover>
+				</div>
+			);
+
+			cy.get("[ui5-popover]").invoke("prop", "open", "true");
+			cy.get<Popover>("[ui5-popover]").should("be.visible");
+
+			let arrow: JQuery<HTMLElement>;
+			cy.get("[ui5-popover]").shadow().find(".ui5-popover-arrow").then($arrow => {
+				arrow = $arrow;
+			});
+
+			cy.get("[ui5-popover]").should($popover => {
+				const popoverRect = $popover[0].getBoundingClientRect();
+				const arrowRect = arrow[0].getBoundingClientRect();
+
+				expect(Math.abs((popoverRect.right - arrowRect.right) - EDGE_GAP)).to.be.lessThan(TOLERANCE);
+			});
+		});
+
+		it("End in RTL - arrow sits 0.5rem from the popover's left edge", () => {
+			cy.mount(
+				<div dir="rtl">
+					<Button id="edgeAlignBtn" style={openerStyle}>Open</Button>
+					<Popover placement="Bottom" opener="edgeAlignBtn" horizontalAlign="End">
+						<span>content</span>
+					</Popover>
+				</div>
+			);
+
+			cy.get("[ui5-popover]").invoke("prop", "open", "true");
+			cy.get<Popover>("[ui5-popover]").should("be.visible");
+
+			let arrow: JQuery<HTMLElement>;
+			cy.get("[ui5-popover]").shadow().find(".ui5-popover-arrow").then($arrow => {
+				arrow = $arrow;
+			});
+
+			cy.get("[ui5-popover]").should($popover => {
+				const popoverRect = $popover[0].getBoundingClientRect();
+				const arrowRect = arrow[0].getBoundingClientRect();
+
+				expect(Math.abs((arrowRect.left - popoverRect.left) - EDGE_GAP)).to.be.lessThan(TOLERANCE);
+			});
+		});
+	});
 });
 
 describe("Responsive paddings", () => {
