@@ -9,7 +9,7 @@ import ListClass from "@ui5/webcomponents/dist/List.js";
 import ListItemStandardClass from "@ui5/webcomponents/dist/ListItemStandard.js";
 import ButtonClass from "@ui5/webcomponents/dist/Button.js";
 import "@ui5/webcomponents/dist/features/InputSuggestions.js";
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 
 const MultiInput = createReactComponent(MultiInputClass);
 const Token = createReactComponent(TokenClass);
@@ -47,12 +47,18 @@ function App() {
   const [tokens, setTokens] = useState<string[]>([]);
   const [items, setItems] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
-  const [open, setOpen] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogItems, setDialogItems] = useState<string[]>([]);
   const [dialogLoading, setDialogLoading] = useState(false);
   const abortControllerRef = useRef<AbortController>();
   const listRef = useRef<ListClass>(null);
+
+  // Once the value help items are loaded, the focus moves to the first item in the list.
+  useEffect(() => {
+    if (dialogOpen && !dialogLoading && dialogItems.length) {
+      listRef.current?.querySelector<ListItemStandardClass>("[ui5-li]")?.focus();
+    }
+  }, [dialogOpen, dialogLoading, dialogItems]);
 
   const addTokens = (texts: string[]) => {
     setTokens((prev) => [...prev, ...texts.filter((t) => t && !prev.includes(t))]);
@@ -61,7 +67,7 @@ function App() {
   // Suggestions are loaded lazily - while "loading" is true, the suggestions popover shows a busy
   // indicator, Arrow Up / Arrow Down are ignored and the value help (F4, Alt + Arrow Down, icon) cannot be opened.
   const handleLoadItems = useCallback(async (e: UI5CustomEvent<MultiInputClass, "load-items">) => {
-    const { value, reason } = e.detail;
+    const { value } = e.detail;
 
     // Cancel any in-flight request - only the latest query resolves into items.
     abortControllerRef.current?.abort();
@@ -70,11 +76,6 @@ function App() {
 
     setLoading(true);
     setItems([]);
-
-    // Typing opens the popover automatically - for arrow navigation the application opens it.
-    if (reason === "arrowNav") {
-      setOpen(true);
-    }
 
     try {
       const matches = await fetchProducts(value, signal);
@@ -127,9 +128,6 @@ function App() {
         showValueHelpIcon={true}
         placeholder="Type to search, or press F4"
         loading={loading}
-        open={open}
-        onOpen={() => setOpen(true)}
-        onClose={() => setOpen(false)}
         onLoadItems={handleLoadItems}
         onChange={handleChange}
         onTokenDelete={handleTokenDelete}

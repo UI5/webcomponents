@@ -756,7 +756,7 @@
 			{
 				"name": "LazyLoading",
 				"title": "Lazy Loaded Suggestions",
-				"description": "Use the `load-items` event to load suggestions on demand. Its detail carries the `reason`\n(`\"input\"` when the user types, `\"arrowNav\"` when Arrow Up / Arrow Down is pressed and there are no suggestions) and the current\n`value`. While the `loading` property is `true`, the suggestions popover shows a busy indicator and Arrow Up / Arrow Down are ignored.\nOnce loading ends, the first matching item is autocompleted. The application can abort an outdated request via its own `AbortController`."
+				"description": "Use the `load-items` event to load suggestions on demand. It is fired on each typed character and its detail carries the current `value`. While the `loading` property is `true`, the suggestions popover shows a busy indicator and Arrow Up / Arrow Down are ignored.\nOnce loading ends, the first matching item is autocompleted. The application can abort an outdated request via its own `AbortController`."
 			}
 		]
 	},
@@ -1024,7 +1024,7 @@
 			{
 				"name": "LazyLoading",
 				"title": "Lazy Loaded Suggestions",
-				"description": "Suggestions are loaded on demand via the `load-items` event. While the `loading` property is `true`, the suggestions popover shows a busy indicator,\nArrow Up / Arrow Down are ignored and the value help (F4, Alt + Arrow Down, or the value help icon) cannot be opened.\nThe value help dialog is owned by the application and shows its own busy indicator while its items are loading."
+				"description": "Suggestions are loaded on demand via the `load-items` event. While the `loading` property is `true`, the suggestions popover shows a busy indicator,\nArrow Up / Arrow Down are ignored and the value help (F4, Alt + Arrow Down, or the value help icon) cannot be opened.\nThe value help dialog is owned by the application - it shows its own busy indicator while its items are loading and moves the focus to the first item once they are loaded."
 			}
 		]
 	},

@@ -3833,15 +3833,11 @@ describe("Lazy loading of suggestions", () => {
 
 		return (e: CustomEvent) => {
 			const input = e.target as Input;
-			const { value, reason } = e.detail;
+			const { value } = e.detail;
 
 			clearTimeout(timeoutId);
 			input.loading = true;
 			input.querySelectorAll("[ui5-suggestion-item]").forEach(item => item.remove());
-
-			if (reason === "arrowNav") {
-				input.open = true;
-			}
 
 			timeoutId = setTimeout(() => {
 				appendItems(input, PRODUCTS.filter(p => p.toLowerCase().startsWith(value.toLowerCase())));
@@ -3871,30 +3867,15 @@ describe("Lazy loading of suggestions", () => {
 			cy.get("@loadItems").should("not.have.been.called");
 		});
 
-		it("fires with reason 'arrowNav' on Arrow Down / Arrow Up when there are no items", () => {
+		it("is not fired on Arrow Down / Arrow Up", () => {
 			cy.mount(<Input showSuggestions onLoadItems={cy.stub().as("loadItems")} />);
 
 			cy.get("[ui5-input]").shadow().find("input").realClick();
 			cy.realPress("ArrowDown");
-
-			cy.get("@loadItems").should("have.been.calledOnce");
-			cy.get("@loadItems").its("firstCall.args.0.detail").should("deep.equal", { reason: "arrowNav", value: "" });
-
 			cy.realPress("ArrowUp");
-			cy.get("@loadItems").should("have.been.calledTwice");
-		});
-
-		it("is not fired on Arrow Down when there are items", () => {
-			cy.mount(
-				<Input showSuggestions onLoadItems={cy.stub().as("loadItems")}>
-					<SuggestionItem text="Notebook Basic 15" />
-				</Input>
-			);
-
-			cy.get("[ui5-input]").shadow().find("input").realClick();
-			cy.realPress("ArrowDown");
 
 			cy.get("@loadItems").should("not.have.been.called");
+			cy.get("[ui5-input]").should("have.prop", "open", false);
 		});
 	});
 
@@ -3973,34 +3954,6 @@ describe("Lazy loading of suggestions", () => {
 				.each($item => {
 					cy.wrap($item).should("have.prop", "focused", false);
 				});
-		});
-
-		it("focuses the first item when loading is triggered by Arrow Down", () => {
-			cy.mount(<Input showSuggestions onLoadItems={createLoadItemsHandler()} />);
-
-			cy.get("[ui5-input]").shadow().find("input").realClick();
-			cy.realPress("ArrowDown");
-
-			cy.get("[ui5-input]")
-				.find("[ui5-suggestion-item]")
-				.first()
-				.should("have.prop", "focused", true);
-
-			cy.get("[ui5-input]").should("have.prop", "value", PRODUCTS[0]);
-		});
-
-		it("focuses the last item when loading is triggered by Arrow Up", () => {
-			cy.mount(<Input showSuggestions onLoadItems={createLoadItemsHandler()} />);
-
-			cy.get("[ui5-input]").shadow().find("input").realClick();
-			cy.realPress("ArrowUp");
-
-			cy.get("[ui5-input]")
-				.find("[ui5-suggestion-item]")
-				.last()
-				.should("have.prop", "focused", true);
-
-			cy.get("[ui5-input]").should("have.prop", "value", PRODUCTS[PRODUCTS.length - 1]);
 		});
 
 		it("closes the popover on Escape while loading and does not autocomplete afterwards", () => {

@@ -684,7 +684,7 @@
 
 	<h1 class="sample-container-title">Lazy loading of suggestions (load-items + loading)</h1>
 	<ui5-label for="lazy-mi" show-colon>Products</ui5-label>
-	<ui5-multi-input id="lazy-mi" show-suggestions show-value-help-icon placeholder="Type, Arrow Down or F4 (items load in 1.5s)"></ui5-multi-input>
+	<ui5-multi-input id="lazy-mi" show-suggestions show-value-help-icon placeholder="Type or press F4 (items load in 1.5s)"></ui5-multi-input>
 	<ui5-label>Last event: <span id="lazy-mi-event">-</span></ui5-label>
 
 	<ui5-dialog id="lazy-mi-dialog" header-text="Products">
@@ -725,10 +725,6 @@
 				mi.loading = true;
 				mi.querySelectorAll("ui5-suggestion-item").forEach(item => item.remove());
 
-				if (reason === "arrowNav") {
-					mi.open = true;
-				}
-
 				timeoutId = setTimeout(() => {
 					PRODUCTS
 						.filter(p => p.toLowerCase().startsWith(value.toLowerCase()))
@@ -764,6 +760,9 @@
 						list.appendChild(item);
 					});
 					list.loading = false;
+
+					// Once the items are loaded, the focus moves to the first item in the list.
+					list.querySelector("ui5-li")?.focus();
 				}, 1500);
 			});
 

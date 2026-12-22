@@ -46,7 +46,7 @@ const addToken = text => {
 // indicator, Arrow Up / Arrow Down are ignored and the value help (F4, Alt + Arrow Down, icon) cannot be opened.
 let abortController;
 multiInput.addEventListener("load-items", async e => {
-    const { value, reason } = e.detail;
+    const { value } = e.detail;
 
     // Cancel any in-flight request - only the latest query resolves into items.
     abortController?.abort();
@@ -55,11 +55,6 @@ multiInput.addEventListener("load-items", async e => {
 
     multiInput.loading = true;
     multiInput.querySelectorAll("ui5-suggestion-item").forEach(item => item.remove());
-
-    // Typing opens the popover automatically - for arrow navigation the application opens it.
-    if (reason === "arrowNav") {
-        multiInput.open = true;
-    }
 
     try {
         const matches = await fetchProducts(value, signal);
@@ -102,6 +97,9 @@ multiInput.addEventListener("value-help-trigger", async () => {
         list.appendChild(item);
     });
     list.loading = false;
+
+    // Once the items are loaded, the focus moves to the first item in the list.
+    list.querySelector("ui5-li")?.focus();
 });
 
 document.getElementById("valueHelpSelect").addEventListener("click", () => {

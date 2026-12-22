@@ -24,13 +24,12 @@ const fetchProducts = (value, signal) => new Promise((resolve, reject) => {
     });
 });
 
-// "load-items" is fired on each typed character (reason "input") and on Arrow Up / Arrow Down
-// when the input has no suggestions yet (reason "arrowNav").
+// "load-items" is fired on each typed character.
 // While "loading" is true, the suggestions popover shows a busy indicator and Arrow Up / Arrow Down are ignored.
-// Once loading ends, the first matching item is autocompleted (typing) or the first / last item is focused (arrows).
+// Once loading ends, the first matching item is autocompleted.
 let abortController;
 input.addEventListener("load-items", async (e) => {
-    const { value, reason } = e.detail;
+    const { value } = e.detail;
 
     // Cancel any in-flight request - only the latest query resolves into items.
     abortController?.abort();
@@ -39,11 +38,6 @@ input.addEventListener("load-items", async (e) => {
 
     input.loading = true;
     input.innerHTML = "";
-
-    // Typing opens the popover automatically - for arrow navigation the application opens it.
-    if (reason === "arrowNav") {
-        input.open = true;
-    }
 
     try {
         const matches = await fetchProducts(value, signal);

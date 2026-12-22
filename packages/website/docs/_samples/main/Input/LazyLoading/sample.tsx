@@ -36,13 +36,11 @@ const fetchProducts = (value: string, signal: AbortSignal) =>
 function App() {
   const [items, setItems] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
-  const [open, setOpen] = useState(false);
   const abortControllerRef = useRef<AbortController>();
 
-  // "load-items" is fired on each typed character (reason "input") and on Arrow Up / Arrow Down
-  // when the input has no suggestions yet (reason "arrowNav").
+  // "load-items" is fired on each typed character.
   const handleLoadItems = useCallback(async (e: UI5CustomEvent<InputClass, "load-items">) => {
-    const { value, reason } = e.detail;
+    const { value } = e.detail;
 
     // Cancel any in-flight request - only the latest query resolves into items.
     abortControllerRef.current?.abort();
@@ -51,11 +49,6 @@ function App() {
 
     setLoading(true);
     setItems([]);
-
-    // Typing opens the popover automatically - for arrow navigation the application opens it.
-    if (reason === "arrowNav") {
-      setOpen(true);
-    }
 
     try {
       const matches = await fetchProducts(value, signal);
@@ -75,11 +68,8 @@ function App() {
       <Input
         id="inputLazy"
         showSuggestions={true}
-        placeholder="Type to search, or press Arrow Down"
+        placeholder="Type to search"
         loading={loading}
-        open={open}
-        onOpen={() => setOpen(true)}
-        onClose={() => setOpen(false)}
         onLoadItems={handleLoadItems}
       >
         {items.map((product) => (

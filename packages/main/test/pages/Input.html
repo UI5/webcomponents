@@ -1295,7 +1295,7 @@
 
 	<h3>Lazy loading of suggestions (load-items + loading)</h3>
 	<ui5-label for="lazy-input" show-colon>Product</ui5-label>
-	<ui5-input id="lazy-input" show-suggestions placeholder="Type or press Arrow Down (items load in 1.5s)"></ui5-input>
+	<ui5-input id="lazy-input" show-suggestions placeholder="Type to search (items load in 1.5s)"></ui5-input>
 	<ui5-label>Last load-items reason: <span id="lazy-input-reason">-</span></ui5-label>
 	<br><br>
 
@@ -1324,10 +1324,6 @@
 				clearTimeout(timeoutId);
 				input.loading = true;
 				input.querySelectorAll("ui5-suggestion-item").forEach(item => item.remove());
-
-				if (reason === "arrowNav") {
-					input.open = true;
-				}
 
 				timeoutId = setTimeout(() => {
 					LAZY_PRODUCTS
