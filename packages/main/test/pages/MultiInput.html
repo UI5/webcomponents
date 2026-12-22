@@ -687,7 +687,8 @@
 	<ui5-multi-input id="lazy-mi" show-suggestions show-value-help-icon placeholder="Type or press F4 (items load in 1.5s)"></ui5-multi-input>
 	<ui5-label>Last event: <span id="lazy-mi-event">-</span></ui5-label>
 
-	<ui5-dialog id="lazy-mi-dialog" header-text="Products">
+	<ui5-dialog id="lazy-mi-dialog" header-text="Products" initial-focus="lazy-mi-dialog-search">
+		<ui5-input id="lazy-mi-dialog-search" placeholder="Search" style="width: 100%; margin-bottom: 0.5rem"></ui5-input>
 		<ui5-list id="lazy-mi-dialog-list" selection-mode="Multiple" loading-delay="0" style="min-height: 10rem"></ui5-list>
 		<div slot="footer" style="display: flex; justify-content: flex-end; gap: 0.5rem; width: 100%; padding: 0.5rem 0">
 			<ui5-button id="lazy-mi-dialog-select" design="Emphasized">Select</ui5-button>
@@ -760,9 +761,6 @@
 						list.appendChild(item);
 					});
 					list.loading = false;
-
-					// Once the items are loaded, the focus moves to the first item in the list.
-					list.querySelector("ui5-li")?.focus();
 				}, 1500);
 			});
 

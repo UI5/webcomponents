@@ -1,6 +1,7 @@
 import createReactComponent from "@ui5/webcomponents-base/dist/createReactComponent.js";
 import type { UI5CustomEvent } from "@ui5/webcomponents-base";
 import MultiInputClass from "@ui5/webcomponents/dist/MultiInput.js";
+import InputClass from "@ui5/webcomponents/dist/Input.js";
 import TokenClass from "@ui5/webcomponents/dist/Token.js";
 import LabelClass from "@ui5/webcomponents/dist/Label.js";
 import SuggestionItemClass from "@ui5/webcomponents/dist/SuggestionItem.js";
@@ -9,9 +10,10 @@ import ListClass from "@ui5/webcomponents/dist/List.js";
 import ListItemStandardClass from "@ui5/webcomponents/dist/ListItemStandard.js";
 import ButtonClass from "@ui5/webcomponents/dist/Button.js";
 import "@ui5/webcomponents/dist/features/InputSuggestions.js";
-import { useState, useCallback, useRef, useEffect } from "react";
+import { useState, useCallback, useRef } from "react";
 
 const MultiInput = createReactComponent(MultiInputClass);
+const Input = createReactComponent(InputClass);
 const Token = createReactComponent(TokenClass);
 const Label = createReactComponent(LabelClass);
 const SuggestionItem = createReactComponent(SuggestionItemClass);
@@ -52,13 +54,6 @@ function App() {
   const [dialogLoading, setDialogLoading] = useState(false);
   const abortControllerRef = useRef<AbortController>();
   const listRef = useRef<ListClass>(null);
-
-  // Once the value help items are loaded, the focus moves to the first item in the list.
-  useEffect(() => {
-    if (dialogOpen && !dialogLoading && dialogItems.length) {
-      listRef.current?.querySelector<ListItemStandardClass>("[ui5-li]")?.focus();
-    }
-  }, [dialogOpen, dialogLoading, dialogItems]);
 
   const addTokens = (texts: string[]) => {
     setTokens((prev) => [...prev, ...texts.filter((t) => t && !prev.includes(t))]);
@@ -101,7 +96,8 @@ function App() {
   };
 
   // The value help dialog is owned by the application - it shows its own busy indicator
-  // while the full list of products is being loaded.
+  // while the full list of products is being loaded. The initial focus is set to the search field
+  // (initialFocus), so it is not affected by the loading and does not have to be moved afterwards.
   const handleValueHelpTrigger = async () => {
     setDialogItems([]);
     setDialogLoading(true);
@@ -141,7 +137,8 @@ function App() {
         ))}
       </MultiInput>
 
-      <Dialog headerText="Products" open={dialogOpen} onClose={() => setDialogOpen(false)}>
+      <Dialog headerText="Products" initialFocus="valueHelpSearch" open={dialogOpen} onClose={() => setDialogOpen(false)}>
+        <Input id="valueHelpSearch" placeholder="Search" style={{ width: "100%", marginBottom: "0.5rem" }} />
         <List ref={listRef} selectionMode="Multiple" loading={dialogLoading} loadingDelay={0} style={{ minHeight: "10rem" }}>
           {dialogItems.map((product) => (
             <ListItemStandard key={product}>{product}</ListItemStandard>
