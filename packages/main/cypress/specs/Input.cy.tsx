@@ -816,6 +816,16 @@ describe("Input Ctrl + Alt + F8 navigation", () => {
 
 		cy.get("ui5-link")
 			.should("have.focus");
+
+		// While a value-state link holds the focus, the input must not render its own
+		// focused appearance (the focus outline pseudo-element), even though it stays
+		// internally `focused` to keep the value-state popover open.
+		cy.get("@input").should("have.attr", "_handle-link-navigation");
+
+		cy.get("@input").then($input => {
+			const focusable = $input[0].shadowRoot!.querySelector(".ui5-input-focusable-element")!;
+			expect(getComputedStyle(focusable, "::after").content).to.equal("none");
+		});
 	});
 
 	it("When pressing [Tab], the focus moves to the next value state message link. Pressing [Tab] again closes the popup and moves the focus to the next input", () => {
@@ -2268,6 +2278,18 @@ describe("Input general interaction", () => {
 		cy.get("#clear-input").should("not.have.attr", "_effective-show-clear-icon");
 		cy.get("@onChange").should("not.have.been.called");
 		cy.get("@onInput").should("have.been.calledTwice");
+	});
+
+	it("Clear icon is exposed as a button with an accessible name", () => {
+		cy.mount(
+			<Input id="clear-input" showClearIcon={true} value="test" />
+		);
+
+		cy.get("#clear-input")
+			.shadow()
+			.find(".ui5-input-clear-icon-wrapper")
+			.should("have.attr", "role", "button")
+			.and("have.attr", "aria-label", "Clear");
 	});
 
 	it("Change event is called when value of input is cleared with clear icon and input is focused out", () => {

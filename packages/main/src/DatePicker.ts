@@ -537,6 +537,9 @@ class DatePicker extends DateComponentBase implements IFormInputElement {
 
 	_onkeydown(e: KeyboardEvent) {
 		if (isShow(e)) {
+			if (!this._canOpenPicker()) {
+				return;
+			}
 			e.preventDefault(); // Prevent scroll on Alt/Option + Arrow Up/Down
 			if (this.open) {
 				if (!isF4(e)) {
@@ -552,6 +555,10 @@ class DatePicker extends DateComponentBase implements IFormInputElement {
 		}
 
 		if (this.open) {
+			return;
+		}
+
+		if (!this._canOpenPicker()) {
 			return;
 		}
 
@@ -903,12 +910,13 @@ class DatePicker extends DateComponentBase implements IFormInputElement {
 	}
 
 	get accInfo(): InputAccInfo {
+		const accessibleDescText = getAllAccessibleDescriptionRefTexts(this) || getEffectiveAriaDescriptionText(this) || "";
+		const ariaDescription = [this.roleDescription, accessibleDescText].filter(Boolean).join(" ");
 		return {
-			"ariaRoledescription": this.roleDescription,
 			"ariaHasPopup": "grid",
 			"ariaRequired": this.required,
 			"ariaLabel": this.ariaLabelText || undefined,
-			"ariaDescription": getAllAccessibleDescriptionRefTexts(this) || getEffectiveAriaDescriptionText(this) || undefined,
+			"ariaDescription": ariaDescription || undefined,
 		};
 	}
 

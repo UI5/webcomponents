@@ -3,6 +3,119 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [2.30.0-rc.5](https://github.com/UI5/webcomponents/compare/v2.30.0-rc.4...v2.30.0-rc.5) (2026-12-21)
+
+**Note:** Version bump only for package @ui5/webcomponents
+
+
+
+
+
+# [2.30.0-rc.4](https://github.com/UI5/webcomponents/compare/v2.30.0-rc.3...v2.30.0-rc.4) (2026-12-21)
+
+**Note:** Version bump only for package @ui5/webcomponents
+
+
+
+
+
+# [2.30.0-rc.3](https://github.com/UI5/webcomponents/compare/v2.30.0-rc.2...v2.30.0-rc.3) (2026-12-18)
+
+**Note:** Version bump only for package @ui5/webcomponents
+
+
+
+
+
+# [2.30.0-rc.2](https://github.com/UI5/webcomponents/compare/v2.30.0-rc.1...v2.30.0-rc.2) (2026-12-17)
+
+**Note:** Version bump only for package @ui5/webcomponents
+
+
+
+
+
+# [2.30.0-rc.1](https://github.com/UI5/webcomponents/compare/v2.30.0-rc.0...v2.30.0-rc.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **ui5-daypicker:** aria-roledescription is trasnlatable ([#14364](https://github.com/UI5/webcomponents/issues/14364)) ([9cad2c4](https://github.com/UI5/webcomponents/commit/9cad2c42230839afd8e5f1723a09f5f376cc3d2c))
+* **ui5-input:** align value help icon height with input in Horizon themes ([#14362](https://github.com/UI5/webcomponents/issues/14362)) ([f0dc969](https://github.com/UI5/webcomponents/commit/f0dc969ae094c1468840f9843585b09707bc64f7))
+* **ui5-table:** localize custom announcements ([#14367](https://github.com/UI5/webcomponents/issues/14367)) ([7481827](https://github.com/UI5/webcomponents/commit/74818276cd4d1ffebc2bd7c95e8efcc7ae91f28f)), closes [#14360](https://github.com/UI5/webcomponents/issues/14360)
+* **ui5-time-selection-clocks:** preserve LTR button order in RTL mode ([#14368](https://github.com/UI5/webcomponents/issues/14368)) ([9e76f87](https://github.com/UI5/webcomponents/commit/9e76f874a46599a69c33827ba5f38b89035e4ccb)), closes [#14361](https://github.com/UI5/webcomponents/issues/14361)
+
+
+### Features
+
+* **ui5-daterange-picker:** refactoring ([#14318](https://github.com/UI5/webcomponents/issues/14318)) ([fea3da8](https://github.com/UI5/webcomponents/commit/fea3da801aac209fafd6c758b1d1fd9e835b50f6))
+
+
+
+
+
+# [2.30.0-rc.0](https://github.com/UI5/webcomponents/compare/v2.29.0...v2.30.0-rc.0) (2026-12-13)
+
+
+### Bug Fixes
+
+* **ui5-date-picker,ui5-time-picker:** fix readonly announcement and role description ([#14072](https://github.com/UI5/webcomponents/issues/14072)) ([9933558](https://github.com/UI5/webcomponents/commit/99335582e8db11e8b4bdb48d72b4b78854dbdc2b)), closes [#13995](https://github.com/UI5/webcomponents/issues/13995)
+* **ui5-date-picker,ui5-time-picker:** prevent opening value help in readonly via keyboard ([#14329](https://github.com/UI5/webcomponents/issues/14329)) ([e6acafc](https://github.com/UI5/webcomponents/commit/e6acafc930b33be93083520e8022bd53d4674dd5)), closes [#13995](https://github.com/UI5/webcomponents/issues/13995)
+* **ui5-file-uploader:** remove unnamed dialog role from value state popover ([#14325](https://github.com/UI5/webcomponents/issues/14325)) ([4d1c700](https://github.com/UI5/webcomponents/commit/4d1c700900c12f36ef66c8742a5e98654478ef7b))
+* **ui5-input:** expose clear icon as a button with an accessible name ([#14281](https://github.com/UI5/webcomponents/issues/14281)) ([c51bbb1](https://github.com/UI5/webcomponents/commit/c51bbb1c0121883c2fb889d1d00f28ea231dc5f4))
+* **ui5-li:** hide inner RadioButton from screen readers in single-select mode ([#14289](https://github.com/UI5/webcomponents/issues/14289)) ([30f2f73](https://github.com/UI5/webcomponents/commit/30f2f732b946a8c66e3aeaa04a5a471b7880e931)), closes [#14273](https://github.com/UI5/webcomponents/issues/14273) [#14273](https://github.com/UI5/webcomponents/issues/14273)
+* **ui5-list:** announce grouped list item counts correctly ([#14228](https://github.com/UI5/webcomponents/issues/14228)) ([3ed2e43](https://github.com/UI5/webcomponents/commit/3ed2e43ba476d5c5e2a2b159885978e42bc0fabb)), closes [#14184](https://github.com/UI5/webcomponents/issues/14184)
+* **ui5-numeric-input:** text is selected with cmd/ctrl + a ([#14333](https://github.com/UI5/webcomponents/issues/14333)) ([801923e](https://github.com/UI5/webcomponents/commit/801923e03f6bda21beb121bf650dc50a99d14641))
+* **ui5-panel:** allow accessibleRole=None to suppress landmark role ([#14313](https://github.com/UI5/webcomponents/issues/14313)) ([c6dd173](https://github.com/UI5/webcomponents/commit/c6dd173293a395c067b2e45b80ac6a8b50511277))
+* **UI5Element:** make focus() synchronous when the shadow DOM is ready ([#14118](https://github.com/UI5/webcomponents/issues/14118)) ([255298f](https://github.com/UI5/webcomponents/commit/255298f5404d9c6d08bb9b9fd5a79b033f5baf71))
+
+
+### Features
+
+* **ui5-input-table-suggest:** introduce new InputTableSuggest component ([#13678](https://github.com/UI5/webcomponents/issues/13678)) ([42f99b4](https://github.com/UI5/webcomponents/commit/42f99b4a8a17eeaaaf53891a9de64c98ca9b1d77))
+* **ui5-table-header-row-status:** extended row status design ([#14332](https://github.com/UI5/webcomponents/issues/14332)) ([5dcbde2](https://github.com/UI5/webcomponents/commit/5dcbde202b86e209d4b548ad63ce80764a2d2692))
+* **ui5-table-row-action:** support disabled actions ([#14299](https://github.com/UI5/webcomponents/issues/14299)) ([0b43e56](https://github.com/UI5/webcomponents/commit/0b43e5612049ba9e3b158190e1852b3f17b47de9))
+* **ui5-table-row:** add row status indicator ([#14246](https://github.com/UI5/webcomponents/issues/14246)) ([13537ee](https://github.com/UI5/webcomponents/commit/13537ee2e6609f57628c07f1ac762eb63ad3871d))
+* **ui5-time-picker, ui5-datetime-picker:** switch to inputs view at high zoom ([#14282](https://github.com/UI5/webcomponents/issues/14282)) ([1219750](https://github.com/UI5/webcomponents/commit/12197500b23c10b9d5a70fc1a057ddaec44376e6))
+
+
+
+
+
+# [2.29.0](https://github.com/UI5/webcomponents/compare/v2.29.0-rc.1...v2.29.0) (2026-11-18)
+
+
+### Bug Fixes
+
+* **ui5-calendar:** box-shadow in header buttons is removed ([9ff1f85](https://github.com/UI5/webcomponents/commit/9ff1f855ce2953a61b96868632c89a14f989db56))
+
+
+### Features
+
+* **ui5-table:** Add header-click event to the TableHeaderCell ([#14230](https://github.com/UI5/webcomponents/issues/14230)) ([b998e78](https://github.com/UI5/webcomponents/commit/b998e78336e9996a9f850895ae534fd67db68029))
+* **ui5-time-picker, ui5-datetime-picker:** add keyboard/clock toggle… ([#14216](https://github.com/UI5/webcomponents/issues/14216)) ([caca4ac](https://github.com/UI5/webcomponents/commit/caca4ac4031a534d15a517f6aa5e0e679286a478))
+
+
+
+
+
+# [2.29.0](https://github.com/UI5/webcomponents/compare/v2.29.0-rc.1...v2.29.0) (2026-11-18)
+
+
+### Bug Fixes
+
+* **ui5-calendar:** box-shadow in header buttons is removed ([9ff1f85](https://github.com/UI5/webcomponents/commit/9ff1f855ce2953a61b96868632c89a14f989db56))
+
+
+### Features
+
+* **ui5-table:** Add header-click event to the TableHeaderCell ([#14230](https://github.com/UI5/webcomponents/issues/14230)) ([b998e78](https://github.com/UI5/webcomponents/commit/b998e78336e9996a9f850895ae534fd67db68029))
+* **ui5-time-picker, ui5-datetime-picker:** add keyboard/clock toggle… ([#14216](https://github.com/UI5/webcomponents/issues/14216)) ([caca4ac](https://github.com/UI5/webcomponents/commit/caca4ac4031a534d15a517f6aa5e0e679286a478))
+
+
+
+
+
 # [2.29.0-rc.1](https://github.com/UI5/webcomponents/compare/v2.29.0-rc.0...v2.29.0-rc.1) (2026-11-10)
 
 

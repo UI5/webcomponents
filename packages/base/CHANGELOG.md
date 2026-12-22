@@ -3,6 +3,85 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [2.30.0-rc.5](https://github.com/UI5/webcomponents/compare/v2.30.0-rc.4...v2.30.0-rc.5) (2026-12-21)
+
+**Note:** Version bump only for package @ui5/webcomponents-base
+
+
+
+
+
+# [2.30.0-rc.4](https://github.com/UI5/webcomponents/compare/v2.30.0-rc.3...v2.30.0-rc.4) (2026-12-21)
+
+**Note:** Version bump only for package @ui5/webcomponents-base
+
+
+
+
+
+# [2.30.0-rc.3](https://github.com/UI5/webcomponents/compare/v2.30.0-rc.2...v2.30.0-rc.3) (2026-12-18)
+
+**Note:** Version bump only for package @ui5/webcomponents-base
+
+
+
+
+
+# [2.30.0-rc.2](https://github.com/UI5/webcomponents/compare/v2.30.0-rc.1...v2.30.0-rc.2) (2026-12-17)
+
+
+### Features
+
+* **ui5-shared-resources:** expose registeredIconCollections via Runtimes ([#14377](https://github.com/UI5/webcomponents/issues/14377)) ([7937033](https://github.com/UI5/webcomponents/commit/793703391644c6047859ddcd5426076d08d04c5f))
+
+
+
+
+
+# [2.30.0-rc.1](https://github.com/UI5/webcomponents/compare/v2.30.0-rc.0...v2.30.0-rc.1) (2026-12-17)
+
+
+### Features
+
+* **framework:** add private instance stylesheet contributions ([#14347](https://github.com/UI5/webcomponents/issues/14347)) ([025549a](https://github.com/UI5/webcomponents/commit/025549adf4c112b5489f6c8435c0f4e50f1e7e9f))
+
+
+
+
+
+# [2.30.0-rc.0](https://github.com/UI5/webcomponents/compare/v2.29.0...v2.30.0-rc.0) (2026-12-13)
+
+
+### Bug Fixes
+
+* **framework:** fire invalidate event correctly ([#14261](https://github.com/UI5/webcomponents/issues/14261)) ([0f10ce1](https://github.com/UI5/webcomponents/commit/0f10ce1e8c72cf834ce7ddc40f4803490c6d7b15))
+* **UI5Element:** make focus() synchronous when the shadow DOM is ready ([#14118](https://github.com/UI5/webcomponents/issues/14118)) ([255298f](https://github.com/UI5/webcomponents/commit/255298f5404d9c6d08bb9b9fd5a79b033f5baf71))
+
+
+### Features
+
+* **ui5-time-picker, ui5-datetime-picker:** switch to inputs view at high zoom ([#14282](https://github.com/UI5/webcomponents/issues/14282)) ([1219750](https://github.com/UI5/webcomponents/commit/12197500b23c10b9d5a70fc1a057ddaec44376e6))
+
+
+
+
+
+# [2.29.0](https://github.com/UI5/webcomponents/compare/v2.29.0-rc.1...v2.29.0) (2026-11-18)
+
+**Note:** Version bump only for package @ui5/webcomponents-base
+
+
+
+
+
+# [2.29.0](https://github.com/UI5/webcomponents/compare/v2.29.0-rc.1...v2.29.0) (2026-11-18)
+
+**Note:** Version bump only for package @ui5/webcomponents-base
+
+
+
+
+
 # [2.29.0-rc.1](https://github.com/UI5/webcomponents/compare/v2.29.0-rc.0...v2.29.0-rc.1) (2026-11-10)
 
 

@@ -5,6 +5,16 @@ export default function TableRowTemplate(this: TableRow, ariaColIndex: number = 
 	const OverflowButton = this._overflowButtonComponent;
 	return (
 		<>
+			{ this._renderStatus &&
+				<TableCell id="status-cell"
+					data-excluded-from-navigation
+					aria-hidden={true}
+					role="none"
+				>
+					{ this._status && <slot name="status"></slot> }
+				</TableCell>
+			}
+
 			{ this._hasSelector &&
 				<TableCell id="selection-cell"
 					aria-selected={this._isSelected}
@@ -24,8 +34,11 @@ export default function TableRowTemplate(this: TableRow, ariaColIndex: number = 
 					return [];
 				}
 
-				cell.role ??= cell.ariaRole;
-				cell.ariaColIndex = (cell.role === cell.ariaRole) ? `${ariaColIndex++}` : null;
+				const role = cell.ariaRole;
+				if (!cell.role || cell.role === "gridcell" || cell.role === "rowheader") {
+					cell.role = role;
+				}
+				cell.ariaColIndex = (cell.role === role) ? `${ariaColIndex++}` : null;
 				return [<slot name={cell._individualSlot}></slot>];
 			})}
 
@@ -65,7 +78,7 @@ export default function TableRowTemplate(this: TableRow, ariaColIndex: number = 
 					aria-hidden={true}
 					role="none"
 				>
-					<div id="navigated"></div>
+					{ this.navigated && <div id="navigated"></div> }
 				</TableCell>
 			}
 

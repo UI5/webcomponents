@@ -1,5 +1,7 @@
 import { isDesktop, isPhone, isTablet } from "@ui5/webcomponents-base/dist/Device.js";
 import UI5Element from "@ui5/webcomponents-base/dist/UI5Element.js";
+import ResizeHandler from "@ui5/webcomponents-base/dist/delegate/ResizeHandler.js";
+import type { ResizeObserverCallback } from "@ui5/webcomponents-base/dist/delegate/ResizeHandler.js";
 import type { Slot } from "@ui5/webcomponents-base/dist/UI5Element.js";
 import customElement from "@ui5/webcomponents-base/dist/decorators/customElement.js";
 import property from "@ui5/webcomponents-base/dist/decorators/property.js";
@@ -45,6 +47,7 @@ import type { InputAccInfo } from "./Input.js";
 import type TimeSelectionClocks from "./TimeSelectionClocks.js";
 import type { TimeSelectionChangeEventDetail } from "./TimePickerInternals.js";
 import announce from "@ui5/webcomponents-base/dist/util/InvisibleMessage.js";
+import isHighZoom from "@ui5/webcomponents-base/dist/util/HighZoom.js";
 
 import {
 	TIMEPICKER_SUBMIT_BUTTON,
@@ -380,11 +383,39 @@ class TimePicker extends UI5Element implements IFormInputElement {
 	_useInputs = false;
 
 	/**
+	 * True when the viewport is narrower than the high-zoom breakpoint (< 300 px).
+	 * Forces numeric inputs to replace the clock view and hides the toggle button.
+	 * @private
+	 */
+	@property({ type: Boolean, noAttribute: true })
+	_highZoom = false;
+
+	/**
 	 * Cached instance of DateFormat with a format pattern of "HH:mm:ss".
 	 * Used by the getISOFormat method to avoid creating a new DateFormat instance on each call.
 	 * @private
 	 */
 	_isoFormatInstance?: DateFormat;
+
+	_handleResizeBound: ResizeObserverCallback;
+
+	constructor() {
+		super();
+		this._handleResizeBound = this._handleResize.bind(this);
+	}
+
+	onEnterDOM() {
+		ResizeHandler.register(document.body, this._handleResizeBound);
+		this._handleResize(); // sync on first attach
+	}
+
+	onExitDOM() {
+		ResizeHandler.deregister(document.body, this._handleResizeBound);
+	}
+
+	_handleResize() {
+		this._highZoom = isHighZoom();
+	}
 
 	@i18n("@ui5/webcomponents")
 	static i18nBundle: I18nBundle;
@@ -436,12 +467,13 @@ class TimePicker extends UI5Element implements IFormInputElement {
 	}
 
 	get accInfo(): InputAccInfo {
+		const accessibleDescText = getAllAccessibleDescriptionRefTexts(this) || getEffectiveAriaDescriptionText(this) || "";
+		const ariaDescription = [this.roleDescription, accessibleDescText].filter(Boolean).join(" ");
 		return {
-			"ariaRoledescription": this.roleDescription,
 			"ariaHasPopup": "grid",
 			"ariaRequired": this.required,
 			"ariaLabel": this.ariaLabelText || undefined,
-			"ariaDescription": getAllAccessibleDescriptionRefTexts(this) || getEffectiveAriaDescriptionText(this) || undefined,
+			"ariaDescription": ariaDescription || undefined,
 		};
 	}
 
@@ -535,6 +567,15 @@ class TimePicker extends UI5Element implements IFormInputElement {
 	 */
 	get _iconMode() {
 		return isDesktop() ? IconMode.Decorative : IconMode.Interactive;
+	}
+
+	/**
+	 * Returns true when numeric inputs should be displayed — either because the user toggled
+	 * to keyboard mode or because the viewport is at high zoom (< 300 px).
+	 * @private
+	 */
+	get _effectiveUseInputs() {
+		return this._highZoom || this._useInputs;
 	}
 
 	/**
@@ -644,7 +685,7 @@ class TimePicker extends UI5Element implements IFormInputElement {
 		if (!this.showHeader) {
 			return;
 		}
-		if (this._useInputs) {
+		if (this._effectiveUseInputs) {
 			this.shadowRoot?.querySelector<HTMLElement>(`[id="${this._id}-time-sel"]`)?.focus();
 		} else {
 			this.shadowRoot?.querySelector<HTMLElement>(`[id="${this._id}-mode-toggle"]`)?.focus();
@@ -678,7 +719,7 @@ class TimePicker extends UI5Element implements IFormInputElement {
 		const inputField = this._getInputField();
 
 		if (inputField && this._isInputFieldClick(e)) {
-			(inputField as HTMLInputElement).select();
+			inputField.select();
 		}
 	}
 
@@ -762,6 +803,9 @@ class TimePicker extends UI5Element implements IFormInputElement {
 			e.preventDefault();
 		}
 		if (isShow(e)) {
+			if (!this._canOpenPicker()) {
+				return;
+			}
 			e.preventDefault();
 			this._togglePicker();
 		}
@@ -772,6 +816,10 @@ class TimePicker extends UI5Element implements IFormInputElement {
 			this._togglePicker();
 		}
 		if (this.open) {
+			return;
+		}
+
+		if (!this._canOpenPicker()) {
 			return;
 		}
 

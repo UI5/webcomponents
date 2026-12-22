@@ -168,8 +168,18 @@
 				"description": "Press the \"grid\" on the right-most part of the ShellBar to show the ProductSwitch."
 			},
 			{
+				"name": "WithShellBarProductIcons",
+				"title": "ProductSwitch in ShellBar with product icons",
+				"description": "The items use the \"image\" slot to show the colored SAP product logos instead of monochrome icons. The popover is capped at 4 rows and scrolls when there are more."
+			},
+			{
 				"name": "WithImageSlot",
 				"title": "ProductSwitchItem with \"image\" slot"
+			},
+			{
+				"name": "Loading",
+				"title": "Loading state",
+				"description": "Set the loading property to display a busy indicator while items are retrieved. Use loadingDelay to control how long before the indicator appears."
 			}
 		]
 	},

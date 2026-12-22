@@ -23,7 +23,6 @@ import UserSettingsDialogCss from "./generated/themes/UserSettingsDialog.css.js"
 // Texts
 import {
 	USER_SETTINGS_DIALOG_ACCESSIBLE_NAME,
-	USER_SETTINGS_LIST_ARIA_ROLE_DESC,
 	USER_SETTINGS_DIALOG_CLOSE_BUTTON_TEXT,
 	USER_SETTINGS_DIALOG_SAVE_BUTTON_TEXT,
 	USER_SETTINGS_DIALOG_CANCEL_BUTTON_TEXT,
@@ -31,6 +30,7 @@ import {
 	USER_SETTINGS_DIALOG_SEARCH_NO_RESULTS,
 	USER_SETTINGS_DIALOG_SEARCH_ONE_RESULT,
 	USER_SETTINGS_DIALOG_SEARCH_MORE_RESULTS,
+	USER_SETTINGS_DIALOG_SEARCH_IN_SETTINGS,
 } from "./generated/i18n/i18n-defaults.js";
 
 type UserSettingsItemSelectEventDetail = {
@@ -386,10 +386,6 @@ class UserSettingsDialog extends UI5Element {
 		return UserSettingsDialog.i18nBundle.getText(USER_SETTINGS_DIALOG_ACCESSIBLE_NAME);
 	}
 
-	get ariaRoleDescList() {
-		return UserSettingsDialog.i18nBundle.getText(USER_SETTINGS_LIST_ARIA_ROLE_DESC);
-	}
-
 	get closeButtonText() {
 		return UserSettingsDialog.i18nBundle.getText(USER_SETTINGS_DIALOG_CLOSE_BUTTON_TEXT);
 	}
@@ -401,6 +397,10 @@ class UserSettingsDialog extends UI5Element {
 	}
 	get noSearchResultsText() {
 		return UserSettingsDialog.i18nBundle.getText(USER_SETTINGS_DIALOG_NO_SEARCH_RESULTS_TEXT);
+	}
+
+	get _searchInSettingsText() {
+		return UserSettingsDialog.i18nBundle.getText(USER_SETTINGS_DIALOG_SEARCH_IN_SETTINGS);
 	}
 
 	get _searchResultsText() {
