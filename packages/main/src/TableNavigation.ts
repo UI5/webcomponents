@@ -23,6 +23,7 @@ class TableNavigation extends TableExtension {
 	_tabPosition: number = 0;
 	_ignoreFocusIn?: boolean;
 	_lastFocusedItem?: HTMLElement;
+	_preventScrollIntoView = false;
 	_onKeyDownCaptureBound: (e: KeyboardEvent) => void;
 
 	constructor(table: Table) {
@@ -81,7 +82,7 @@ class TableNavigation extends TableExtension {
 		return e.composedPath()[0] === this._gridWalker.getCurrent();
 	}
 
-	_focusElement(element: HTMLElement, ignoreFocusIn: boolean = true) {
+	_focusElement(element: HTMLElement, ignoreFocusIn: boolean = true, preventScroll: boolean = false) {
 		if (!element || element === getActiveElement()) {
 			return;
 		}
@@ -97,7 +98,9 @@ class TableNavigation extends TableExtension {
 		}
 
 		this._ignoreFocusIn = ignoreFocusIn;
-		element.focus({ preventScroll: element === this._table._beforeElement || element === this._table._afterElement });
+		this._preventScrollIntoView = preventScroll;
+		element.focus({ preventScroll: preventScroll || element === this._table._beforeElement || element === this._table._afterElement });
+		this._preventScrollIntoView = false;
 		if (element instanceof HTMLInputElement) {
 			element.select();
 		}
@@ -209,11 +212,6 @@ class TableNavigation extends TableExtension {
 
 		if (!this._isEventFromCurrentItem(e) && this._gridWalker.includes(eventOrigin)) {
 			this._gridWalker.setCurrent(eventOrigin);
-		}
-
-		this._table._getVirtualizer()?._onKeyDown(e);
-		if (e.defaultPrevented) {
-			return;
 		}
 
 		const keydownHandlerName = `_handle${e.code}` as keyof TableNavigation;

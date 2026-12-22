@@ -28,6 +28,7 @@ const EMPTY_ACTIONS = [] as unknown as Slot<TableRowActionBase>;
  * Rows following a group row are considered part of that group until the next group row.
  * When the first header cell is marked as a row header and the overflow mode is set to `Scroll`, the group
  * label stays visible during horizontal scrolling on viewports at least 600px wide.
+ * With `ui5-table-virtualizer`, each group header must have its own `position` and be included in `rowCount`.
  *
  * ```html
  * <ui5-table>
@@ -49,7 +50,6 @@ const EMPTY_ACTIONS = [] as unknown as Slot<TableRowActionBase>;
  * - **Navigation** (`navigated` property): The navigated indicator is not rendered on group rows.
  * - **Interactive** (`interactive` property): Group rows do not support click/activation behavior.
  * - **Selection** (`rowKey` property`): Group rows cannot be selected. They are excluded from select all and range selection operations.
- * - **Virtualizer** (`position` property`): Group rows are not supported by the `ui5-table-virtualizer`.
  *
  * ### ES6 Module Import
  *
