@@ -1292,6 +1292,55 @@
 			alert("Search icon clicked!");
 		});
 	</script>
+
+	<h3>Lazy loading of suggestions (load-items + loading)</h3>
+	<ui5-label for="lazy-input" show-colon>Product</ui5-label>
+	<ui5-input id="lazy-input" show-suggestions placeholder="Type to search (items load in 1.5s)"></ui5-input>
+	<ui5-label>Last load-items reason: <span id="lazy-input-reason">-</span></ui5-label>
+	<br><br>
+
+	<ui5-label for="lazy-input-vs" show-colon>Product (with value state)</ui5-label>
+	<ui5-input id="lazy-input-vs" show-suggestions value-state="Critical" placeholder="Type to load (items load in 1.5s)">
+		<div slot="valueStateMessage">Lazy loading with a value state message</div>
+	</ui5-input>
+	<br><br>
+
+	<script>
+		const LAZY_PRODUCTS = ["Notebook Basic 15", "Notebook Basic 17", "Notebook Basic 18", "Notebook Basic 21",
+			"Notebook Professional 15", "Notebook Professional 17", "Notebook Professional 31",
+			"Ergo Screen E-I", "Ergo Screen E-II", "Flat Basic", "Flat Future", "Laser Basic"];
+
+		const setupLazyInput = (input, reasonEl) => {
+			let timeoutId;
+
+			input.addEventListener("load-items", e => {
+				const { value, reason } = e.detail;
+
+				if (reasonEl) {
+					reasonEl.textContent = `${reason} ("${value}")`;
+				}
+
+				// Only the latest request resolves into items.
+				clearTimeout(timeoutId);
+				input.loading = true;
+				input.querySelectorAll("ui5-suggestion-item").forEach(item => item.remove());
+
+				timeoutId = setTimeout(() => {
+					LAZY_PRODUCTS
+						.filter(p => p.toLowerCase().startsWith(value.toLowerCase()))
+						.forEach(product => {
+							const item = document.createElement("ui5-suggestion-item");
+							item.setAttribute("text", product);
+							input.appendChild(item);
+						});
+					input.loading = false;
+				}, 1500);
+			});
+		};
+
+		setupLazyInput(document.getElementById("lazy-input"), document.getElementById("lazy-input-reason"));
+		setupLazyInput(document.getElementById("lazy-input-vs"));
+	</script>
 </body>
 
 </html>

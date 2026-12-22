@@ -681,6 +681,98 @@
 		<ui5-suggestion-item text="Argentina"></ui5-suggestion-item>
 		<ui5-suggestion-item text="Brazil"></ui5-suggestion-item>
 	</ui5-multi-input>
+
+	<h1 class="sample-container-title">Lazy loading of suggestions (load-items + loading)</h1>
+	<ui5-label for="lazy-mi" show-colon>Products</ui5-label>
+	<ui5-multi-input id="lazy-mi" show-suggestions show-value-help-icon placeholder="Type or press F4 (items load in 1.5s)"></ui5-multi-input>
+	<ui5-label>Last event: <span id="lazy-mi-event">-</span></ui5-label>
+
+	<ui5-dialog id="lazy-mi-dialog" header-text="Products">
+		<ui5-list id="lazy-mi-dialog-list" selection-mode="Multiple" loading-delay="0" style="min-height: 10rem"></ui5-list>
+		<div slot="footer" style="display: flex; justify-content: flex-end; gap: 0.5rem; width: 100%; padding: 0.5rem 0">
+			<ui5-button id="lazy-mi-dialog-select" design="Emphasized">Select</ui5-button>
+			<ui5-button id="lazy-mi-dialog-cancel" design="Transparent">Cancel</ui5-button>
+		</div>
+	</ui5-dialog>
+
+	<script>
+		(() => {
+			const PRODUCTS = ["Notebook Basic 15", "Notebook Basic 17", "Notebook Basic 18", "Notebook Basic 21",
+				"Notebook Professional 15", "Notebook Professional 17", "Notebook Professional 31",
+				"Ergo Screen E-I", "Ergo Screen E-II", "Flat Basic", "Flat Future", "Laser Basic"];
+			const mi = document.getElementById("lazy-mi");
+			const eventEl = document.getElementById("lazy-mi-event");
+			const dialog = document.getElementById("lazy-mi-dialog");
+			const list = document.getElementById("lazy-mi-dialog-list");
+			let timeoutId;
+
+			const addToken = text => {
+				if (!text || mi.tokens.some(t => t.text === text)) {
+					return;
+				}
+				const token = document.createElement("ui5-token");
+				token.setAttribute("text", text);
+				token.setAttribute("slot", "tokens");
+				mi.appendChild(token);
+			};
+
+			mi.addEventListener("load-items", e => {
+				const { value, reason } = e.detail;
+				eventEl.textContent = `load-items: ${reason} ("${value}")`;
+
+				// Only the latest request resolves into items.
+				clearTimeout(timeoutId);
+				mi.loading = true;
+				mi.querySelectorAll("ui5-suggestion-item").forEach(item => item.remove());
+
+				timeoutId = setTimeout(() => {
+					PRODUCTS
+						.filter(p => p.toLowerCase().startsWith(value.toLowerCase()))
+						.forEach(product => {
+							const item = document.createElement("ui5-suggestion-item");
+							item.setAttribute("text", product);
+							mi.appendChild(item);
+						});
+					mi.loading = false;
+				}, 1500);
+			});
+
+			mi.addEventListener("change", e => {
+				addToken(e.target.value);
+				e.target.value = "";
+			});
+
+			mi.addEventListener("token-delete", e => {
+				e.detail?.tokens?.forEach(token => token.remove());
+			});
+
+			// Not fired while the suggestions are loading.
+			mi.addEventListener("value-help-trigger", () => {
+				eventEl.textContent = "value-help-trigger";
+				list.innerHTML = "";
+				list.loading = true;
+				dialog.open = true;
+
+				setTimeout(() => {
+					PRODUCTS.forEach(product => {
+						const item = document.createElement("ui5-li");
+						item.textContent = product;
+						list.appendChild(item);
+					});
+					list.loading = false;
+				}, 1500);
+			});
+
+			document.getElementById("lazy-mi-dialog-select").addEventListener("click", () => {
+				list.querySelectorAll("ui5-li").forEach(item => item.selected && addToken(item.textContent));
+				dialog.open = false;
+			});
+
+			document.getElementById("lazy-mi-dialog-cancel").addEventListener("click", () => {
+				dialog.open = false;
+			});
+		})();
+	</script>
 </body>
 
 </html>

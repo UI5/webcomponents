@@ -26,3 +26,29 @@
 .native-input-wrapper .ui5-multi-input-mobile-dialog-button {
 	margin-inline-start: 0.5rem;
 }
+
+/* Lazy loading - the (possibly stale) items are hidden and a busy indicator is shown instead */
+.ui5-suggestions-popover--loading [ui5-list] {
+	display: none;
+}
+
+.ui5-input-busy-container {
+	position: relative;
+	min-height: 2.5rem;
+	width: 100%;
+}
+
+.ui5-input-busy {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	transform: translate(-50%, -50%);
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	width: 100%;
+}
+
+.ui5-input-busy:not([active]) {
+	display: none;
+}
