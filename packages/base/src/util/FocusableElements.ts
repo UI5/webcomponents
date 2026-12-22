@@ -80,7 +80,8 @@ const findFocusableElement = async (container: HTMLElement, forward: boolean, st
 				// 	li.ui5-li-tree - returned by getFocusDomRef() and may not be focusable (ItemNavigation manages tabindex)
 				// 	ul.subtree - may still contain focusable targets (sub nodes of the tree item)
 				await child._waitForDomRef();
-				child = child.getDomRef();
+				// renderer-less elements (e.g. FormGroup) have no shadow root, search their light DOM
+				child = child.getDomRef() || (child.shadowRoot ? undefined : child);
 			}
 
 			if (!child || isElementHidden(child)) {
