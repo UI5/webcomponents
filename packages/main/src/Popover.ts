@@ -34,6 +34,13 @@ import createInstanceChecker from "@ui5/webcomponents-base/dist/util/createInsta
 
 const ARROW_SIZE = 8;
 
+// Arrow geometry for Top/Bottom placement, mirrored from Popover.css where
+// `.ui5-popover-arrow` is 1rem wide with a base `left: calc(50% - 0.5625rem)`.
+// Values assume the default 1rem = 16px root, consistent with ARROW_SIZE above.
+const ARROW_WIDTH = 16; // 1rem
+const ARROW_BASE_LEFT_OFFSET = 9; // 0.5625rem - base left edge sits this far left of the popover center
+const ARROW_EDGE_GAP = 8; // 0.5rem - gap between the popover edge and the arrow's near edge for Start/End
+
 type PopoverSize = {
 	width: number;
 	height: number;
@@ -789,19 +796,29 @@ class Popover extends Popup {
 	 */
 	getArrowPosition(targetRect: DOMRect, popoverSize: PopoverSize, left: number, top: number, isVertical: boolean, borderRadius: number): ArrowPosition {
 		const actualHorizontalAlign = this._actualHorizontalAlign;
-		let arrowXCentered = actualHorizontalAlign === PopoverActualHorizontalAlign.Center || actualHorizontalAlign === PopoverActualHorizontalAlign.Stretch;
+		const isCenteredAlign = actualHorizontalAlign === PopoverActualHorizontalAlign.Center
+			|| actualHorizontalAlign === PopoverActualHorizontalAlign.Stretch;
 
-		if (actualHorizontalAlign === PopoverActualHorizontalAlign.Right && left <= targetRect.left) {
-			arrowXCentered = true;
-		}
-
-		if (actualHorizontalAlign === PopoverActualHorizontalAlign.Left && left + popoverSize.width >= targetRect.left + targetRect.width) {
-			arrowXCentered = true;
-		}
+		// Arrow translate that points the arrow at the opener's horizontal center.
+		const arrowOverOpener = targetRect.left + targetRect.width / 2 - left - popoverSize.width / 2;
 
 		let arrowTranslateX = 0;
-		if (isVertical && arrowXCentered) {
-			arrowTranslateX = targetRect.left + targetRect.width / 2 - left - popoverSize.width / 2;
+		if (isVertical) {
+			if (isCenteredAlign) {
+				arrowTranslateX = arrowOverOpener;
+			} else {
+				// Start/End: pin the arrow close (0.5rem) to the aligned popover edge so it points
+				// at the matching edge of the opener. If the popover has been shifted off that edge
+				// (e.g. viewport-margin clamping), fall back to pointing at the opener's center.
+				const edgePinned = actualHorizontalAlign === PopoverActualHorizontalAlign.Left
+					? ARROW_EDGE_GAP + ARROW_BASE_LEFT_OFFSET - popoverSize.width / 2
+					: popoverSize.width / 2 - (ARROW_WIDTH - ARROW_BASE_LEFT_OFFSET) - ARROW_EDGE_GAP;
+
+				const arrowCenter = left + popoverSize.width / 2 + edgePinned;
+				const pointsAtOpener = arrowCenter >= targetRect.left && arrowCenter <= targetRect.right;
+
+				arrowTranslateX = pointsAtOpener ? edgePinned : arrowOverOpener;
+			}
 		}
 
 		let arrowTranslateY = 0;
