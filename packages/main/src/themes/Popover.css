@@ -12,8 +12,8 @@
 /* pointing upward arrow */
 :host([actual-placement="Bottom"]) .ui5-popover-arrow {
 	left: calc(50% - 0.5625rem);
-	top: -0.5rem;
-	height: 0.5rem;
+	top: -0.5625rem;
+	height: 0.5625rem;
 }
 
 :host([actual-placement="Bottom"]) .ui5-popover-arrow:after {

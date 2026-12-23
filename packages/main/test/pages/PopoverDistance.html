@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Popover distance</title>
+
+	<script data-ui5-config type="application/json">
+		{
+			"language": "EN"
+		}
+	</script>
+
+	<script src="%VITE_BUNDLE_PATH%" type="module"></script>
+
+	<style>
+		.openers {
+			display: grid;
+			grid-template-columns: repeat(4, auto);
+			gap: 1rem;
+			justify-content: center;
+			margin-top: 12rem;
+		}
+
+		.controls {
+			display: flex;
+			align-items: center;
+			gap: 1rem;
+			padding: 1rem;
+		}
+
+		#outlinedBtn:focus-within {
+			outline: 4px solid var(--sapContent_FocusColor);
+			outline-offset: 2px;
+		}
+	</style>
+</head>
+
+<body style="background-color: var(--sapBackgroundColor);">
+	<div class="controls">
+		<ui5-label for="distanceInput" show-colon>Distance (px)</ui5-label>
+		<ui5-step-input id="distanceInput" value="0" min="-20" max="200"></ui5-step-input>
+		<ui5-checkbox id="hideArrowCb" text="Hide arrow"></ui5-checkbox>
+	</div>
+
+	<div class="openers">
+		<ui5-button class="opener" data-placement="Top">Top</ui5-button>
+		<ui5-button class="opener" data-placement="Bottom">Bottom</ui5-button>
+		<ui5-button class="opener" data-placement="Start">Start</ui5-button>
+		<ui5-button class="opener" data-placement="End">End</ui5-button>
+	</div>
+
+	<div class="openers">
+		<ui5-button id="outlinedBtn" class="opener" data-placement="Bottom" data-distance="6">Outlined opener (distance 6)</ui5-button>
+	</div>
+
+	<ui5-popover id="pop" header-text="Popover">
+		<div style="padding: 1rem;">Content</div>
+	</ui5-popover>
+
+	<script type="module">
+		const pop = document.getElementById("pop");
+		const distanceInput = document.getElementById("distanceInput");
+		const hideArrowCb = document.getElementById("hideArrowCb");
+
+		document.querySelectorAll(".opener").forEach(btn => {
+			btn.addEventListener("click", () => {
+				pop.placement = btn.dataset.placement;
+				pop.distance = btn.dataset.distance !== undefined ? Number(btn.dataset.distance) : distanceInput.value;
+				pop.opener = btn;
+				pop.open = true;
+			});
+		});
+
+		distanceInput.addEventListener("ui5-change", () => {
+			pop.distance = distanceInput.value;
+		});
+
+		hideArrowCb.addEventListener("ui5-change", () => {
+			pop.hideArrow = hideArrowCb.checked;
+		});
+	</script>
+</body>
+
+</html>
