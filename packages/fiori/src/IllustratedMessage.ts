@@ -330,10 +330,10 @@ class IllustratedMessage extends UI5Element {
 		let effectiveName = getEffectiveIllustrationName(this.name);
 		let illustrationData = getIllustrationDataSync(effectiveName);
 
-		if (this.hasAttribute("name") && !this.isValidIllustration(effectiveName)) {
+		if (this.hasAttribute("name") && !illustrationData && !this.isValidIllustration(effectiveName)) {
 			effectiveName = getEffectiveIllustrationName(IllustrationMessageType.BeforeSearch);
 			// eslint-disable-next-line
-			console.warn(`The illustration "${effectiveName!}" does not exist. The default illustration "${IllustrationMessageType.BeforeSearch}" is loaded instead.`);
+			console.warn(`The illustration "${this.name}" does not exist. The default illustration "${IllustrationMessageType.BeforeSearch}" is loaded instead.`);
 		}
 
 		if (illustrationData === undefined) {
