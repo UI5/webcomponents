@@ -3,6 +3,7 @@ import Label from "@ui5/webcomponents/dist/Label.js";
 import "@ui5/webcomponents-fiori/dist/illustrations/AllIllustrations.js"
 import Panel from "@ui5/webcomponents/dist/Panel.js";
 import { setTheme } from "@ui5/webcomponents-base/dist/config/Theme.js";
+import { unsafeRegisterIllustration } from "@ui5/webcomponents-base/dist/asset-registries/Illustrations.js";
 
 describe("Accessibility", () => {
 	it("should add aria-hidden and role=presetation to the SVG when decorative is true", () => {
@@ -618,5 +619,53 @@ describe("Media oscillation prevention", () => {
 		cy.get<MutationObserver>("@observer").then((observer) => {
 			observer.disconnect();
 		});
+	});
+});
+
+describe("Missing illustration warning", () => {
+	const missingIllustration = Cypress.sinon.match("does not exist");
+
+	beforeEach(() => {
+		cy.window().then(win => {
+			cy.stub(win.console, "warn").as("warn");
+		});
+	});
+
+	it("does not warn for an illustration registered by the application", () => {
+		const svg = (media: string) => `<svg id="app-${media}-NoTasks"></svg>`;
+
+		unsafeRegisterIllustration("NoTasks", {
+			dotSvg: svg("Dot"),
+			spotSvg: svg("Spot"),
+			dialogSvg: svg("Dialog"),
+			sceneSvg: svg("Scene"),
+			title: { key: "APP_NO_TASKS", defaultText: "No tasks" },
+			subtitle: { key: "APP_NO_TASKS_SUB", defaultText: "You are done for today" },
+			set: "app",
+		});
+
+		cy.mount(
+			<div dangerouslySetInnerHTML={{ __html: `<ui5-illustrated-message name="app/NoTasks" design="Large"></ui5-illustrated-message>` }}></div>
+		);
+
+		cy.get("[ui5-illustrated-message]")
+			.shadow()
+			.find(".ui5-illustrated-message-illustration svg")
+			.should("have.id", "app-Scene-NoTasks");
+
+		cy.get("@warn").should("not.have.been.calledWithMatch", missingIllustration);
+	});
+
+	it("warns with the requested name and shows the default illustration for an unknown name", () => {
+		cy.mount(
+			<div dangerouslySetInnerHTML={{ __html: `<ui5-illustrated-message name="app/Unknown" design="Large"></ui5-illustrated-message>` }}></div>
+		);
+
+		cy.get("[ui5-illustrated-message]")
+			.shadow()
+			.find(".ui5-illustrated-message-illustration svg")
+			.should("have.id", "sapIllus-Scene-BeforeSearch");
+
+		cy.get("@warn").should("have.been.calledWithMatch", `The illustration "app/Unknown" does not exist.`);
 	});
 });
