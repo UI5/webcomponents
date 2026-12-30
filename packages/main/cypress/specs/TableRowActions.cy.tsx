@@ -291,6 +291,48 @@ describe("TableRowActions", () => {
 		});
 	});
 
+	describe("Accessibility text", () => {
+		function checkAccText(expected: string) {
+			cy.get("@row1").shadow().find("#actions-cell").should("have.attr", "data-ui5-acc-text", expected);
+		}
+
+		it("announces all available actions including the ones in the overflow menu", () => {
+			mountTable(2, () => <TableRow>
+				<TableRowAction slot="actions" icon={add} text="Add"></TableRowAction>
+				<TableRowAction slot="actions" icon={edit} text="Edit"></TableRowAction>
+				<TableRowAction slot="actions" icon={deleteIcon} text="Delete"></TableRowAction>
+				<TableRowAction slot="actions" icon={share} text="Share" invisible></TableRowAction>
+				<TableRowAction slot="actions" icon={share} text="Share" disabled></TableRowAction>
+			</TableRow>);
+
+			checkAccText("3 actions available");
+			cy.get("@table").invoke("prop", "rowActionCount", 1);
+			checkAccText("3 actions available");
+			cy.get("@table").invoke("prop", "rowActionCount", 5);
+			checkAccText("3 actions available");
+		});
+
+		it("announces a single available action", () => {
+			mountTable(1, () => <TableRow>
+				<TableRowAction slot="actions" icon={add} text="Add"></TableRowAction>
+				<TableRowAction slot="actions" icon={edit} text="Edit" invisible></TableRowAction>
+			</TableRow>);
+
+			checkAccText("1 action available");
+		});
+
+		it("announces that no actions are available when all are invisible or disabled", () => {
+			mountTable(2, () => <TableRow>
+				<TableRowAction slot="actions" icon={add} text="Add" invisible></TableRowAction>
+				<TableRowAction slot="actions" icon={edit} text="Edit" disabled></TableRowAction>
+			</TableRow>);
+
+			checkAccText("No actions available");
+			cy.get("@row1").children("[ui5-table-row-action]").eq(1).invoke("prop", "disabled", false);
+			checkAccText("1 action available");
+		});
+	});
+
 	describe("Keyboard Handling", () => {
 		it("Alt+Enter triggers navigation action from row", () => {
 			mountTable(1, () => <>

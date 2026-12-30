@@ -121,8 +121,9 @@ class TableCustomAnnouncement extends TableExtension {
 			descriptions.push(nodeDescription);
 		});
 
-		if (row._availableActionsCount > 0) {
-			descriptions.push(row._actionCellAccText!);
+		const actionCellAccText = row._actionCellAccText;
+		if (actionCellAccText) {
+			descriptions.push(actionCellAccText);
 		}
 
 		if (row._renderNavigated && row.navigated) {
