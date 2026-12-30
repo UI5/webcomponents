@@ -13,8 +13,9 @@ import type { UI5CustomEvent } from "@ui5/webcomponents-base";
 import type { Slot, DefaultSlot } from "@ui5/webcomponents-base/dist/UI5Element.js";
 import type TableRowStatus from "./TableRowStatus.js";
 import {
-	TABLE_ROW_MULTIPLE_ACTIONS, TABLE_ROW_SINGLE_ACTION, TABLE_ROW_OVERFLOW_BUTTON,
+	TABLE_ROW_MULTIPLE_ACTIONS, TABLE_ROW_SINGLE_ACTION, TABLE_ROW_NO_ACTIONS, TABLE_ROW_OVERFLOW_BUTTON,
 } from "./generated/i18n/i18n-defaults.js";
+import type { I18nText } from "@ui5/webcomponents-base/dist/i18nBundle.js";
 
 /**
  * @class
@@ -281,17 +282,20 @@ class TableRow extends TableRowBase<TableCell, TableRowStatus> {
 			return 0;
 		}
 
-		return [...this._flexibleActions, ...this._fixedActions].filter(action => {
+		return this.actions.filter(action => {
 			return !action.invisible && action._isInteractive && !action._isDisabled;
-		}).length + (this._hasOverflowActions ? 1 : 0);
+		}).length;
 	}
 
 	get _actionCellAccText() {
-		const availableActionsCount = this._availableActionsCount;
-		if (availableActionsCount > 0) {
-			const bundleKey = availableActionsCount === 1 ? TABLE_ROW_SINGLE_ACTION : TABLE_ROW_MULTIPLE_ACTIONS;
-			return TableRowBase.i18nBundle.getText(bundleKey, availableActionsCount);
+		if (this._rowActionCount < 1) {
+			return;
 		}
+
+		const bundleKeys = [TABLE_ROW_NO_ACTIONS, TABLE_ROW_SINGLE_ACTION, TABLE_ROW_MULTIPLE_ACTIONS];
+		const availableActionsCount = this._availableActionsCount;
+		const bundleKey = bundleKeys[Math.min(availableActionsCount, 2)] as I18nText;
+		return TableRowBase.i18nBundle.getText(bundleKey, availableActionsCount);
 	}
 }
 
