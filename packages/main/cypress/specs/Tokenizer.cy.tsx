@@ -3,6 +3,7 @@ import Token from "../../src/Token.js";
 import type { UI5CustomEvent } from "@ui5/webcomponents-base/dist/index.js";
 import Button from "../../src/Button.js";
 import { TOKENIZER_ARIA_LABEL, MULTIINPUT_SHOW_MORE_TOKENS } from "../../src/generated/i18n/i18n-defaults.js";
+import { setLanguage } from "@ui5/webcomponents-base/dist/config/Language.js";
 
 const onTokenDelete = (event: UI5CustomEvent<Tokenizer, "token-delete">) => {
 	event.detail.tokens.forEach(token => {
