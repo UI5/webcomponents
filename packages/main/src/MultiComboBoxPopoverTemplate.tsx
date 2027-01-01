@@ -126,6 +126,7 @@ export default function MultiComboBoxPopoverTemplate(this: MultiComboBox) {
 				preventInitialFocus={true}
 				preventFocusRestore={true}
 				hideArrow={true}
+				accessibleRole="None"
 				class="ui5-valuestatemessage-popover"
 				placement="Bottom"
 				horizontalAlign={PopoverHorizontalAlign.Start}
