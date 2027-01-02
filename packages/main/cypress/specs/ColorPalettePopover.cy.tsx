@@ -199,6 +199,91 @@ describe("Color Popover Palette general interaction tests", () => {
     });
 });
 
+describe("Default Color keyboard interaction", () => {
+	function openPalette() {
+		cy.get<ColorPalettePopover>("[ui5-color-palette-popover]")
+			.as("palette")
+			.ui5ColorPalettePopoverOpen();
+
+		cy.get<ColorPalettePopover>("@palette")
+			.ui5GetColorPaletteInPopover()
+			.ui5GetColorPaletteDefaultButton()
+			.as("defaultColor")
+			.should("have.focus");
+	}
+
+	function openWithSwatches() {
+		cy.mount(
+			<SimplePalettePopover
+				showDefaultColor={true}
+				defaultColor="red"
+				showMoreColors={true}
+				showRecentColors={true}
+				onItemClick={cy.stub().as("itemClick")}
+				onClose={cy.stub().as("popoverClose")}
+			/>
+		);
+
+		openPalette();
+	}
+
+	it("should move focus to the first swatch on Tab without selecting a color", () => {
+		openWithSwatches();
+		cy.realPress("Tab");
+
+		cy.get("@itemClick").should("not.have.been.called");
+		cy.get("@popoverClose").should("not.have.been.called");
+		cy.get<ColorPalettePopover>("@palette").should("have.attr", "open");
+		cy.get<ColorPalettePopover>("@palette")
+			.ui5GetColorPaletteItem()
+			.should("have.focus")
+			.shadow()
+			.find(".ui5-cp-item")
+			.should("have.attr", "aria-pressed", "false");
+	});
+
+	it("should focus the first swatch even after navigating to another swatch", () => {
+		openWithSwatches();
+		cy.realPress("ArrowRight");
+		cy.get<ColorPalettePopover>("@palette").ui5GetColorPaletteItem().should("have.focus");
+		cy.realPress("ArrowRight");
+		cy.get<ColorPalettePopover>("@palette").ui5GetColorPaletteItem(1).should("have.focus");
+		cy.realPress(["Shift", "Tab"]);
+		cy.get<Button>("@defaultColor").should("have.focus");
+		cy.realPress("Tab");
+		cy.get<ColorPalettePopover>("@palette").ui5GetColorPaletteItem().should("have.focus");
+		cy.get("@itemClick").should("not.have.been.called");
+	});
+
+	it("should let Tab reach More Colors when there are no swatches", () => {
+		cy.mount(
+			<>
+				<Button id="btnPalette">Open Palette</Button>
+				<ColorPalettePopover opener="btnPalette" showDefaultColor={true} showMoreColors={true} />
+			</>
+		);
+		openPalette();
+		cy.realPress("Tab");
+
+		cy.get<ColorPalettePopover>("@palette")
+			.ui5GetColorPaletteInPopover()
+			.ui5GetColorPaletteMoreColorsButton()
+			.should("have.focus");
+	});
+
+	(["Enter", "Space"] as const).forEach(key => {
+		it(`should select the default color and close the popover on ${key}`, () => {
+			openWithSwatches();
+			cy.realPress(key);
+
+			cy.get("@itemClick")
+				.should("have.been.calledOnce")
+				.and("have.been.calledWithMatch", { detail: { color: "red" } });
+			cy.get("@popoverClose").should("have.been.calledOnce");
+		});
+	});
+});
+
 describe("Color Popover Palette events tests", () => {
     it("should fire itemClick with correct color when selecting 'Default Color'", () => {
         cy.mount(

@@ -419,15 +419,12 @@ class ColorPalette extends UI5Element {
 	}
 
 	_onDefaultColorKeyDown(e: KeyboardEvent) {
-		if (isTabNext(e) && this.popupMode) {
-			this._handleDefaultColorClick(e);
-		}
-
 		if (isEnter(e)) {
 			this._handleDefaultColorClick(e);
 		}
 
-		if (this._isNext(e)) {
+		const tabToSwatches = this.popupMode && isTabNext(e) && this.displayedColors.length > 0;
+		if (this._isNext(e) || tabToSwatches) {
 			e.preventDefault();
 			e.stopPropagation();
 			this._focusFirstDisplayedColor();
